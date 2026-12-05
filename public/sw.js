@@ -67,6 +67,34 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
+self.addEventListener('push', (event) => {
+  let payload = {};
+
+  if (event.data) {
+    try {
+      payload = event.data.json();
+    } catch {
+      payload = {
+        body: event.data.text(),
+      };
+    }
+  }
+
+  const title = payload.title || 'New email received';
+  const options = {
+    body: payload.body || 'Open the inbox to read the message.',
+    icon: '/pwa-icon.svg',
+    badge: '/pwa-icon.svg',
+    tag: payload.emailId ? `email-${payload.emailId}` : 'incoming-email',
+    data: {
+      url: payload.url || '/dashboard/inbox',
+      emailId: payload.emailId,
+    },
+  };
+
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
 

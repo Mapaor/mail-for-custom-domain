@@ -8,6 +8,21 @@ import { Email } from '@/lib/types';
 
 type NotificationPermissionState = 'default' | 'granted' | 'denied' | 'unsupported';
 
+function urlBase64ToUint8Array(base64String: string) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding)
+    .replace(/-/g, '+')
+    .replace(/_/g, '/');
+  const rawData = atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+
+  for (let index = 0; index < rawData.length; index += 1) {
+    outputArray[index] = rawData.charCodeAt(index);
+  }
+
+  return outputArray;
+}
+
 export default function InboxPage() {
   const [emails, setEmails] = useState<Email[]>([]);
   const [selectedEmail, setSelectedEmail] = useState<Email | null>(null);
@@ -16,65 +31,69 @@ export default function InboxPage() {
   const [showEmailList, setShowEmailList] = useState(true);
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermissionState>('default');
   const [isEnablingNotifications, setIsEnablingNotifications] = useState(false);
-  const seenEmailIdsRef = useRef<Set<string>>(new Set());
-  const hasSeededEmailsRef = useRef(false);
+  const [isPushSubscribed, setIsPushSubscribed] = useState(false);
   const serviceWorkerRegistrationRef = useRef<ServiceWorkerRegistration | null>(null);
+  const notificationPermissionStatusRef = useRef<PermissionStatus | null>(null);
 
   useEffect(() => {
     if (typeof window === 'undefined') {
       return;
     }
 
-    if ('Notification' in window) {
-      setNotificationPermission(Notification.permission);
-    } else {
+    if (!('Notification' in window)) {
       setNotificationPermission('unsupported');
+      setIsPushSubscribed(false);
+      return;
     }
+
+    const syncPermission = async () => {
+      if ('permissions' in navigator) {
+        try {
+          const permissionStatus = await navigator.permissions.query({ name: 'notifications' as PermissionName });
+          notificationPermissionStatusRef.current = permissionStatus;
+
+          const updatePermission = () => {
+            setNotificationPermission(permissionStatus.state === 'prompt' ? 'default' : permissionStatus.state);
+          };
+
+          updatePermission();
+          permissionStatus.onchange = updatePermission;
+          return;
+        } catch {
+          // Fallback below.
+        }
+      }
+
+      setNotificationPermission(Notification.permission);
+    };
+
+    const syncSubscription = async () => {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+        setIsPushSubscribed(false);
+        return;
+      }
+
+      try {
+        const registration = await navigator.serviceWorker.ready;
+        serviceWorkerRegistrationRef.current = registration;
+        const subscription = await registration.pushManager.getSubscription();
+        setIsPushSubscribed(Boolean(subscription) && Notification.permission === 'granted');
+      } catch {
+        setIsPushSubscribed(false);
+      }
+    };
+
+    void syncPermission();
+    void syncSubscription();
+
+    return () => {
+      if (notificationPermissionStatusRef.current) {
+        notificationPermissionStatusRef.current.onchange = null;
+      }
+    };
   }, []);
 
-  useEffect(() => {
-    if (notificationPermission !== 'granted' || !('serviceWorker' in navigator)) {
-      return;
-    }
-
-    void navigator.serviceWorker.ready.then((registration) => {
-      serviceWorkerRegistrationRef.current = registration;
-    });
-  }, [notificationPermission]);
-
-  const notifyAboutNewEmails = useCallback(async (freshEmails: Email[]) => {
-    if (notificationPermission !== 'granted' || freshEmails.length === 0) {
-      return;
-    }
-
-    if (document.visibilityState === 'visible' && document.hasFocus()) {
-      return;
-    }
-
-    if (!('serviceWorker' in navigator)) {
-      return;
-    }
-
-    const registration = serviceWorkerRegistrationRef.current || await navigator.serviceWorker.ready;
-    serviceWorkerRegistrationRef.current = registration;
-
-    for (const email of freshEmails.slice(0, 3)) {
-      const bodyPreview = email.body?.trim() || email.html_body?.trim() || 'Open the inbox to read the message.';
-
-      await registration.showNotification(`New email from ${email.from_email}`, {
-        body: `${email.subject}\n${bodyPreview}`.trim(),
-        icon: '/pwa-icon.svg',
-        badge: '/pwa-icon.svg',
-        tag: `email-${email.id}`,
-        data: {
-          url: '/dashboard/inbox',
-          emailId: email.id,
-        },
-      });
-    }
-  }, [notificationPermission]);
-
-  const fetchEmails = useCallback(async (showRefreshing = false, notifyNewEmails = false) => {
+  const fetchEmails = useCallback(async (showRefreshing = false) => {
     if (showRefreshing) setIsRefreshing(true);
     else setIsLoading(true);
 
@@ -87,14 +106,7 @@ export default function InboxPage() {
       if (data.success) {
         const nextEmails = data.emails as Email[];
 
-        if (notifyNewEmails && hasSeededEmailsRef.current) {
-          const freshEmails = nextEmails.filter((email) => !seenEmailIdsRef.current.has(String(email.id)));
-          await notifyAboutNewEmails(freshEmails);
-        }
-
         setEmails(nextEmails);
-        seenEmailIdsRef.current = new Set(nextEmails.map((email) => String(email.id)));
-        hasSeededEmailsRef.current = true;
       }
     } catch (error) {
       console.error('Error fetching emails:', error);
@@ -102,10 +114,10 @@ export default function InboxPage() {
       setIsLoading(false);
       setIsRefreshing(false);
     }
-  }, [notifyAboutNewEmails]);
+  }, []);
 
   const handleEnableNotifications = useCallback(async () => {
-    if (typeof window === 'undefined' || !('Notification' in window)) {
+    if (typeof window === 'undefined' || !('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
       setNotificationPermission('unsupported');
       return;
     }
@@ -113,29 +125,61 @@ export default function InboxPage() {
     setIsEnablingNotifications(true);
 
     try {
-      const permission = await Notification.requestPermission();
+      const permission = Notification.permission === 'denied'
+        ? 'denied'
+        : await Notification.requestPermission();
+
       setNotificationPermission(permission);
 
-      if (permission === 'granted' && 'serviceWorker' in navigator) {
-        serviceWorkerRegistrationRef.current = await navigator.serviceWorker.ready;
+      if (permission !== 'granted') {
+        setIsPushSubscribed(false);
+        return;
       }
+
+      const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || '';
+      if (!vapidPublicKey) {
+        throw new Error('Missing NEXT_PUBLIC_VAPID_PUBLIC_KEY');
+      }
+
+      const registration = await navigator.serviceWorker.ready;
+      serviceWorkerRegistrationRef.current = registration;
+
+      const subscription =
+        (await registration.pushManager.getSubscription()) ||
+        (await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
+        }));
+
+      const response = await fetch('/api/notifications/subscribe', {
+        method: 'POST',
+        cache: 'no-store',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(subscription.toJSON()),
+      });
+
+      if (!response.ok) {
+        const responseText = await response.text();
+        throw new Error(responseText || 'Failed to save push subscription');
+      }
+
+      setIsPushSubscribed(true);
     } finally {
       setIsEnablingNotifications(false);
     }
   }, []);
 
   useEffect(() => {
-    void fetchEmails();
-  }, [fetchEmails]);
-
-  useEffect(() => {
     const intervalId = window.setInterval(() => {
-      void fetchEmails(true, true);
+      void fetchEmails(true);
     }, 30000);
 
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
-        void fetchEmails(true, true);
+        void fetchEmails(true);
       }
     };
 
@@ -145,6 +189,10 @@ export default function InboxPage() {
       window.clearInterval(intervalId);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
+  }, [fetchEmails]);
+
+  useEffect(() => {
+    void fetchEmails();
   }, [fetchEmails]);
 
   const handleEmailClick = async (email: Email) => {
@@ -233,6 +281,7 @@ export default function InboxPage() {
         onEnableNotifications={handleEnableNotifications}
         isEnablingNotifications={isEnablingNotifications}
         notificationPermission={notificationPermission}
+        isPushSubscribed={isPushSubscribed}
       />
       
       <div className="flex-1 overflow-hidden flex">
