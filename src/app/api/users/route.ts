@@ -17,7 +17,7 @@ export async function GET() {
     // Check if user is admin
     const { data: tokenData, error: tokenError } = await auth.token();
 
-    if (!tokenData?.token || tokenError) {
+    if (typeof tokenData?.token !== 'string' || tokenError) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -78,7 +78,7 @@ export async function DELETE(request: NextRequest) {
     // Get current user's profile
     const { data: tokenData, error: tokenError } = await auth.token();
 
-    if (!tokenData?.token || tokenError) {
+    if (typeof tokenData?.token !== 'string' || tokenError) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 

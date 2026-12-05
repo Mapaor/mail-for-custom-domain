@@ -20,7 +20,7 @@ export async function GET() {
 
     const { data: tokenData, error: tokenError } = await auth.token();
 
-    if (!tokenData?.token || tokenError) {
+    if (typeof tokenData?.token !== 'string' || tokenError) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -87,7 +87,7 @@ export async function POST(request: NextRequest) {
 
     const { data: tokenData, error: tokenError } = await auth.token();
 
-    if (!tokenData?.token || tokenError) {
+    if (typeof tokenData?.token !== 'string' || tokenError) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 

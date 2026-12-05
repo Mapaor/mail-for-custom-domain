@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
 
     const { data: tokenData, error: tokenError } = await auth.token();
 
-    if (!tokenData?.token || tokenError) {
+    if (typeof tokenData?.token !== 'string' || tokenError) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
