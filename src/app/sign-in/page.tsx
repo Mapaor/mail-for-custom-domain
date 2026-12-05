@@ -31,8 +31,19 @@ export default function SignInPage() {
         router.push('/dashboard/inbox');
         router.refresh();
       }
-    } catch {
-      setError('An unexpected error occurred');
+    } catch (err: unknown) {
+      console.error('Sign-in request failed:', err);
+
+      const status =
+        typeof err === 'object' && err !== null && 'status' in err
+          ? err.status
+          : undefined;
+
+      if (status === 401) {
+        setError('Email or password is incorrect.');
+      } else {
+        setError('Unable to sign in right now. Please try again.');
+      }
     } finally {
       setLoading(false);
     }
