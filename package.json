@@ -20,6 +20,13 @@
     "react": "19.2.0",
     "react-dom": "19.2.0"
   },
+  "overrides": {
+    "@better-auth/core": "1.7.29",
+    "@better-auth/oauth-provider": "1.7.29",
+    "@better-auth/passkey": "1.7.29",
+    "better-auth": "1.7.29",
+    "zod": "4.6.7"
+  },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
