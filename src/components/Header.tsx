@@ -10,6 +10,7 @@ interface HeaderProps {
   onEnableNotifications?: () => void;
   isEnablingNotifications?: boolean;
   notificationPermission?: 'default' | 'granted' | 'denied' | 'unsupported';
+  isPushSubscribed?: boolean;
 }
 
 export default function Header({
@@ -19,6 +20,7 @@ export default function Header({
   onEnableNotifications,
   isEnablingNotifications,
   notificationPermission,
+  isPushSubscribed,
 }: HeaderProps) {
   const { toggleTheme } = useTheme();
 
@@ -32,17 +34,19 @@ export default function Header({
         {onEnableNotifications && (
           <button
             onClick={onEnableNotifications}
-            disabled={notificationPermission === 'granted' || notificationPermission === 'unsupported' || isEnablingNotifications}
+            disabled={isPushSubscribed || notificationPermission === 'denied' || notificationPermission === 'unsupported' || isEnablingNotifications}
             className="flex items-center gap-2 px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
-            <Bell className={`w-4 h-4 ${notificationPermission === 'granted' ? 'text-green-600 dark:text-green-400' : ''}`} />
+            <Bell className={`w-4 h-4 ${isPushSubscribed ? 'text-green-600 dark:text-green-400' : ''}`} />
             <span className="hidden sm:inline">
-              {notificationPermission === 'granted'
+              {isPushSubscribed
                 ? 'Alerts on'
                 : isEnablingNotifications
                   ? 'Enabling...'
                   : notificationPermission === 'unsupported'
                     ? 'Notifications unavailable'
+                    : notificationPermission === 'denied'
+                      ? 'Notifications blocked'
                     : 'Enable alerts'}
             </span>
           </button>

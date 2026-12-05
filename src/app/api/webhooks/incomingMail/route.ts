@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth, getAuthToken } from '@/lib/auth/server';
 import { createAuthedClient } from '@/lib/neon/client';
 import { sql } from '@/lib/neon/server';
+import { isStalePushSubscriptionError, sendPushNotification, type PushSubscriptionRecord } from '@/lib/push';
 
 const APEX_DOMAIN = process.env.NEXT_PUBLIC_APEX_DOMAIN || 'example.com';
 
@@ -307,6 +308,30 @@ export async function POST(request: NextRequest) {
       `;
       if (row) {
         created.push(row as InsertedRow);
+
+        const subscriptions = await sql`
+          SELECT endpoint, p256dh, auth, expiration_time
+          FROM public.push_subscriptions
+          WHERE user_id = ${insert.user_id}
+        `;
+
+        for (const subscription of subscriptions as PushSubscriptionRecord[]) {
+          const pushResult = await sendPushNotification(subscription, {
+            title: 'New email received',
+            body: `${insert.from_email}: ${insert.subject}`,
+            url: `/dashboard/inbox?emailId=${row.id}`,
+            emailId: String(row.id),
+            fromEmail: String(insert.from_email),
+            subject: String(insert.subject),
+          });
+
+          if (!pushResult.sent && isStalePushSubscriptionError(pushResult.error)) {
+            await sql`
+              DELETE FROM public.push_subscriptions
+              WHERE endpoint = ${subscription.endpoint}
+            `;
+          }
+        }
       }
     }
 
