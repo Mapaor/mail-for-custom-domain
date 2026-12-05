@@ -9,6 +9,16 @@ export const auth = createNeonAuth({
   },
 });
 
+type AuthTokenResult = {
+  data: { token?: unknown } | null;
+  error: unknown;
+};
+
+export async function getAuthToken(): Promise<AuthTokenResult> {
+  const tokenEndpoint = auth.token as unknown as () => Promise<AuthTokenResult>;
+  return tokenEndpoint.call(auth);
+}
+
 // This single instance provides all server-side auth functionality:
 // - `.handler()` for API routes
 // - `.middleware()` for route protection

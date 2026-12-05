@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/lib/auth/server';
+import { auth, getAuthToken } from '@/lib/auth/server';
 import { createAuthedClient } from '@/lib/neon/client';
 import { sql } from '@/lib/neon/server';
 import { deleteForwardEmailDNS, listForwardEmailDNS } from '@/lib/cloudflare';
@@ -15,7 +15,7 @@ export async function GET() {
     }
 
     // Check if user is admin
-    const { data: tokenData, error: tokenError } = await auth.token();
+    const { data: tokenData, error: tokenError } = await getAuthToken();
 
     if (typeof tokenData?.token !== 'string' || tokenError) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -76,7 +76,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     // Get current user's profile
-    const { data: tokenData, error: tokenError } = await auth.token();
+    const { data: tokenData, error: tokenError } = await getAuthToken();
 
     if (typeof tokenData?.token !== 'string' || tokenError) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

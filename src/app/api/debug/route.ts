@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { auth } from '@/lib/auth/server';
+import { auth, getAuthToken } from '@/lib/auth/server';
 import { createAuthedClient } from '@/lib/neon/client';
 
 export async function GET() {
@@ -18,7 +18,7 @@ export async function GET() {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
     }
 
-    const { data: tokenData, error: tokenError } = await auth.token();
+    const { data: tokenData, error: tokenError } = await getAuthToken();
 
     if (typeof tokenData?.token !== 'string' || tokenError) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });

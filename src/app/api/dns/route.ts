@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/lib/auth/server';
+import { auth, getAuthToken } from '@/lib/auth/server';
 import { createAuthedClient } from '@/lib/neon/client';
 import { createForwardEmailDNS, updateForwardEmailDNS, listForwardEmailDNS, ensureForwardEmailMXRecords } from '@/lib/cloudflare';
 
@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { data: tokenData, error: tokenError } = await auth.token();
+    const { data: tokenData, error: tokenError } = await getAuthToken();
 
     if (typeof tokenData?.token !== 'string' || tokenError) {
       return NextResponse.json(
@@ -140,7 +140,7 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    const { data: tokenData, error: tokenError } = await auth.token();
+    const { data: tokenData, error: tokenError } = await getAuthToken();
 
     if (typeof tokenData?.token !== 'string' || tokenError) {
       return NextResponse.json(

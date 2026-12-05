@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/lib/auth/server';
+import { auth, getAuthToken } from '@/lib/auth/server';
 import { createAuthedClient } from '@/lib/neon/client';
 import { buildForwardEmailDNS, ensureForwardEmailMXRecords } from '@/lib/cloudflare';
 
@@ -18,7 +18,7 @@ export async function GET() {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { data: tokenData, error: tokenError } = await auth.token();
+    const { data: tokenData, error: tokenError } = await getAuthToken();
 
     if (typeof tokenData?.token !== 'string' || tokenError) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -85,7 +85,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { data: tokenData, error: tokenError } = await auth.token();
+    const { data: tokenData, error: tokenError } = await getAuthToken();
 
     if (typeof tokenData?.token !== 'string' || tokenError) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
