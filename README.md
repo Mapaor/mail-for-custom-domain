@@ -1,6 +1,6 @@
 ## Overview
 
-A minimalistic, modern email dashboard for sending and receiving mail at a custom domain for free. Using SMTP2GO, ForwardEmail, Neon Database and Cloudflare.
+A minimalistic, modern email dashboard for sending and receiving mails at a custom domain for free. Using SMTP2GO, ForwardEmail, Neon Database and Cloudflare.
 
 ![](/public/screenshots/inbox.png)
 
@@ -29,15 +29,15 @@ All pages have a dark mode available as well.
 
 ### Features
 
-- Multi-user authentication
 - Receive emails at alias@yourdomain.com (and optionally forward them to your personal Gmail, Outlook, etc. inboxes)
 - Send emails from your domain manually using SMTP2GO (alias@yourdomain.com).
-- If you want you can still send automated emails from a subdomain (alias@mg.yourdomain.com)
-- Role-based access (admin or user roles)
+- If you want you can still send automated emails from a subdomain (eg: alias@mg.yourdomain.com)
+- Role-based access (admin or user)
+- Multi-user authentication (up to 1000 users if you send few emails each month)
 - Row Level Security (users only see their own emails)
 - Admin dashboard for user management (delete users and their DNS records)
 - Dark mode available
-- Nice minimalistic UI and refresh buttons for real-time updates.
+- Nice minimalistic UI
 
 ### Tech used
 
@@ -45,17 +45,19 @@ All pages have a dark mode available as well.
 - PostgreSQL with RLS and authentication (managed via Neon and Neon Auth).
 - ForwardEmail for receiving emails (and forwarding them to other mail addressed and webhooks endpoints).
 - SMTP2GO for sending emails manually
-- (Optionally) Mailgun for sending automated emails.
+- (Optionally) Mailgun or Resend for sending automated emails.
 - Cloudflare dashboard and Cloudflare API for managing DNS
 
 ### Context
 
-If you have a domain, you can send and receive mails at your domain for free! There are multiple ways of doing that, one would be to set up your own mail server (self-hosted options like Postfix or similar), the problem is that is hard to achieve and maintain good email reputation for your domain and server IP. Another option would be to use Zoho or other mail providers, but their free tier, as generous as it is, is normally limited to a specific number of accounts (or aliases) and lot's of features (like email routing, webhooks, etc.) are only available as paid plans.
+If you have a domain, you can send and receive mails at your domain for free! There are multiple ways of doing that, one would be to set up your own mail server (self-hosted options like Postfix or similar), but not only would you need a server, you  would also need to achieve and maintain good email reputation for your domain and server IP, which is the hardest thing to do when dealing with selfhosted mail. Another option would be to use Zoho or other mail providers, but their free tier, as generous as it is, is normally limited to a specific number of accounts (or aliases) and some of the best features (like email routing, webhooks, etc.) are only available in the paid plans.
 
 Then what does this repository do? It uses already existing and popular services like ForwardEmail (for receiving emails) SMPT2GO (for sending emails), Cloudflare (for managing DNS), Vercel (for hosting the NextJS web app) or Neon (for hosting the database), allowing for a totally customizable email dashboard for sending and receiving emails at your apex domain.
 
+*Useful info: If you only worry about forwarding emails to your personal inbox and the ability to send automated emails, there is another great option: Cloudflare email routing. Each email adress needs to be manually verifed but it is also free and works great, basically it does what ForwardEmail does in our architecture. In the future I'll add it as an option here.*
+
 #### Little note
-Previously this repository was designed to work with Supabase. But they changed their policy and projects now get paused after 7 days of inactivity, and cron-jobs are no longer a reliable method to keep the database active. So we did the migration and now it is designed to work with Neon Database, which is also free, open-source, and does not pause the database (simply has a cold start of 300-500 ms, which is perfectly acceptable).
+Previously this repository was designed to work with Supabase. But they changed their policy and projects now get paused after 7 days of inactivity, and cron-jobs are no longer a reliable method to keep a database active. So we did the migration and now it is designed to work with Neon Database, which is also free, open-source, and does not pause the database (simply has a cold start of 300-500 ms, which is perfectly acceptable).
 
 ## Getting Started
 
@@ -99,7 +101,9 @@ You can get your environment variables for Neon, Neon Auth and Cloudflare in `NE
 
 ### Promoting an Admin
 
-New users get the `role` set to `user` by default. If you need to grant admin privileges to an existing user you must promote it manually using the Neon console. Run the following `SQL Editor` tab, replacing `<user-id>` with the user's UUID (you can find it in the `Tables` tab):
+New users get the `role` set to `user` by default. If you need to grant admin privileges to an existing user you have to promote it manually using the Neon console. In the Neon `SQL Editor` tab run the following SQL query: 
+
+*But replacing `<user-id>` with the user's UUID (which you can find it in the `Tables` tab):*
 
 ```sql
 UPDATE public.profiles
@@ -107,7 +111,7 @@ SET role = 'admin'
 WHERE id = '<user-id>';
 ```
 
-After running the query the user will have access to admin-only features such as the User Management and Webhook Monitor pages.
+After running the query the user will have access to admin pages such as User Management and the Webhook Monitor.
 
 
 ## Run locally (development)
@@ -126,11 +130,11 @@ npm start
 ```
 Then deploy it.
 
-1. Push to GitHub (via GitHub Desktop or `git push`)
+1. Push to GitHub (via GitHub Desktop or `git push origin`)
 2. Import project in Vercel
-3. Add environment variables
+3. Add environment variables (load the `.env.local` there)
 4. Click 'Deploy'
-5. Add your custom subdomain [mail.example.com](mail.example.com) to the deployed Vercel project
+5. Once it's deployed, go to 'Domains' and add your custom subdomain [mail.example.com](mail.example.com)
 
 Now every time a commit gets pushed to GitHub, Vercel will automatically redeploy the site.
 

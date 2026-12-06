@@ -2,13 +2,18 @@
 #### 1. Managing your domain
 Before anything you'll need to change your domain nameservers to Cloudflare so you can manage DNS from there. That is done by first adding your domain in Cloudflare, copying the given nameservers and using them in your registar's dashboard (where you purchased your domain i.e. Spaceship, Namecheap, Porkbun, GoDaddy, etc.). Nameservers can take up to 24 hours to propagate (normal DNS are much faster but nameservers are slow).
 
-Once you can manage your domain's DNS you'll want probably to link the apex (root) domain to some website you already have (on GitHub Pages, Vercel, etc.). And maybe even link more websites to subdomains. Once happy, let's proceed with email.
+Once you can manage your domain's DNS you'll want probably to link the apex (root) domain to some website you already have (on GitHub Pages, Vercel, etc.), probably a landing page. For this mail dashboard we will deploy it at a subdomain `mail.yourdomain.com`, so be sure to have it available.
+
 #### 2. Setting up ForwardEmail
 ForwardEmail has a generous free tier that allows us the main 2 things we're interested in:
-- Forwarding incoming emails to personal inboxes (like Gmail, Outlook, etc.) so that we don't miss any mail (this website has no desktop app nor mobile app and therefore no push notifications).
-- Sending incoming emails content to a webhook so we can store those emails on a database (and display them in our Web Application).
+- Forwarding incoming emails to personal inboxes (like Gmail, Outlook, etc.) so that we don't miss any mail.
+- Sending incoming emails content to a webhook so we can store those emails on a database (and display them in our dashboard).
 
-To set up ForwardEmail we go to their [site](https://forwardemail.net/en/my-account/domains), and sign up (important to choose the email wisely as you won't be able to use that email for other forward email accounts. So for each normal mail, you get a forward email account, and from a forward email account you can then use you custom mail to register to other websites like smtp2go, neon, etc.), after signing up we add our domain, choose the Free Tier and verify the domain by adding two MX records (to `mx1.forwardemail.net` and `mx2.forwardemail.net`). Once verified we can start forwarding emails.
+To set up ForwardEmail we go to their [site](https://forwardemail.net/en/my-account/domains), and sign up. 
+
+*Note: It's important to choose the email wisely as you won't be able to use that email for other forward email accounts. So for each normal mail (eg: gmail account), you get a forward email account, and from a forward email account we can set up forwarding to our personal inboxes. So then we can use the newly created mail at our  custom domain (eg: admin@yourdomain.com) to register in smtp2go, neon, and other websites).*
+
+After signing up we add our domain, choose the Free Tier and verify the domain by adding two MX records (to `mx1.forwardemail.net` and `mx2.forwardemail.net`). Once those are verified we can start forwarding emails.
 
 In the Free Tier the only way to forward emails is via DNS. Common use cases are explained in their [FAQs](https://forwardemail.net/en/faq#how-do-i-get-started-and-set-up-email-forwarding).
 
@@ -26,13 +31,17 @@ SMTP2GO is the email sender, the one that will send emails for you via API. To n
 Then we'll have to add a set of DNS records to verify our mail.
 
 Once verified, we obtain an API key (in Sending > API Keys) and use it as environment variable (both in `.env.local` and Vercel).
+
 ![](public/general-guide/smtp2go-api-key.jpg)
-#### Extra: Setting up Mailgun
-If you wanna use SMTP2GO for your apex domain, you don't want it mixed up with mails you'll send as automatons (for example mails sent via SMTP in popular services like NextCloud, Immich, etc.). 
 
-So you need to clearly separate between automated emails (on some subdomain) and manual emails (which you can keep on apex domain) that is to avoid your automated emails reputation impact your manual emails reputation (all domains and email servers have a constantly being evaluated reputation). One of the best services for doing that is Mailgun (emails will be sent from alias@mg.yoursite.com instead of alias@yoursite.com).
+#### Extra: Setting up Resend (not related to this repo)
+If you wanna use SMTP2GO for your apex domain, you don't want it mixed up with mails you'll send as automations (for example mails sent via SMTP in popular services like NextCloud, Immich, etc.). 
 
-You'll only need two TXT records to verify your domain for mailgun. You can learn how to set up Mailgun for sending mails via API or via SMTP here: https://documentation.mailgun.com/docs/mailgun/user-manual/domains/domains-verify
+So you need to clearly separate between automated emails (on some subdomain) and manual emails (which you can keep on apex domain) that is to avoid your automated emails reputation impact your manual emails reputation (all domains and email servers have a constantly being evaluated reputation). Common services for doing that are Mailgun and Resend. Mailgun recently removed the most elemental features of the free plan so I recommend to use Resend instead. 
+
+Then automated emails will be sent from alias@rs.yourdomain.com instead of alias@yourdomain.com, so if people ignore your automated emails (lowering your reputation), the emails you still write manually (to a client for example) will be based on the apex reputation, not the subdomain one.
+
+Check Resend or Mailgun docs for learning how to set up an SMTP or sending via API key.
 
 
 ## Cloudflare setup guide
@@ -55,4 +64,4 @@ The only thing we'll have to do is select our domain (zone in which the API has 
 
 ![](public/cloudflare-guide/cloudflare-edit-dns.jpg)
 
-Then we'll click the blue button to go to resume, and then click on "Create token". Once the API key is displayed we'll copy it and use it as our environment variable (both in `.env.local` and Vercel).
+Then we'll click the blue button to go to resume, and then click on "Create token". Once the API key is displayed we'll copy it and use it as our environment variable (both in `.env.local` and in Vercel).
