@@ -1,193 +1,83 @@
-# Multi-User Email System Architecture
+# Architecture
 
-## Middleware
-    ┌─────────────────────────────────────────────┐
-    │               Middleware                    │
-    │  • Auth check on every request              │
-    │  • Redirect unauthenticated users           │
-    │  • Protect /dashboard/* routes              │
-    └─────────────────────────────────────────────┘
+## Auth and data
 
+- Neon Auth provides Better Auth. The auth client handles sign-in and sign-up; the server auth instance handles sessions and route protection.
+- `/api/auth/[...path]` forwards auth requests. `src/proxy.ts` protects `/dashboard`; API routes check the session themselves.
+- Database queries use `@neondatabase/neon-js` and `@neondatabase/postgrest-js` against the Neon Data API, with the authenticated user's token. Some server-side operations use `@neondatabase/serverless` with `NEON_DATABASE_URL`.
+- A database trigger creates a `profiles` row when Neon Auth creates a user. RLS policies protect `profiles` and `emails`; email queries also filter by `user_id`.
 
-## Email Receiving Flow
+## Sign-up and inbox
 
-```
-External Sender → email to miquel@example.com
-                              ↓
-                    ForwardEmail MX server
-                              ↓
-                    Processes email content
-                              ↓
-                    POST /api/webhooks/incomingMail
-                              ↓
-                    Extract recipient alias ("miquel")
-                              ↓
-                    Query profiles table for user
-                              ↓
-                    Insert into emails with user_id
-                              ↓
-                    RLS ensures user sees only their emails
-                              ↓
-                    User refreshes inbox → sees new email
+```mermaid
+flowchart TD
+    A["Sign-up in browser"] --> B["Neon Auth client"]
+    B --> C["Next.js auth handler"]
+    C --> D["Neon Auth (Better Auth)"]
+    D --> E["Create user in neon_auth"]
+    E --> F["Database trigger creates profile"]
+
+    G["Open dashboard inbox"] --> H["Next.js proxy checks session"]
+    H --> I["GET /api/emails"]
+    I --> J["API checks session and gets auth token"]
+    J --> K["Neon Data API query"]
+    K --> L["Filter by user_id and apply RLS"]
+    L --> M["Return emails to browser"]
 ```
 
-## Email Sending Flow
+## Incoming email
 
-```
-User clicks Compose → fills form
-                              ↓
-                    POST /api/send
-                              ↓
-                    Get authenticated user
-                              ↓
-                    Query profile for email address
-                              ↓
-                    Call SMTP2GO with sender = miquel@example.com
-                              ↓
-                    SMTP2GO delivers email
-                              ↓
-                    Insert into emails with type='outgoing'
-                              ↓
-                    User sees email in Sent folder
+```mermaid
+sequenceDiagram
+    participant Sender
+    participant FE as ForwardEmail
+    participant Hook as Incoming-mail webhook
+    participant DB as Neon
+
+    Sender->>FE: Send to alias@example.com
+    FE->>Hook: POST /api/webhooks/incomingMail
+    Hook->>Hook: Extract recipient alias
+    Hook->>DB: Find profile and store email
+    DB-->>Hook: Result
+    Hook-->>FE: 200 OK
 ```
 
-## Email Forwarding Flow
+## Sending email
 
-```
-User enters forward_to in Settings
-                              ↓
-                    POST /api/forwarding
-                              ↓
-                    Update profile.forward_to
-                              ↓
-                    Call Cloudflare API
-                              ↓
-                    Create/update DNS TXT record
-                    forward-email=miquel:external@email.com
-                              ↓
-                    DNS propagates (5-10 minutes)
-                              ↓
-                    ForwardEmail reads DNS
-                              ↓
-                    Incoming email → both stored AND forwarded
-```
+```mermaid
+sequenceDiagram
+    participant User
+    participant App as Next.js
+    participant Auth as Neon Auth
+    participant DB as Neon Data API
+    participant SMTP as SMTP2GO
 
-
-## Request Flow Examples
-
-### 1. User Signs Up
-
-```
-Browser                 Next.js              Supabase
-   │                       │                    │
-   ├─ POST /sign-up ──────►│                    │
-   │                       ├─ signUp() ────────►│
-   │                       │                    ├─ Create user
-   │                       │                    ├─ Trigger: create profile
-   │                       │◄── Session ────────┤
-   │◄── Redirect inbox ────┤                    │
-   │                       │                    │
+    User->>App: POST /api/send
+    App->>Auth: Check session and get token
+    Auth-->>App: Session and token
+    App->>DB: Get sender profile
+    DB-->>App: Profile
+    App->>SMTP: Send email from user's address
+    SMTP-->>App: Delivery result
+    App->>DB: Store email as outgoing
+    App-->>User: Result
 ```
 
-### 2. User Views Inbox
+## Forwarding setup
 
-```
-Browser                 Next.js              Supabase
-   │                       │                    │
-   ├─ GET /dashboard/inbox►│                    │
-   │                       ├─ Middleware ───────►│
-   │                       │◄── User ────────────┤
-   │                       ├─ GET /api/emails ──►│
-   │                       │                    ├─ SELECT ... WHERE user_id = ?
-   │                       │◄── Emails ──────────┤
-   │◄── HTML with emails ──┤                    │
-   │                       │                    │
-```
+```mermaid
+sequenceDiagram
+    participant User
+    participant App as Next.js
+    participant DB as Neon Data API
+    participant CF as Cloudflare
+    participant FE as ForwardEmail
 
-### 3. External Email Arrives
-
-```
-External              ForwardEmail         Webhook              Supabase
-   │                       │                   │                    │
-   ├─ Send email ─────────►│                   │                    │
-   │                       ├─ Process email    │                    │
-   │                       ├─ POST webhook ────►│                    │
-   │                       │                   ├─ Parse payload     │
-   │                       │                   ├─ Find user ────────►│
-   │                       │                   │◄── profile ─────────┤
-   │                       │                   ├─ Insert email ─────►│
-   │                       │◄── 200 OK ────────┤                    │
-   │◄── Delivery receipt ──┤                   │                    │
-```
-
-### 4. User Sends Email
-
-```
-Browser               Next.js            SMTP2GO           Supabase
-   │                     │                  │                 │
-   ├─ POST /api/send ───►│                  │                 │
-   │                     ├─ Get user ───────────────────────►│
-   │                     │◄── profile ──────────────────────┤
-   │                     ├─ Send email ─────►│                │
-   │                     │◄── Success ───────┤                │
-   │                     ├─ Insert email ────────────────────►│
-   │◄── Success ─────────┤                  │                 │
-```
-
-## Security Layers
-
-```
-┌─────────────────────────────────────────┐
-│  Layer 1: Middleware                    │
-│  • Checks auth on every request         │
-│  • Redirects unauthenticated users      │
-└─────────────────────────────────────────┘
-                  ↓
-┌─────────────────────────────────────────┐
-│  Layer 2: API Route Auth Check          │
-│  • getUser() in each endpoint           │
-│  • Return 401 if no user                │
-└─────────────────────────────────────────┘
-                  ↓
-┌─────────────────────────────────────────┐
-│  Layer 3: Explicit Filtering            │
-│  • .eq('user_id', user.id) in queries   │
-│  • Defense-in-depth                     │
-└─────────────────────────────────────────┘
-                  ↓
-┌─────────────────────────────────────────┐
-│  Layer 4: Row Level Security (RLS)      │
-│  • Enforced at database level           │
-│  • Cannot be bypassed (except service)  │
-└─────────────────────────────────────────┘
-```
-
-## Deployment Architecture
-
-```
-                  ┌─────────────────┐
-                  │   GitHub Repo   │
-                  └────────┬────────┘
-                           │
-                           ▼
-                  ┌─────────────────┐
-                  │  Vercel Deploy  │
-                  │  • Auto build   │
-                  │  • Edge network │
-                  │  • Env vars     │
-                  └────────┬────────┘
-                           │
-          ┌────────────────┼────────────────┐
-          ▼                ▼                ▼
-   ┌──────────┐    ┌──────────┐    ┌──────────┐
-   │ Supabase │    │ SMTP2GO  │    │Cloudflare│
-   │ Database │    │   API    │    │   DNS    │
-   └──────────┘    └──────────┘    └──────────┘
-          ▲                              │
-          │                              ▼
-          │                    ┌──────────────────┐
-          │                    │  ForwardEmail    │
-          └────────────────────┤  • Reads DNS     │
-                               │  • Sends webhook │
-                               └──────────────────┘
+    User->>App: POST /api/forwarding
+    App->>DB: Save forward_to
+    App->>CF: Create or update forwarding DNS record
+    App->>CF: Ensure ForwardEmail MX records
+    CF-->>FE: DNS changes propagate
+    FE->>FE: Read forwarding rule
+    Note over FE: Incoming mail is stored and forwarded
 ```
