@@ -8,7 +8,7 @@ user's device(s).
 ## Configure the PWA
 In `public/manifiest.webmanifest` set your desired app name and description. By default is 'Mail' but you can make it more specific (eg: 'Yourdomain.com Mail').
 
-Also replace `public/pwa-icon.svg` with an SVG icon of your choice. It should be squared and have a transparent background.
+Also replace `public/pwa-icon.svg` with an SVG icon of your choice. It should be squared and have a transparent background. Then create the equivalent masked version (`public/pwa-icon-masked.svg`), you can use [maskable.app](https://maskable.app/editor) or similar online tools to make the mask version.
 
 ## Configure VAPID keys
 
