@@ -220,13 +220,7 @@ export default function SignUpForm() {
 
     const trimmedForwardTo = forwardTo.trim();
 
-    if (!trimmedForwardTo) {
-      setError(t('forwardToRequired'));
-      setLoading(false);
-      return;
-    }
-
-    if (!isValidEmail(trimmedForwardTo)) {
+    if (trimmedForwardTo && !isValidEmail(trimmedForwardTo)) {
       setError(t('invalidForwardTo'));
       setLoading(false);
       return;
@@ -394,7 +388,7 @@ export default function SignUpForm() {
         {/* Forward To Field (Optional) */}
         <div>
           <label htmlFor="forwardTo" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-            {t('forwardTo')} *
+            {t('forwardTo')}
           </label>
           <div className="relative">
             <Forward className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 dark:text-gray-500" />
@@ -404,7 +398,6 @@ export default function SignUpForm() {
               value={forwardTo}
               onChange={(e) => setForwardTo(e.target.value)}
               placeholder={t('forwardToExample')}
-              required
               className="w-full pl-10 pr-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400"
               disabled={loading}
             />
