@@ -111,7 +111,7 @@ NEON_DATA_API_URL=https://your-neon-project.apirest.c-3.eu-central-1.aws.neon.te
 NEON_DATABASE_URL='postgresql://neondb_owner:npg_lx9uM0SgKDis@your-neon-project-pooler.c-3.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require'
 NEON_AUTH_COOKIE_SECRET=====GenerateThisCookieLocallyWithOpenSSL====
 
-# Generated VAPID keys (See PUSH_NOTIFICATIONS_GUIDE.md)
+# Generated VAPID keys (See PWA_GUIDE.md)
 NEXT_PUBLIC_VAPID_PUBLIC_KEY=your_vapid_public_key
 VAPID_PUBLIC_KEY=your_vapid_public_key
 VAPID_PRIVATE_KEY=your_vapid_private_key
@@ -120,7 +120,7 @@ SUPPORT_EMAIL=you@example.com
 
 You can get your environment variables for Neon and Neon Auth in `NEON_GUIDE.md`, the ones for Cloudflare API at `CLOUDFLARE_GUIDE.md`.
 
-For VAPID key generation see [`PUSH_NOTIFICATIONS_GUIDE.md`](./PUSH_NOTIFICATIONS_GUIDE.md).
+For VAPID key generation see [`PWA_GUIDE.md`](./PWA_GUIDE.md).
 
 For email authentication setup, see [`DMARC_GUIDE.md`](./DMARC_GUIDE.md).
 
