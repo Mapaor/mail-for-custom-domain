@@ -103,7 +103,7 @@ export default function Sidebar() {
       {/* Overlay */}
       {isMobileMenuOpen && (
         <div
-          className="lg:hidden fixed inset-0 bg-black bg-opacity-50 z-40"
+          className="lg:hidden fixed inset-0 bg-gray-500/30 z-40"
           onClick={closeMobileMenu}
         />
       )}
