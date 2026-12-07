@@ -7,7 +7,7 @@
 -- =================
 
 -- Create emails table
-CREATE TABLE IF NOT EXISTS emails (
+CREATE TABLE IF NOT EXISTS public.emails (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   from_email TEXT NOT NULL,
   to_email TEXT NOT NULL,
@@ -25,11 +25,11 @@ CREATE TABLE IF NOT EXISTS emails (
 );
 
 -- Indexes
-CREATE INDEX IF NOT EXISTS idx_emails_created_at ON emails(created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_emails_type ON emails(type);
-CREATE INDEX IF NOT EXISTS idx_emails_is_read ON emails(is_read);
-CREATE INDEX IF NOT EXISTS idx_emails_from ON emails(from_email);
-CREATE INDEX IF NOT EXISTS idx_emails_to ON emails(to_email);
+CREATE INDEX IF NOT EXISTS idx_emails_created_at ON public.emails(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_emails_type ON public.emails(type);
+CREATE INDEX IF NOT EXISTS idx_emails_is_read ON public.emails(is_read);
+CREATE INDEX IF NOT EXISTS idx_emails_from ON public.emails(from_email);
+CREATE INDEX IF NOT EXISTS idx_emails_to ON public.emails(to_email);
 
 -- ===================
 -- Profiles table
@@ -37,7 +37,7 @@ CREATE INDEX IF NOT EXISTS idx_emails_to ON emails(to_email);
 
 -- Create profiles table (linked to Neon Auth users)
 -- IMPORTANT NOTE: The email field needs to be edited with your actual domain
-CREATE TABLE IF NOT EXISTS profiles (
+CREATE TABLE IF NOT EXISTS public.profiles (
   id UUID PRIMARY KEY REFERENCES neon_auth."user"(id) ON DELETE CASCADE,
   alias TEXT UNIQUE NOT NULL,
   email TEXT NOT NULL,
@@ -49,22 +49,59 @@ CREATE TABLE IF NOT EXISTS profiles (
 );
 
 -- Indexes
-CREATE INDEX IF NOT EXISTS idx_profiles_alias ON profiles(alias);
-CREATE INDEX IF NOT EXISTS idx_profiles_email ON profiles(email);
-CREATE INDEX IF NOT EXISTS idx_profiles_role ON profiles(role);
+CREATE INDEX IF NOT EXISTS idx_profiles_alias ON public.profiles(alias);
+CREATE INDEX IF NOT EXISTS idx_profiles_email ON public.profiles(email);
+CREATE INDEX IF NOT EXISTS idx_profiles_role ON public.profiles(role);
 
--- Link emails to profiles
-ALTER TABLE emails 
-ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES profiles(id) ON DELETE CASCADE;
+-- ==============================
+-- Push notifications subscriptions
+-- ==============================
 
-CREATE INDEX IF NOT EXISTS idx_emails_user_id ON emails(user_id);
+CREATE TABLE IF NOT EXISTS public.push_subscriptions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  endpoint TEXT NOT NULL UNIQUE,
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  expiration_time TIMESTAMPTZ,
+  user_agent TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user_id ON public.push_subscriptions(user_id);
+-- The application upserts on endpoint; this also upgrades older versions of the table.
+CREATE UNIQUE INDEX IF NOT EXISTS push_subscriptions_endpoint_key
+  ON public.push_subscriptions(endpoint);
+
+-- Link emails to profiles. Keep the column addition separate so this also
+-- upgrades databases where the emails table already existed.
+ALTER TABLE public.emails
+  ADD COLUMN IF NOT EXISTS user_id UUID;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conrelid = 'public.emails'::regclass
+      AND conname = 'emails_user_id_fkey'
+  ) THEN
+    ALTER TABLE public.emails
+      ADD CONSTRAINT emails_user_id_fkey
+      FOREIGN KEY (user_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+  END IF;
+END;
+$$;
+
+CREATE INDEX IF NOT EXISTS idx_emails_user_id ON public.emails(user_id);
 
 -- =======================
 -- Triggers & functions
 -- =======================
 
 -- Auto-update updated_at
-CREATE OR REPLACE FUNCTION update_updated_at_column()
+CREATE OR REPLACE FUNCTION public.update_updated_at_column()
 RETURNS TRIGGER AS $$
 BEGIN
   NEW.updated_at = NOW();
@@ -72,10 +109,21 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-DROP TRIGGER IF EXISTS update_profiles_updated_at ON profiles;
-CREATE TRIGGER update_profiles_updated_at
-  BEFORE UPDATE ON profiles
-  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_trigger
+    WHERE tgrelid = 'public.profiles'::regclass
+      AND tgname = 'update_profiles_updated_at'
+      AND NOT tgisinternal
+  ) THEN
+    CREATE TRIGGER update_profiles_updated_at
+      BEFORE UPDATE ON public.profiles
+      FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
+  END IF;
+END;
+$$;
 
 -- Auto-create profile on user sign-up
 CREATE OR REPLACE FUNCTION public.handle_new_user()
@@ -93,10 +141,21 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
-DROP TRIGGER IF EXISTS on_auth_user_created ON neon_auth."user";
-CREATE TRIGGER on_auth_user_created
-  AFTER INSERT ON neon_auth."user"
-  FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_trigger
+    WHERE tgrelid = 'neon_auth."user"'::regclass
+      AND tgname = 'on_auth_user_created'
+      AND NOT tgisinternal
+  ) THEN
+    CREATE TRIGGER on_auth_user_created
+      AFTER INSERT ON neon_auth."user"
+      FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+  END IF;
+END;
+$$;
 
 -- Check if an alias already exists
 CREATE OR REPLACE FUNCTION public.alias_exists(alias_param TEXT)
@@ -110,36 +169,40 @@ $$ LANGUAGE sql STABLE SECURITY DEFINER;
 -- Row Level Security (RLS)
 -- ==========================
 
-ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
-ALTER TABLE emails ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.emails ENABLE ROW LEVEL SECURITY;
 
--- Drop old policies if any
-DROP POLICY IF EXISTS "Users can read own profile" ON profiles;
-DROP POLICY IF EXISTS "Users can update own profile" ON profiles;
-DROP POLICY IF EXISTS "Users can read own emails" ON emails;
-DROP POLICY IF EXISTS "Users can insert own emails" ON emails;
-DROP POLICY IF EXISTS "Users can update own emails" ON emails;
+-- Create policies only when absent. Do not drop and recreate them on every run:
+-- doing so can introduce a window without protection and can overwrite an
+-- operator's intentional policy changes.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'profiles' AND policyname = 'Users can read own profile') THEN
+    CREATE POLICY "Users can read own profile" ON public.profiles
+      FOR SELECT USING (auth.uid() = id);
+  END IF;
 
--- Simplified RLS (no recursion)
-CREATE POLICY "Users can read own profile"
-  ON profiles FOR SELECT
-  USING (auth.uid() = id);
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'profiles' AND policyname = 'Users can update own profile') THEN
+    CREATE POLICY "Users can update own profile" ON public.profiles
+      FOR UPDATE USING (auth.uid() = id);
+  END IF;
 
-CREATE POLICY "Users can update own profile"
-  ON profiles FOR UPDATE
-  USING (auth.uid() = id);
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'emails' AND policyname = 'Users can read own emails') THEN
+    CREATE POLICY "Users can read own emails" ON public.emails
+      FOR SELECT USING (user_id = auth.uid());
+  END IF;
 
-CREATE POLICY "Users can read own emails"
-  ON emails FOR SELECT
-  USING (user_id = auth.uid());
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'emails' AND policyname = 'Users can insert own emails') THEN
+    CREATE POLICY "Users can insert own emails" ON public.emails
+      FOR INSERT WITH CHECK (user_id = auth.uid());
+  END IF;
 
-CREATE POLICY "Users can insert own emails"
-  ON emails FOR INSERT
-  WITH CHECK (user_id = auth.uid());
-
-CREATE POLICY "Users can update own emails"
-  ON emails FOR UPDATE
-  USING (user_id = auth.uid());
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'emails' AND policyname = 'Users can update own emails') THEN
+    CREATE POLICY "Users can update own emails" ON public.emails
+      FOR UPDATE USING (user_id = auth.uid());
+  END IF;
+END;
+$$;
 
 -- =======================
 -- Check everything is ok
@@ -148,8 +211,9 @@ SELECT 'Setup complete! Run:' AS message;
 SELECT 'SELECT * FROM profiles;' AS query1;
 SELECT 'SELECT * FROM emails LIMIT 5;' AS query2;
 
-select to_regclass('public.emails') as emails_table,
-       to_regclass('public.profiles') as profiles_table;
+SELECT to_regclass('public.emails') AS emails_table,
+       to_regclass('public.profiles') AS profiles_table,
+       to_regclass('public.push_subscriptions') AS push_subscriptions_table;
 
 select trigger_name
 from information_schema.triggers
