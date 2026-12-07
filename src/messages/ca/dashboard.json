@@ -46,7 +46,7 @@
       "alias": "Àlies",
       "emailAddress": "Adreça de correu",
       "emailForwarding": "Reenviament de correu",
-      "forwardingDescription": "Pots enviar opcionalment una còpia dels correus entrants a una safata personal. Deixa aquest camp buit per desactivar el reenviament de correu. Els correus continuaran apareixent en aquesta aplicació.",
+      "forwardingDescription": "Pots enviar opcionalment una còpia dels correus entrants a una safata personal. Deixa el camp buit per desactivar el reenviament de correu.",
       "forwardTo": "Reenvia a (opcional)",
       "emailPlaceholder": "el-teu-correu@gmail.com",
       "saving": "S'està desant...",

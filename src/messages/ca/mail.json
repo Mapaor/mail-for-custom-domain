@@ -32,7 +32,7 @@
       "subject": "Assumpte",
       "subjectPlaceholder": "Escriu l'assumpte",
       "message": "Missatge",
-      "plainText": "Text sense format",
+      "plainText": "Text",
       "html": "HTML",
       "messagePlaceholder": "Escriu el missatge aquí...",
       "htmlPlaceholder": "Escriu aquí el missatge en HTML...",
@@ -43,7 +43,7 @@
       "profileError": "No s'ha trobat el teu perfil de correu. Contacta amb un administrador.",
       "invalidRecipients": "Comprova les adreces dels destinataris: {addresses}",
       "sendUnexpectedError": "S'ha produït un error en enviar el correu",
-      "sentSuccess": "El correu s'ha enviat correctament! Redirigint a la carpeta d'enviats...",
+      "sentSuccess": "El correu s'ha enviat correctament! Redirigint a Enviats...",
       "cancel": "Cancel·lar",
       "sending": "Enviant...",
       "send": "Enviar correu"
