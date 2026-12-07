@@ -94,7 +94,19 @@ export async function POST(request: NextRequest) {
     const dbClient = createAuthedClient(tokenData.token);
 
     const body = await request.json();
-    const { forward_to } = body;
+    const requestedForwardTo = body.forward_to;
+    const forward_to = typeof requestedForwardTo === 'string'
+      ? requestedForwardTo.trim() || null
+      : requestedForwardTo == null
+        ? null
+        : undefined;
+
+    if (forward_to === undefined) {
+      return NextResponse.json(
+        { error: 'Forwarding address must be a string when provided' },
+        { status: 400 }
+      );
+    }
 
     // Validate forward_to email if provided
     if (forward_to && !isValidEmail(forward_to)) {

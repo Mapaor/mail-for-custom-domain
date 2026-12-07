@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { authClient } from '@/lib/auth/client';
 import Header from '@/components/Header';
 
-const APEX_DOMAIN = process.env.NEXT_PUBLIC_APEX_DOMAIN || 'example.com';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -82,12 +81,9 @@ export default function SettingsPage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!forwardTo.trim()) {
-      setMessage({ type: 'error', text: 'Email forwarding address is required' });
-      return;
-    }
+    const normalizedForwardTo = forwardTo.trim();
 
-    if (!isValidEmail(forwardTo)) {
+    if (normalizedForwardTo && !isValidEmail(normalizedForwardTo)) {
       setMessage({ type: 'error', text: 'Please enter a valid email address' });
       return;
     }
@@ -99,7 +95,7 @@ export default function SettingsPage() {
       const response = await fetch('/api/forwarding', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ forward_to: forwardTo }),
+        body: JSON.stringify({ forward_to: normalizedForwardTo }),
       });
 
       const data = await parseJsonResponse<{
@@ -114,7 +110,8 @@ export default function SettingsPage() {
           type: 'success', 
           text: data.warning || data.message || 'Forwarding updated successfully' 
         });
-        setProfile(prev => prev ? { ...prev, forward_to: forwardTo } : null);
+        setForwardTo(normalizedForwardTo);
+        setProfile(prev => prev ? { ...prev, forward_to: normalizedForwardTo || null } : null);
       } else {
         setMessage({ type: 'error', text: data?.error || 'Failed to update forwarding' });
       }
@@ -197,13 +194,13 @@ export default function SettingsPage() {
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
         <h2 className="text-xl font-semibold mb-4 text-gray-900 dark:text-white">Email Forwarding</h2>
         <p className="text-gray-600 dark:text-gray-400 mb-4">
-          Forward incoming emails to an external email address. This is required.
+          Optionally send a copy of incoming emails to a personal inbox. Emails will still appear in this app when forwarding is off.
         </p>
 
         <form onSubmit={handleSave} className="space-y-4">
           <div>
             <label htmlFor="forward_to" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Forward To *
+              Forward To (optional)
             </label>
             <input
               type="email"
@@ -211,7 +208,6 @@ export default function SettingsPage() {
               value={forwardTo}
               onChange={(e) => setForwardTo(e.target.value)}
               placeholder="your-email@example.com"
-              required
               className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400"
             />
           </div>
@@ -231,7 +227,7 @@ export default function SettingsPage() {
           <div className="flex flex-col sm:flex-row gap-3">
             <button
               type="submit"
-              disabled={saving || !forwardTo.trim() || !isValidEmail(forwardTo)}
+              disabled={saving || (!!forwardTo.trim() && !isValidEmail(forwardTo.trim()))}
               className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {saving ? 'Saving...' : 'Save Changes'}
@@ -242,7 +238,7 @@ export default function SettingsPage() {
         {profile?.forward_to && (
           <div className="mt-6 p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
             <p className="text-sm text-blue-800 dark:text-blue-400">
-              <strong>Active:</strong> Emails sent to <span className="font-mono">{profile.email}</span> will be forwarded to{' '}
+              <strong>Active:</strong> Emails sent to <span className="font-mono">{profile.email}</span> will also be forwarded to{' '}
               <span className="font-mono">{profile.forward_to}</span>
             </p>
           </div>
@@ -253,9 +249,9 @@ export default function SettingsPage() {
       <div className="mt-6 p-4 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
         <h3 className="font-semibold mb-2 text-gray-900 dark:text-white">How it works</h3>
         <ul className="list-disc list-inside space-y-1 text-sm text-gray-600 dark:text-gray-400">
-          <li>Email forwarding to an external address is required for emails to reach an actual destination</li>
-          <li>Emails sent to your {APEX_DOMAIN} address will be shown in your inbox and also forwarded</li>
-          <li>Forwarding uses DNS configuration and may take a few minutes to propagate</li>
+          <li>Incoming emails are stored in your app inbox whether or not personal forwarding is enabled</li>
+          <li>When enabled, a copy is also sent to your personal inbox</li>
+          <li>Forwarding changes use DNS configuration and may take a few minutes to propagate</li>
         </ul>
       </div>
 

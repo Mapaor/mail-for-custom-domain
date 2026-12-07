@@ -28,16 +28,21 @@ export async function POST(request: NextRequest) {
 
     // Parse request body
     const body = await request.json();
-    const { alias, forwardTo } = body;
+    const { alias, forwardTo: requestedForwardTo } = body;
+    const forwardTo = typeof requestedForwardTo === 'string'
+      ? requestedForwardTo.trim() || null
+      : requestedForwardTo == null
+        ? null
+        : undefined;
 
-    if (!forwardTo || typeof forwardTo !== 'string') {
+    if (forwardTo === undefined) {
       return NextResponse.json(
-        { error: 'Forward to email is required' },
+        { error: 'Forward to email must be a string when provided' },
         { status: 400 }
       );
     }
 
-    if (!isValidEmail(forwardTo)) {
+    if (forwardTo && !isValidEmail(forwardTo)) {
       return NextResponse.json(
         { error: 'Invalid forward to email address' },
         { status: 400 }
@@ -76,7 +81,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Create DNS record via Cloudflare API
-    const result = await createForwardEmailDNS(alias, forwardTo);
+    const result = await createForwardEmailDNS(alias, forwardTo || undefined);
 
     if (!result.success) {
       return NextResponse.json(
@@ -167,7 +172,26 @@ export async function PATCH(request: NextRequest) {
 
     // Parse request body
     const body = await request.json();
-    const { forwardTo } = body;
+    const { forwardTo: requestedForwardTo } = body;
+    const forwardTo = typeof requestedForwardTo === 'string'
+      ? requestedForwardTo.trim() || null
+      : requestedForwardTo == null
+        ? null
+        : undefined;
+
+    if (forwardTo === undefined) {
+      return NextResponse.json(
+        { error: 'Forward to email must be a string when provided' },
+        { status: 400 }
+      );
+    }
+
+    if (forwardTo && !isValidEmail(forwardTo)) {
+      return NextResponse.json(
+        { error: 'Invalid forward to email address' },
+        { status: 400 }
+      );
+    }
 
     // If no dns_record_id, try to find it
     let recordId = profile.dns_record_id;
@@ -200,7 +224,7 @@ export async function PATCH(request: NextRequest) {
     }
 
     // Update DNS record via Cloudflare API
-    const result = await updateForwardEmailDNS(recordId, profile.alias, forwardTo);
+    const result = await updateForwardEmailDNS(recordId, profile.alias, forwardTo || undefined);
 
     if (!result.success) {
       return NextResponse.json(
