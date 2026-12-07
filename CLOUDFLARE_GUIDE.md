@@ -13,7 +13,7 @@ To set up ForwardEmail we go to their [site](https://forwardemail.net/en/my-acco
 
 *Note: It's important to choose the email wisely as you won't be able to use that email for other forward email accounts. So for each normal mail (eg: gmail account), you get a forward email account, and from a forward email account we can set up forwarding to our personal inboxes. So then we can use the newly created mail at our  custom domain (eg: admin@yourdomain.com) to register in smtp2go, neon, and other websites).*
 
-After signing up we add our domain, choose the Free Tier and verify the domain by adding two MX records (to `mx1.forwardemail.net` and `mx2.forwardemail.net`). Once those are verified we can start forwarding emails.
+After signing up we add our domain, choose the Free Tier and verify the domain by adding two `MX` records to `mx1.forwardemail.net` and `mx2.forwardemail.net` (DNS Only, TTL Auto). Once those are verified we can start forwarding emails.
 
 In the Free Tier the only way to forward emails is via DNS. Common use cases are explained in their [FAQs](https://forwardemail.net/en/faq#how-do-i-get-started-and-set-up-email-forwarding).
 
