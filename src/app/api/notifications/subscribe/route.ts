@@ -14,6 +14,41 @@ type PushSubscriptionBody = {
   };
 };
 
+export async function GET(request: NextRequest) {
+  try {
+    const { data: session, error: authError } = await auth.getSession();
+
+    if (authError) {
+      return NextResponse.json({ error: 'Authentication error', details: authError.message }, { status: 401 });
+    }
+
+    if (!session?.user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const endpoint = request.nextUrl.searchParams.get('endpoint')?.trim();
+    if (!endpoint) {
+      return NextResponse.json({ error: 'Endpoint is required' }, { status: 400 });
+    }
+
+    const [subscription] = await sql`
+      SELECT 1
+      FROM public.push_subscriptions
+      WHERE user_id = ${session.user.id}
+        AND endpoint = ${endpoint}
+      LIMIT 1
+    `;
+
+    return NextResponse.json({ subscribed: Boolean(subscription) });
+  } catch (error) {
+    console.error('Check push subscription error:', error);
+    return NextResponse.json(
+      { error: 'Internal server error', details: error instanceof Error ? error.message : String(error) },
+      { status: 500 }
+    );
+  }
+}
+
 export async function POST(request: NextRequest) {
   try {
     const { data: session, error: authError } = await auth.getSession();

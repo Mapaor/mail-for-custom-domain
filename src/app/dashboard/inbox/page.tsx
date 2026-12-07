@@ -32,8 +32,49 @@ export default function InboxPage() {
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermissionState>('default');
   const [isEnablingNotifications, setIsEnablingNotifications] = useState(false);
   const [isPushSubscribed, setIsPushSubscribed] = useState(false);
+  const [isSyncingNotifications, setIsSyncingNotifications] = useState(true);
+  const [notificationError, setNotificationError] = useState('');
   const serviceWorkerRegistrationRef = useRef<ServiceWorkerRegistration | null>(null);
   const notificationPermissionStatusRef = useRef<PermissionStatus | null>(null);
+
+  const syncPushSubscription = useCallback(async () => {
+    if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+      setIsPushSubscribed(false);
+      setIsSyncingNotifications(false);
+      return;
+    }
+
+    setIsSyncingNotifications(true);
+
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      serviceWorkerRegistrationRef.current = registration;
+      const subscription = await registration.pushManager.getSubscription();
+
+      if (!subscription || Notification.permission !== 'granted') {
+        setIsPushSubscribed(false);
+        setNotificationError('');
+        return;
+      }
+
+      const response = await fetch(
+        `/api/notifications/subscribe?endpoint=${encodeURIComponent(subscription.endpoint)}`,
+        { cache: 'no-store', credentials: 'include' }
+      );
+      if (!response.ok) {
+        throw new Error('Could not verify notification settings with the server.');
+      }
+
+      const data = (await response.json()) as { subscribed: boolean };
+      setIsPushSubscribed(data.subscribed);
+      setNotificationError('');
+    } catch (error) {
+      console.error('Error checking push subscription:', error);
+      setNotificationError('Could not verify notification settings. Check your connection and try again.');
+    } finally {
+      setIsSyncingNotifications(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (typeof window === 'undefined') {
@@ -43,6 +84,7 @@ export default function InboxPage() {
     if (!('Notification' in window)) {
       setNotificationPermission('unsupported');
       setIsPushSubscribed(false);
+      setIsSyncingNotifications(false);
       return;
     }
 
@@ -53,45 +95,43 @@ export default function InboxPage() {
           notificationPermissionStatusRef.current = permissionStatus;
 
           const updatePermission = () => {
-            setNotificationPermission(permissionStatus.state === 'prompt' ? 'default' : permissionStatus.state);
+            const permission = permissionStatus.state === 'prompt' ? 'default' : permissionStatus.state;
+            setNotificationPermission(permission);
+            if (permission !== 'granted') {
+              setIsPushSubscribed(false);
+            }
           };
 
           updatePermission();
           permissionStatus.onchange = updatePermission;
           return;
         } catch {
-          // Fallback below.
+          // Fall back to Notification.permission in browsers without permission queries.
         }
       }
 
       setNotificationPermission(Notification.permission);
     };
 
-    const syncSubscription = async () => {
-      if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-        setIsPushSubscribed(false);
-        return;
-      }
-
-      try {
-        const registration = await navigator.serviceWorker.ready;
-        serviceWorkerRegistrationRef.current = registration;
-        const subscription = await registration.pushManager.getSubscription();
-        setIsPushSubscribed(Boolean(subscription) && Notification.permission === 'granted');
-      } catch {
-        setIsPushSubscribed(false);
+    const syncWhenVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void syncPushSubscription();
       }
     };
 
     void syncPermission();
-    void syncSubscription();
+    void syncPushSubscription();
+    document.addEventListener('visibilitychange', syncWhenVisible);
+    window.addEventListener('focus', syncWhenVisible);
 
     return () => {
+      document.removeEventListener('visibilitychange', syncWhenVisible);
+      window.removeEventListener('focus', syncWhenVisible);
       if (notificationPermissionStatusRef.current) {
         notificationPermissionStatusRef.current.onchange = null;
       }
     };
-  }, []);
+  }, [syncPushSubscription]);
 
   const fetchEmails = useCallback(async (showRefreshing = false) => {
     if (showRefreshing) setIsRefreshing(true);
@@ -116,19 +156,45 @@ export default function InboxPage() {
     }
   }, []);
 
-  const handleEnableNotifications = useCallback(async () => {
+  const handleToggleNotifications = useCallback(async () => {
     if (typeof window === 'undefined' || !('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
       setNotificationPermission('unsupported');
       return;
     }
 
     setIsEnablingNotifications(true);
+    setNotificationError('');
 
     try {
+      const registration = await navigator.serviceWorker.ready;
+      serviceWorkerRegistrationRef.current = registration;
+
+      if (isPushSubscribed) {
+        const subscription = await registration.pushManager.getSubscription();
+        if (!subscription) {
+          setIsPushSubscribed(false);
+          return;
+        }
+
+        const response = await fetch('/api/notifications/subscribe', {
+          method: 'DELETE',
+          cache: 'no-store',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ endpoint: subscription.endpoint }),
+        });
+        if (!response.ok) {
+          throw new Error('Could not turn off notifications on the server.');
+        }
+
+        await subscription.unsubscribe();
+        setIsPushSubscribed(false);
+        return;
+      }
+
       const permission = Notification.permission === 'denied'
         ? 'denied'
         : await Notification.requestPermission();
-
       setNotificationPermission(permission);
 
       if (permission !== 'granted') {
@@ -141,9 +207,6 @@ export default function InboxPage() {
         throw new Error('Missing NEXT_PUBLIC_VAPID_PUBLIC_KEY');
       }
 
-      const registration = await navigator.serviceWorker.ready;
-      serviceWorkerRegistrationRef.current = registration;
-
       const subscription =
         (await registration.pushManager.getSubscription()) ||
         (await registration.pushManager.subscribe({
@@ -155,9 +218,7 @@ export default function InboxPage() {
         method: 'POST',
         cache: 'no-store',
         credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(subscription.toJSON()),
       });
 
@@ -167,10 +228,14 @@ export default function InboxPage() {
       }
 
       setIsPushSubscribed(true);
+    } catch (error) {
+      console.error('Error updating push subscription:', error);
+      setNotificationError(error instanceof Error ? error.message : 'Could not update notification settings.');
+      await syncPushSubscription();
     } finally {
       setIsEnablingNotifications(false);
     }
-  }, []);
+  }, [isPushSubscribed, syncPushSubscription]);
 
   useEffect(() => {
     const intervalId = window.setInterval(() => {
@@ -278,10 +343,12 @@ export default function InboxPage() {
         title="Inbox" 
         onRefresh={() => fetchEmails(true)} 
         isRefreshing={isRefreshing}
-        onEnableNotifications={handleEnableNotifications}
+        onEnableNotifications={handleToggleNotifications}
         isEnablingNotifications={isEnablingNotifications}
         notificationPermission={notificationPermission}
         isPushSubscribed={isPushSubscribed}
+        isSyncingNotifications={isSyncingNotifications}
+        notificationError={notificationError}
       />
       
       <div className="flex-1 overflow-hidden flex">

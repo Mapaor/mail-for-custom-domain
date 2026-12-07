@@ -11,6 +11,8 @@ interface HeaderProps {
   isEnablingNotifications?: boolean;
   notificationPermission?: 'default' | 'granted' | 'denied' | 'unsupported';
   isPushSubscribed?: boolean;
+  isSyncingNotifications?: boolean;
+  notificationError?: string;
 }
 
 export default function Header({
@@ -21,6 +23,8 @@ export default function Header({
   isEnablingNotifications,
   notificationPermission,
   isPushSubscribed,
+  isSyncingNotifications,
+  notificationError,
 }: HeaderProps) {
   const { toggleTheme } = useTheme();
 
@@ -34,22 +38,33 @@ export default function Header({
         {onEnableNotifications && (
           <button
             onClick={onEnableNotifications}
-            disabled={isPushSubscribed || notificationPermission === 'denied' || notificationPermission === 'unsupported' || isEnablingNotifications}
+            disabled={isSyncingNotifications || isEnablingNotifications || notificationPermission === 'denied' || notificationPermission === 'unsupported'}
+            aria-pressed={Boolean(isPushSubscribed)}
+            aria-label={isPushSubscribed ? 'Turn off email alerts' : 'Turn on email alerts'}
+            title={notificationError || undefined}
             className="flex items-center gap-2 px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             <Bell className={`w-4 h-4 ${isPushSubscribed ? 'text-green-600 dark:text-green-400' : ''}`} />
             <span className="hidden sm:inline">
-              {isPushSubscribed
-                ? 'Alerts on'
-                : isEnablingNotifications
-                  ? 'Enabling...'
+              {isEnablingNotifications
+                ? 'Updating...'
+                : isSyncingNotifications
+                  ? 'Checking alerts...'
                   : notificationPermission === 'unsupported'
                     ? 'Notifications unavailable'
                     : notificationPermission === 'denied'
                       ? 'Notifications blocked'
-                    : 'Enable alerts'}
+                      : isPushSubscribed
+                        ? 'Alerts on'
+                        : 'Alerts off'}
             </span>
           </button>
+        )}
+
+        {notificationError && (
+          <span role="status" className="max-w-48 text-xs text-red-600 dark:text-red-400">
+            {notificationError}
+          </span>
         )}
 
         {onRefresh && (
