@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { authClient } from '@/lib/auth/client';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Mail, Lock, AlertCircle, Eye, EyeOff } from 'lucide-react';
@@ -16,7 +15,6 @@ export default function SignInPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const router = useRouter();
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -28,8 +26,7 @@ export default function SignInPage() {
       if (error) {
         setError(error.message || 'Sign in failed');
       } else {
-        router.push('/dashboard/inbox');
-        router.refresh();
+        window.location.assign('/dashboard/inbox');
       }
     } catch (err: unknown) {
       console.error('Sign-in request failed:', err);
