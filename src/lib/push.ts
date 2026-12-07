@@ -18,22 +18,45 @@ export type PushNotificationPayload = {
 
 let isConfigured = false;
 
-function configureWebPush() {
-  if (isConfigured) {
-    return true;
-  }
+type PushConfigurationError = 'missing_vapid_keys' | 'vapid_public_key_mismatch' | 'invalid_vapid_keys';
 
-  const publicKey = process.env.VAPID_PUBLIC_KEY;
+function getPushConfigurationError(): PushConfigurationError | null {
+  const serverPublicKey = process.env.VAPID_PUBLIC_KEY;
   const privateKey = process.env.VAPID_PRIVATE_KEY;
-  const subject = process.env.VAPID_SUBJECT || 'mailto:support@example.com';
+  const clientPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
 
-  if (!publicKey || !privateKey) {
-    return false;
+  if (!serverPublicKey || !privateKey || !clientPublicKey) {
+    return 'missing_vapid_keys';
   }
 
-  webpush.setVapidDetails(subject, publicKey, privateKey);
-  isConfigured = true;
-  return true;
+  if (serverPublicKey !== clientPublicKey) {
+    return 'vapid_public_key_mismatch';
+  }
+
+  return null;
+}
+
+function configureWebPush(): PushConfigurationError | null {
+  const configurationError = getPushConfigurationError();
+  if (configurationError) {
+    return configurationError;
+  }
+
+  if (isConfigured) {
+    return null;
+  }
+
+  try {
+    webpush.setVapidDetails(
+      `mailto:${process.env.SUPPORT_EMAIL?.trim() || 'support@example.com'}`,
+      process.env.VAPID_PUBLIC_KEY!,
+      process.env.VAPID_PRIVATE_KEY!
+    );
+    isConfigured = true;
+    return null;
+  } catch {
+    return 'invalid_vapid_keys';
+  }
 }
 
 export function getPublicVapidKey() {
@@ -41,7 +64,7 @@ export function getPublicVapidKey() {
 }
 
 export function isPushConfigured() {
-  return Boolean(getPublicVapidKey() && process.env.VAPID_PRIVATE_KEY && process.env.VAPID_PUBLIC_KEY);
+  return configureWebPush() === null;
 }
 
 export function isStalePushSubscriptionError(error: unknown) {
@@ -57,8 +80,9 @@ export async function sendPushNotification(
   subscription: PushSubscriptionRecord,
   payload: PushNotificationPayload
 ) {
-  if (!configureWebPush()) {
-    return { sent: false as const, skipped: 'missing_vapid_keys' as const };
+  const configurationError = configureWebPush();
+  if (configurationError) {
+    return { sent: false as const, skipped: configurationError };
   }
 
   try {

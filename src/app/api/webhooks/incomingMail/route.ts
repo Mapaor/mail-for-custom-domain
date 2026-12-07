@@ -309,28 +309,52 @@ export async function POST(request: NextRequest) {
       if (row) {
         created.push(row as InsertedRow);
 
-        const subscriptions = await sql`
-          SELECT endpoint, p256dh, auth, expiration_time
-          FROM public.push_subscriptions
-          WHERE user_id = ${insert.user_id}
-        `;
+        try {
+          const subscriptions = await sql`
+            SELECT endpoint, p256dh, auth, expiration_time
+            FROM public.push_subscriptions
+            WHERE user_id = ${insert.user_id}
+          `;
 
-        for (const subscription of subscriptions as PushSubscriptionRecord[]) {
-          const pushResult = await sendPushNotification(subscription, {
-            title: 'New email received',
-            body: `${insert.from_email}: ${insert.subject}`,
-            url: `/dashboard/inbox?emailId=${row.id}`,
-            emailId: String(row.id),
-            fromEmail: String(insert.from_email),
-            subject: String(insert.subject),
-          });
+          await Promise.all((subscriptions as PushSubscriptionRecord[]).map(async (subscription) => {
+            try {
+              const pushResult = await sendPushNotification(subscription, {
+                title: 'New email received',
+                body: `${insert.from_email}: ${insert.subject}`,
+                url: `/dashboard/inbox?emailId=${row.id}`,
+                emailId: String(row.id),
+                fromEmail: String(insert.from_email),
+                subject: String(insert.subject),
+              });
 
-          if (!pushResult.sent && isStalePushSubscriptionError(pushResult.error)) {
-            await sql`
-              DELETE FROM public.push_subscriptions
-              WHERE endpoint = ${subscription.endpoint}
-            `;
-          }
+              if (pushResult.sent) {
+                return;
+              }
+
+              if (pushResult.skipped) {
+                console.error(`Push delivery skipped for email ${row.id}: ${pushResult.skipped}`);
+                return;
+              }
+
+              const pushStatusCode = pushResult.error && typeof pushResult.error === 'object' && 'statusCode' in pushResult.error
+                ? Number((pushResult.error as { statusCode?: unknown }).statusCode)
+                : undefined;
+              console.error(`Push delivery failed for email ${row.id} (status ${pushStatusCode ?? 'unknown'})`);
+
+              if (isStalePushSubscriptionError(pushResult.error)) {
+                await sql`
+                  DELETE FROM public.push_subscriptions
+                  WHERE endpoint = ${subscription.endpoint}
+                `;
+              }
+            } catch (subscriptionError) {
+              console.error(`Push handling failed for email ${row.id}:`, subscriptionError);
+            }
+          }));
+        } catch (pushDispatchError) {
+          // The email is already stored. Push errors must not make the provider
+          // retry the webhook and potentially insert the same message again.
+          console.error(`Push dispatch failed for stored email ${row.id}:`, pushDispatchError);
         }
       }
     }

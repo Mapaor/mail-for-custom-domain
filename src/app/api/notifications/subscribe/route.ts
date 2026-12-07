@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/lib/auth/server';
 import { sql } from '@/lib/neon/server';
+import { isPushConfigured } from '@/lib/push';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -59,6 +60,13 @@ export async function POST(request: NextRequest) {
 
     if (!session?.user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    if (!isPushConfigured()) {
+      return NextResponse.json(
+        { error: 'Push notifications are not configured correctly on the server.' },
+        { status: 503 }
+      );
     }
 
     const body = (await request.json()) as PushSubscriptionBody;

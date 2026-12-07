@@ -12,7 +12,7 @@
     "@neondatabase/auth": "^0.4.1-beta",
     "@neondatabase/neon-js": "^0.6.1-beta",
     "@neondatabase/serverless": "^1.1.0",
-    "better-auth": "^1.6.11",
+    "better-auth": "1.7.29",
     "date-fns": "^4.1.0",
     "lucide-react": "^0.553.0",
     "next": "^16.2.6",
