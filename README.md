@@ -118,7 +118,7 @@ VAPID_PRIVATE_KEY=your_vapid_private_key
 SUPPORT_EMAIL=you@example.com
 ```
 
-You can get your environment variables for Neon and Neon Auth in `NEON_GUIDE.md`, the ones for Cloudflare API at `CLOUDFLARE_GUIDE.md`.
+You can get your environment variables for Neon and Neon Auth in `NEON_GUIDE.md`, and the ones for SMT2GO, ForwardEmail and Cloudflare API at `CLOUDFLARE_GUIDE.md`.
 
 For VAPID key generation see [`PWA_GUIDE.md`](./PWA_GUIDE.md).
 
@@ -162,6 +162,10 @@ Then deploy it.
 5. Once it's deployed, go to 'Domains' and add your custom subdomain [mail.example.com](mail.example.com)
 
 Now every time a commit gets pushed to GitHub, Vercel will automatically redeploy the site.
+
+## PWA Configuration
+
+See [`PWA_GUIDE.md`](PWA_GUIDE.md) to set up the name and icon of your web app once a user installs it as a PWA.
 
 ## Questions
 If you have any questions contact me at [marti@fisica.cat](mailto:marti@fisica.cat) ;)
