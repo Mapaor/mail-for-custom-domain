@@ -80,6 +80,9 @@ Copy `.env.example` to `.env.local` and fill in your domain info.
 ```bash
 # ====== PREFERENCES ======
 
+# UI language (Options: en, es, ca; See the README to create a new one)
+APP_LOCALE=en
+
 # Sing Up config
 ALLOW_AUTO_REGISTER=TRUE
 ASK_PASSPHRASE=TRUE # Set to FALSE to disable passphrase requirement
@@ -123,6 +126,8 @@ You can get your environment variables for Neon and Neon Auth in `NEON_GUIDE.md`
 For VAPID key generation see [`PWA_GUIDE.md`](./PWA_GUIDE.md).
 
 For email authentication setup, see [`DMARC_GUIDE.md`](./DMARC_GUIDE.md).
+
+You can use `APP_LOCALE` to choose the language, options are English (`en`), Spanish (`es`), or Catalan (`ca`). This changes the UI language for the entire deployment. To create a new language you'll need to translate it yourself (eg: `src/messages/fr/`) and then update `src/i18n/config.ts` and `src/i18n/request.ts`.
 
 ### Promoting an Admin
 
