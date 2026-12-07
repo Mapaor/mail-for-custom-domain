@@ -84,6 +84,13 @@ export default function UserManagementPage() {
     fetchUsers();
   }, []);
 
+  useEffect(() => {
+    if (!showDeleteConfirm || deletingUserId === showDeleteConfirm) return;
+
+    const timeout = window.setTimeout(() => setShowDeleteConfirm(null), 5000);
+    return () => window.clearTimeout(timeout);
+  }, [showDeleteConfirm, deletingUserId]);
+
   if (isLoading) {
     return (
       <div className="flex flex-col h-full">
@@ -250,23 +257,14 @@ export default function UserManagementPage() {
                           {user.role === 'user' && (
                             <>
                               {showDeleteConfirm === user.id ? (
-                                <div className="flex items-center justify-end gap-2">
-                                  <span className="text-xs text-gray-600 mr-2">Delete {user.alias}?</span>
-                                  <button
-                                    onClick={() => handleDeleteUser(user.id)}
-                                    disabled={deletingUserId === user.id}
-                                    className="px-3 py-1 text-xs bg-red-600 text-white rounded hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                                  >
-                                    {deletingUserId === user.id ? 'Deleting...' : 'Confirm'}
-                                  </button>
-                                  <button
-                                    onClick={() => setShowDeleteConfirm(null)}
-                                    disabled={deletingUserId === user.id}
-                                    className="px-3 py-1 text-xs bg-gray-200 text-gray-700 rounded hover:bg-gray-300 disabled:opacity-50"
-                                  >
-                                    Cancel
-                                  </button>
-                                </div>
+                                <button
+                                  onClick={() => handleDeleteUser(user.id)}
+                                  disabled={deletingUserId === user.id}
+                                  className="inline-flex items-center gap-1 px-3 py-1 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                  {deletingUserId === user.id ? 'Deleting...' : 'Confirm'}
+                                </button>
                               ) : (
                                 <button
                                   onClick={() => setShowDeleteConfirm(user.id)}
