@@ -38,7 +38,7 @@ export default function Header({
         {onEnableNotifications && (
           <button
             onClick={onEnableNotifications}
-            disabled={isSyncingNotifications || isEnablingNotifications || notificationPermission === 'denied' || notificationPermission === 'unsupported'}
+            disabled={isSyncingNotifications || isEnablingNotifications || (notificationPermission === 'denied' && !isPushSubscribed) || (notificationPermission === 'unsupported' && !isPushSubscribed)}
             aria-pressed={Boolean(isPushSubscribed)}
             aria-label={isPushSubscribed ? 'Turn off email alerts' : 'Turn on email alerts'}
             title={notificationError || undefined}
@@ -53,10 +53,12 @@ export default function Header({
                   : notificationPermission === 'unsupported'
                     ? 'Notifications unavailable'
                     : notificationPermission === 'denied'
-                      ? 'Notifications blocked'
-                      : isPushSubscribed
-                        ? 'Alerts on'
-                        : 'Alerts off'}
+                      ? isPushSubscribed ? 'Alerts blocked' : 'Notifications blocked'
+                      : notificationPermission === 'unsupported'
+                        ? 'Notifications unavailable'
+                        : isPushSubscribed
+                          ? 'Alerts on'
+                          : 'Alerts off'}
             </span>
           </button>
         )}

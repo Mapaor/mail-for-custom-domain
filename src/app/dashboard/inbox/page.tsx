@@ -51,7 +51,7 @@ export default function InboxPage() {
       serviceWorkerRegistrationRef.current = registration;
       const subscription = await registration.pushManager.getSubscription();
 
-      if (!subscription || Notification.permission !== 'granted') {
+      if (!subscription) {
         setIsPushSubscribed(false);
         setNotificationError('');
         return;
@@ -97,9 +97,6 @@ export default function InboxPage() {
           const updatePermission = () => {
             const permission = permissionStatus.state === 'prompt' ? 'default' : permissionStatus.state;
             setNotificationPermission(permission);
-            if (permission !== 'granted') {
-              setIsPushSubscribed(false);
-            }
           };
 
           updatePermission();
