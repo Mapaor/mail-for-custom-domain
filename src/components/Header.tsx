@@ -68,8 +68,8 @@ export default function Header({
           className="p-2 text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors"
           aria-label="Toggle theme"
         >
-          <Sun className="w-5 h-5 ml-auto mr-auto dark:hidden" />
-          <Moon className="w-5 h-5 ml-auto mr-auto hidden dark:block" />
+          <Moon className="w-5 h-5 ml-auto mr-auto dark:hidden" />
+          <Sun className="w-5 h-5 ml-auto mr-auto hidden dark:block" />
         </button>
       </div>
     </header>
