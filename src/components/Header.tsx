@@ -54,11 +54,9 @@ export default function Header({
                     ? 'Notifications unavailable'
                     : notificationPermission === 'denied'
                       ? isPushSubscribed ? 'Alerts blocked' : 'Notifications blocked'
-                      : notificationPermission === 'unsupported'
-                        ? 'Notifications unavailable'
-                        : isPushSubscribed
-                          ? 'Alerts on'
-                          : 'Alerts off'}
+                      : isPushSubscribed
+                        ? 'Alerts on'
+                        : 'Alerts off'}
             </span>
           </button>
         )}
