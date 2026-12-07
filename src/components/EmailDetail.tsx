@@ -2,6 +2,8 @@
 
 import { Email } from '@/lib/types';
 import { format } from 'date-fns';
+import { ca, enUS, es } from 'date-fns/locale';
+import { useLocale, useTranslations } from 'next-intl';
 import { X, Paperclip, Reply } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
@@ -12,6 +14,10 @@ interface EmailDetailProps {
 
 export default function EmailDetail({ email, onClose }: EmailDetailProps) {
   const router = useRouter();
+  const t = useTranslations('Mail');
+  const locale = useLocale();
+  const dateLocale = locale === 'es' ? es : locale === 'ca' ? ca : enUS;
+  const sizeFormatter = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const dateStr = email.received_at || email.sent_at || email.created_at;
   const hasAttachments = email.attachments && email.attachments.length > 0;
 
@@ -37,13 +43,13 @@ export default function EmailDetail({ email, onClose }: EmailDetailProps) {
             <h3 className="text-lg sm:text-xl font-semibold text-gray-900 dark:text-white mb-2 break-words">{email.subject}</h3>
             <div className="space-y-1 text-xs sm:text-sm">
               <p className="text-gray-700 dark:text-gray-300 truncate">
-                <span className="font-medium">From:</span> {email.from_email}
+                <span className="font-medium">{t('from')}</span> {email.from_email}
               </p>
               <p className="text-gray-700 dark:text-gray-300 truncate">
-                <span className="font-medium">To:</span> {email.to_email}
+                <span className="font-medium">{t('to')}</span> {email.to_email}
               </p>
               <p className="text-gray-500 dark:text-gray-400">
-                {format(new Date(dateStr), 'PPpp')}
+                {format(new Date(dateStr), 'PPpp', { locale: dateLocale })}
               </p>
             </div>
           </div>
@@ -52,13 +58,16 @@ export default function EmailDetail({ email, onClose }: EmailDetailProps) {
               <button
                 onClick={handleReply}
                 className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
-                title="Reply"
+                title={t('detail.reply')}
+                aria-label={t('detail.reply')}
               >
                 <Reply className=" ml-auto mr-auto w-5 h-5" />
               </button>
             )}
             <button
               onClick={onClose}
+              title={t('detail.close')}
+              aria-label={t('detail.close')}
               className="p-2 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
             >
               <X className="ml-auto mr-auto w-5 h-5" />
@@ -70,13 +79,13 @@ export default function EmailDetail({ email, onClose }: EmailDetailProps) {
           <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
             <div className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
               <Paperclip className="w-4 h-4" />
-              <span className="font-medium">{email.attachments?.length} attachment(s)</span>
+              <span className="font-medium">{t('detail.attachments', { count: email.attachments?.length ?? 0 })}</span>
             </div>
             <div className="mt-2 space-y-1">
               {email.attachments?.map((att, idx) => (
                 <div key={idx} className="text-sm text-gray-600 dark:text-gray-400 flex items-center gap-2">
                   <span>📎 {att.filename}</span>
-                  <span className="text-gray-400 dark:text-gray-500">({(att.size / 1024).toFixed(1)} KB)</span>
+                  <span className="text-gray-400 dark:text-gray-500">({sizeFormatter.format(att.size / 1024)} {t('detail.kilobytes')})</span>
                 </div>
               ))}
             </div>

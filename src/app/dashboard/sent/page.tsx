@@ -5,8 +5,10 @@ import Header from '@/components/Header';
 import EmailList from '@/components/EmailList';
 import EmailDetail from '@/components/EmailDetail';
 import { Email } from '@/lib/types';
+import { useTranslations } from 'next-intl';
 
 export default function SentPage() {
+  const t = useTranslations('Mail');
   const [emails, setEmails] = useState<Email[]>([]);
   const [selectedEmail, setSelectedEmail] = useState<Email | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -49,9 +51,9 @@ export default function SentPage() {
   if (isLoading) {
     return (
       <div className="flex flex-col h-full">
-        <Header title="Sent" />
+        <Header title={t('sent.title')} />
         <div className="flex-1 flex items-center justify-center">
-          <div className="text-gray-500 dark:text-gray-400">Loading emails...</div>
+          <div className="text-gray-500 dark:text-gray-400">{t('loadingEmails')}</div>
         </div>
       </div>
     );
@@ -60,7 +62,7 @@ export default function SentPage() {
   return (
     <div className="flex flex-col h-full">
       <Header 
-        title="Sent" 
+        title={t('sent.title')}
         onRefresh={() => fetchEmails(true)} 
         isRefreshing={isRefreshing}
       />
@@ -88,7 +90,7 @@ export default function SentPage() {
             />
           ) : (
             <div className="flex items-center justify-center h-full text-gray-500 dark:text-gray-400">
-              <p>Select an email to view</p>
+              <p>{t('selectEmail')}</p>
             </div>
           )}
         </div>

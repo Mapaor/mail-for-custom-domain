@@ -1,0 +1,6 @@
+{
+  "Site": {
+    "name": "Tauler de correu — {domain}",
+    "description": "Un tauler de correu modern i minimalista per enviar i rebre missatges de franc amb el teu domini personalitzat. Autenticació multiusuari amb accés basat en rols, amb ForwardEmail, SMTP2GO, Neon i Cloudflare."
+  }
+}

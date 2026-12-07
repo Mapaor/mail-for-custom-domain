@@ -5,6 +5,7 @@ import Header from '@/components/Header';
 import EmailList from '@/components/EmailList';
 import EmailDetail from '@/components/EmailDetail';
 import { Email } from '@/lib/types';
+import { useTranslations } from 'next-intl';
 
 type NotificationPermissionState = 'default' | 'granted' | 'denied' | 'unsupported';
 
@@ -24,6 +25,7 @@ function urlBase64ToUint8Array(base64String: string) {
 }
 
 export default function InboxPage() {
+  const t = useTranslations('Mail');
   const [emails, setEmails] = useState<Email[]>([]);
   const [selectedEmail, setSelectedEmail] = useState<Email | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -62,7 +64,7 @@ export default function InboxPage() {
         { cache: 'no-store', credentials: 'include' }
       );
       if (!response.ok) {
-        throw new Error('Could not verify notification settings with the server.');
+        throw new Error(t('notifications.verifyServerError'));
       }
 
       const data = (await response.json()) as { subscribed: boolean };
@@ -70,11 +72,11 @@ export default function InboxPage() {
       setNotificationError('');
     } catch (error) {
       console.error('Error checking push subscription:', error);
-      setNotificationError('Could not verify notification settings. Check your connection and try again.');
+      setNotificationError(t('notifications.verifyError'));
     } finally {
       setIsSyncingNotifications(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (typeof window === 'undefined') {
@@ -161,6 +163,7 @@ export default function InboxPage() {
 
     setIsEnablingNotifications(true);
     setNotificationError('');
+    let failureMessage = t('notifications.updateError');
 
     try {
       const registration = await navigator.serviceWorker.ready;
@@ -181,7 +184,8 @@ export default function InboxPage() {
           body: JSON.stringify({ endpoint: subscription.endpoint }),
         });
         if (!response.ok) {
-          throw new Error('Could not turn off notifications on the server.');
+          failureMessage = t('notifications.disableError');
+          throw new Error(failureMessage);
         }
 
         await subscription.unsubscribe();
@@ -201,7 +205,8 @@ export default function InboxPage() {
 
       const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || '';
       if (!vapidPublicKey) {
-        throw new Error('Missing NEXT_PUBLIC_VAPID_PUBLIC_KEY');
+        failureMessage = t('notifications.missingVapidKey');
+        throw new Error(failureMessage);
       }
 
       const subscription =
@@ -220,19 +225,36 @@ export default function InboxPage() {
       });
 
       if (!response.ok) {
-        const responseText = await response.text();
-        throw new Error(responseText || 'Failed to save push subscription');
+        const data = (await response.json().catch(() => null)) as { error?: string } | null;
+        switch (data?.error) {
+          case 'Unauthorized':
+          case 'Authentication error':
+            failureMessage = t('notifications.authError');
+            break;
+          case 'Push notifications are not configured correctly on the server.':
+            failureMessage = t('notifications.serverConfigError');
+            break;
+          case 'Invalid push subscription payload':
+            failureMessage = t('notifications.invalidSubscription');
+            break;
+          case 'Internal server error':
+            failureMessage = t('notifications.serverError');
+            break;
+          default:
+            failureMessage = t('notifications.saveError');
+        }
+        throw new Error(failureMessage);
       }
 
       setIsPushSubscribed(true);
     } catch (error) {
       console.error('Error updating push subscription:', error);
-      setNotificationError(error instanceof Error ? error.message : 'Could not update notification settings.');
       await syncPushSubscription();
+      setNotificationError(failureMessage);
     } finally {
       setIsEnablingNotifications(false);
     }
-  }, [isPushSubscribed, syncPushSubscription]);
+  }, [isPushSubscribed, syncPushSubscription, t]);
 
   useEffect(() => {
     const intervalId = window.setInterval(() => {
@@ -289,7 +311,7 @@ export default function InboxPage() {
             responseData?.details ||
             responseData?.error ||
             responseText ||
-            'Failed to mark email as read'
+            t('inbox.markReadError')
           );
         }
 
@@ -326,9 +348,9 @@ export default function InboxPage() {
   if (isLoading) {
     return (
       <div className="flex flex-col h-full">
-        <Header title="Inbox" />
+        <Header title={t('inbox.title')} />
         <div className="flex-1 flex items-center justify-center">
-          <div className="text-gray-500 dark:text-gray-400">Loading emails...</div>
+          <div className="text-gray-500 dark:text-gray-400">{t('loadingEmails')}</div>
         </div>
       </div>
     );
@@ -337,7 +359,7 @@ export default function InboxPage() {
   return (
     <div className="flex flex-col h-full">
       <Header 
-        title="Inbox" 
+        title={t('inbox.title')}
         onRefresh={() => fetchEmails(true)} 
         isRefreshing={isRefreshing}
         onEnableNotifications={handleToggleNotifications}
@@ -370,7 +392,7 @@ export default function InboxPage() {
             />
           ) : (
             <div className="flex items-center justify-center h-full text-gray-500 dark:text-gray-400">
-              <p>Select an email to view</p>
+              <p>{t('selectEmail')}</p>
             </div>
           )}
         </div>

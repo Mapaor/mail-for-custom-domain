@@ -1,13 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { authClient } from '@/lib/auth/client';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Lock, User, AlertCircle, Forward, Eye, EyeOff } from 'lucide-react';
 
 const APEX_DOMAIN = process.env.NEXT_PUBLIC_APEX_DOMAIN || 'example.com';
-const PASSPHRASE_HINT = process.env.NEXT_PUBLIC_PASSPHRASE_HINT || 'No hint provided. You need to know the passphrase.';
+const PASSPHRASE_HINT = process.env.NEXT_PUBLIC_PASSPHRASE_HINT;
 
 function isValidEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -18,6 +19,7 @@ function isValidEmail(email: string) {
  * Handles all interactive form logic including alias checking and user creation
  */
 export default function SignUpForm() {
+  const t = useTranslations('Auth');
   const [alias, setAlias] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -32,7 +34,7 @@ export default function SignUpForm() {
   const [aliasMessage, setAliasMessage] = useState<string | null>(null);
   const router = useRouter();
 
-  const checkAliasAvailability = async (value: string, signal?: AbortSignal) => {
+  const checkAliasAvailability = useCallback(async (value: string, signal?: AbortSignal) => {
     const sanitized = value.toLowerCase().replace(/[^a-z0-9.-]/g, '');
 
     if (sanitized.length < 2) {
@@ -48,15 +50,17 @@ export default function SignUpForm() {
     if (!response.ok) {
       return {
         status: 'error' as const,
-        message: data.error || 'Unable to check alias availability',
+        message: data.error === 'Alias must be at least 2 characters'
+          ? t('aliasTooShort')
+          : t('aliasCheckFailed'),
       };
     }
 
     return {
       status: data.available ? ('available' as const) : ('taken' as const),
-      message: data.message || (data.available ? 'Alias is available' : 'Alias is already taken'),
+      message: data.available ? t('aliasAvailable') : t('aliasTaken'),
     };
-  };
+  }, [t]);
 
   /**
    * Handle alias input change with sanitization and debounced availability check
@@ -79,7 +83,7 @@ export default function SignUpForm() {
 
     const timeoutId = window.setTimeout(async () => {
       setAliasStatus('checking');
-      setAliasMessage('Checking availability...');
+      setAliasMessage(t('checkingAvailability'));
 
       try {
         const result = await checkAliasAvailability(alias, controller.signal);
@@ -92,7 +96,7 @@ export default function SignUpForm() {
 
         console.error('Alias availability check failed:', checkError);
         setAliasStatus('error');
-        setAliasMessage('Unable to check alias availability');
+        setAliasMessage(t('aliasCheckFailed'));
       }
     }, 350);
 
@@ -100,7 +104,7 @@ export default function SignUpForm() {
       controller.abort();
       window.clearTimeout(timeoutId);
     };
-  }, [alias]);
+  }, [alias, t, checkAliasAvailability]);
 
   /**
    * Handle form submission - create user and DNS record
@@ -121,13 +125,31 @@ export default function SignUpForm() {
 
       // Check if response is ok before parsing JSON
       if (!passphraseResponse.ok) {
-        let errorMessage = 'Invalid organization passphrase';
+        let errorMessage = passphraseResponse.status >= 500
+          ? t('serverError')
+          : t('invalidOrganizationPassphrase');
         try {
           const passphraseResult = await passphraseResponse.json();
-          errorMessage = passphraseResult.error || errorMessage;
+          switch (passphraseResult.error) {
+            case 'Invalid request body':
+              errorMessage = t('invalidRequestBody');
+              break;
+            case 'Server configuration error':
+              errorMessage = t('serverConfigurationError');
+              break;
+            case 'Passphrase is required':
+              errorMessage = t('passphraseRequired');
+              break;
+            case 'Invalid passphrase':
+              errorMessage = t('invalidOrganizationPassphrase');
+              break;
+            case 'Server error':
+              errorMessage = t('serverError');
+              break;
+          }
         } catch {
           // If JSON parsing fails, use default error message
-          errorMessage = `Server error (${passphraseResponse.status})`;
+          errorMessage = t('serverErrorWithStatus', { status: passphraseResponse.status });
         }
         setError(errorMessage);
         setLoading(false);
@@ -137,20 +159,22 @@ export default function SignUpForm() {
       const passphraseResult = await passphraseResponse.json();
 
       if (!passphraseResult.ok) {
-        setError(passphraseResult.error || 'Invalid organization passphrase');
+        setError(passphraseResult.error === 'Passphrase is required'
+          ? t('passphraseRequired')
+          : t('invalidOrganizationPassphrase'));
         setLoading(false);
         return;
       }
     } catch (err) {
       console.error('Error verifying passphrase:', err);
-      setError('Unable to verify passphrase. Please try again.');
+      setError(t('passphraseVerificationFailed'));
       setLoading(false);
       return;
     }
 
     // Validation
     if (alias.length < 2) {
-      setError('Alias must be at least 2 characters');
+      setError(t('aliasTooShort'));
       setLoading(false);
       return;
     }
@@ -159,7 +183,7 @@ export default function SignUpForm() {
       const aliasCheck = await checkAliasAvailability(alias);
 
       if (aliasCheck.status === 'taken') {
-        setError('That alias is already taken');
+        setError(t('aliasAlreadyTaken'));
         setAliasStatus('taken');
         setAliasMessage(aliasCheck.message);
         setLoading(false);
@@ -167,7 +191,7 @@ export default function SignUpForm() {
       }
 
       if (aliasCheck.status === 'error') {
-        setError(aliasCheck.message || 'Unable to check alias availability');
+        setError(aliasCheck.message || t('aliasCheckFailed'));
         setAliasStatus('error');
         setAliasMessage(aliasCheck.message);
         setLoading(false);
@@ -175,21 +199,21 @@ export default function SignUpForm() {
       }
     } catch (aliasCheckError) {
       console.error('Final alias availability check failed:', aliasCheckError);
-      setError('Unable to check alias availability');
+      setError(t('aliasCheckFailed'));
       setAliasStatus('error');
-      setAliasMessage('Unable to check alias availability');
+      setAliasMessage(t('aliasCheckFailed'));
       setLoading(false);
       return;
     }
 
     if (password.length < 8) {
-      setError('Password must be at least 8 characters');
+      setError(t('passwordTooShort'));
       setLoading(false);
       return;
     }
 
     if (password !== confirmPassword) {
-      setError('Passwords do not match');
+      setError(t('passwordsDoNotMatch'));
       setLoading(false);
       return;
     }
@@ -197,13 +221,13 @@ export default function SignUpForm() {
     const trimmedForwardTo = forwardTo.trim();
 
     if (!trimmedForwardTo) {
-      setError('Forward to email is required');
+      setError(t('forwardToRequired'));
       setLoading(false);
       return;
     }
 
     if (!isValidEmail(trimmedForwardTo)) {
-      setError('Enter a valid forward to email address');
+      setError(t('invalidForwardTo'));
       setLoading(false);
       return;
     }
@@ -219,7 +243,13 @@ export default function SignUpForm() {
       });
 
       if (signUpError) {
-        setError(signUpError.message || 'Sign up failed');
+        const code = signUpError.code?.toUpperCase();
+        setError(
+          code === 'USER_ALREADY_EXISTS' ||
+          ['User already exists', 'Email already in use'].includes(signUpError.message || '')
+            ? t('accountAlreadyExists')
+            : t('signUpFailed')
+        );
         setLoading(false);
         return;
       }
@@ -240,16 +270,12 @@ export default function SignUpForm() {
         if (!dnsResponse.ok) {
           const dnsError = await dnsResponse.json();
           console.error('DNS creation failed:', dnsError);
-          setDnsWarning(
-            'Account created successfully, but DNS setup failed. Please contact the administrator to complete email setup.'
-          );
+          setDnsWarning(t('dnsSetupFailed'));
           // Don't block sign-up, continue to dashboard
         }
       } catch (dnsError) {
         console.error('DNS request failed:', dnsError);
-        setDnsWarning(
-          'Account created successfully, but DNS setup failed. Please contact the administrator to complete email setup.'
-        );
+        setDnsWarning(t('dnsSetupFailed'));
         // Don't block sign-up, continue to dashboard
       }
 
@@ -258,7 +284,7 @@ export default function SignUpForm() {
       router.refresh();
     } catch (err) {
       console.error('Unexpected error during sign-up:', err);
-      setError('An unexpected error occurred');
+      setError(t('unexpectedError'));
     } finally {
       setLoading(false);
     }
@@ -270,7 +296,7 @@ export default function SignUpForm() {
         {/* Alias Field */}
         <div>
           <label htmlFor="alias" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-            Choose your alias *
+            {t('chooseAlias')} *
           </label>
           <div className="relative">
             <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 dark:text-gray-500" />
@@ -279,14 +305,17 @@ export default function SignUpForm() {
               type="text"
               value={alias}
               onChange={(e) => handleAliasChange(e.target.value)}
-              placeholder="alias"
+              placeholder={t('aliasExample')}
               required
               className="w-full pl-10 pr-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400"
               disabled={loading}
             />
           </div>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-            Your email will be: <strong>{alias || 'alias'}@{APEX_DOMAIN}</strong>
+            {t.rich('yourEmailWillBe', {
+              address: `${alias || t('aliasExample')}@${APEX_DOMAIN}`,
+              email: (chunks) => <strong>{chunks}</strong>,
+            })}
           </p>
           {aliasMessage && alias.length >= 2 && (
             <p
@@ -306,7 +335,7 @@ export default function SignUpForm() {
         {/* Password Field */}
         <div>
           <label htmlFor="password" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-            Password *
+            {t('password')} *
           </label>
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 dark:text-gray-500" />
@@ -323,20 +352,20 @@ export default function SignUpForm() {
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              aria-label={showPassword ? t('hidePassword') : t('showPassword')}
               aria-pressed={showPassword}
               className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300"
             >
               {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
             </button>
           </div>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Minimum 8 characters</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{t('minimumCharacters')}</p>
         </div>
 
         {/* Confirm Password Field */}
         <div>
           <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-            Confirm Password *
+            {t('confirmPassword')} *
           </label>
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 dark:text-gray-500" />
@@ -353,7 +382,7 @@ export default function SignUpForm() {
             <button
               type="button"
               onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-              aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+              aria-label={showConfirmPassword ? t('hidePassword') : t('showPassword')}
               aria-pressed={showConfirmPassword}
               className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300"
             >
@@ -365,7 +394,7 @@ export default function SignUpForm() {
         {/* Forward To Field (Optional) */}
         <div>
           <label htmlFor="forwardTo" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-            Forward to *
+            {t('forwardTo')} *
           </label>
           <div className="relative">
             <Forward className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 dark:text-gray-500" />
@@ -374,21 +403,21 @@ export default function SignUpForm() {
               type="email"
               value={forwardTo}
               onChange={(e) => setForwardTo(e.target.value)}
-              placeholder="your.email@gmail.com"
+              placeholder={t('forwardToExample')}
               required
               className="w-full pl-10 pr-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400"
               disabled={loading}
             />
           </div>
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-            Incoming emails will be forwarded to this address.
+            {t('forwardToDescription')}
           </p>
         </div>
 
         {/* Organization Passphrase Field */}
         <div>
           <label htmlFor="orgPassphrase" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-            Organization Passphrase *
+            {t('organizationPassphrase')} *
           </label>
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 dark:text-gray-500" />
@@ -397,14 +426,14 @@ export default function SignUpForm() {
               type="password"
               value={orgPassphrase}
               onChange={(e) => setOrgPassphrase(e.target.value)}
-              placeholder="Enter organization passphrase"
+              placeholder={t('passphrasePlaceholder')}
               required
               className="w-full pl-10 pr-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400"
               disabled={loading}
             />
           </div>
           <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-            Hint: {PASSPHRASE_HINT}
+            {t('hintWithValue', { hint: PASSPHRASE_HINT || t('defaultPassphraseHint') })}
           </p>
         </div>
 
@@ -430,16 +459,16 @@ export default function SignUpForm() {
           disabled={loading}
           className="w-full py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
-          {loading ? 'Creating account...' : 'Sign Up'}
+          {loading ? t('creatingAccount') : t('signUp')}
         </button>
       </form>
 
       {/* Sign In Link */}
       <div className="mt-6 text-center">
         <p className="text-gray-600 dark:text-gray-400">
-          Already have an account?{' '}
+          {t('alreadyHaveAccount')}{' '}
           <Link href="/sign-in" className="text-blue-600 dark:text-blue-400 font-medium hover:text-blue-700 dark:hover:text-blue-300">
-            Sign in
+            {t('signIn')}
           </Link>
         </p>
       </div>

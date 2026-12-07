@@ -1,0 +1,61 @@
+{
+  "Mail": {
+    "loading": "Carregant...",
+    "loadingEmails": "Carregant correus...",
+    "selectEmail": "Selecciona un correu per veure'l",
+    "from": "De:",
+    "to": "Per a:",
+    "inbox": {
+      "title": "Safata d'entrada",
+      "markReadError": "No s'ha pogut marcar el correu com a llegit"
+    },
+    "sent": {
+      "title": "Enviats"
+    },
+    "notifications": {
+      "verifyServerError": "No s'ha pogut verificar la configuració de les notificacions amb el servidor.",
+      "verifyError": "No s'ha pogut verificar la configuració de les notificacions. Comprova la connexió i torna-ho a provar.",
+      "disableError": "No s'han pogut desactivar les notificacions al servidor.",
+      "saveError": "No s'ha pogut desar la subscripció a les notificacions push",
+      "authError": "Torna a iniciar la sessió per activar les notificacions.",
+      "serverConfigError": "Les notificacions push no estan configurades al servidor.",
+      "invalidSubscription": "La subscripció a les notificacions push no és vàlida. Torna a provar d'activar-les.",
+      "serverError": "El servidor no ha pogut desar la configuració de les notificacions. Torna-ho a provar més tard.",
+      "updateError": "No s'ha pogut actualitzar la configuració de les notificacions.",
+      "missingVapidKey": "Falta la configuració de les notificacions (NEXT_PUBLIC_VAPID_PUBLIC_KEY)."
+    },
+    "compose": {
+      "title": "Redactar un correu",
+      "replyTitle": "Respondre al correu",
+      "replyNotice": "Aquest correu s'enviarà com a resposta",
+      "recipientPlaceholder": "destinatari@exemple.cat",
+      "subject": "Assumpte",
+      "subjectPlaceholder": "Escriu l'assumpte",
+      "message": "Missatge",
+      "plainText": "Text sense format",
+      "html": "HTML",
+      "messagePlaceholder": "Escriu el missatge aquí...",
+      "htmlPlaceholder": "Escriu aquí el missatge en HTML...",
+      "requiredFields": "Omple tots els camps",
+      "sendError": "No s'ha pogut enviar el correu",
+      "authError": "Torna a iniciar la sessió per enviar el correu.",
+      "configError": "L'enviament de correus no està configurat al servidor.",
+      "profileError": "No s'ha trobat el teu perfil de correu. Contacta amb un administrador.",
+      "invalidRecipients": "Comprova les adreces dels destinataris: {addresses}",
+      "sendUnexpectedError": "S'ha produït un error en enviar el correu",
+      "sentSuccess": "El correu s'ha enviat correctament! Redirigint a la carpeta d'enviats...",
+      "cancel": "Cancel·lar",
+      "sending": "Enviant...",
+      "send": "Enviar correu"
+    },
+    "list": {
+      "empty": "Encara no hi ha correus"
+    },
+    "detail": {
+      "reply": "Respondre",
+      "close": "Tancar el correu",
+      "attachments": "{count, plural, one {# fitxer adjunt} other {# fitxers adjunts}}",
+      "kilobytes": "kB"
+    }
+  }
+}

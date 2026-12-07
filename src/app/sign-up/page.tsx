@@ -1,5 +1,6 @@
 import { isAutoRegisterEnabled } from '@/lib/cloudflare';
 import Image from 'next/image';
+import { getTranslations } from 'next-intl/server';
 import SignUpForm from './SignUpForm';
 import RegistrationClosed from './RegistrationClosed';
 import { organizationLogoSvgPath, shouldShowOrganizationLogo } from '@/lib/branding';
@@ -10,7 +11,8 @@ const APEX_DOMAIN = process.env.NEXT_PUBLIC_APEX_DOMAIN || 'example.com';
  * Sign Up Page - Server Component
  * Checks registration status at build/request time to avoid client-side flash
  */
-export default function SignUpPage() {
+export default async function SignUpPage() {
+  const t = await getTranslations('Auth');
   const registrationEnabled = isAutoRegisterEnabled();
 
   return (
@@ -21,7 +23,7 @@ export default function SignUpPage() {
           {shouldShowOrganizationLogo && (
             <Image
               src={organizationLogoSvgPath}
-              alt={`${APEX_DOMAIN} organization logo`}
+              alt={t('organizationLogo', { domain: APEX_DOMAIN })}
               width={240}
               height={72}
               className="h-14 w-auto mx-auto mb-4"
@@ -30,7 +32,7 @@ export default function SignUpPage() {
           )}
           <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-2">{APEX_DOMAIN}</h1>
           <p className="text-gray-600 dark:text-gray-400">
-            {registrationEnabled ? 'Create your email account' : 'Registration Status'}
+            {registrationEnabled ? t('signUpSubtitle') : t('registrationStatus')}
           </p>
         </div>
 

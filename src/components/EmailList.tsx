@@ -2,6 +2,8 @@
 
 import { Email } from '@/lib/types';
 import { formatDistanceToNow } from 'date-fns';
+import { ca, enUS, es } from 'date-fns/locale';
+import { useLocale, useTranslations } from 'next-intl';
 import { Mail, MailOpen } from 'lucide-react';
 
 interface EmailListProps {
@@ -11,11 +13,14 @@ interface EmailListProps {
 }
 
 export default function EmailList({ emails, onEmailClick, selectedEmailId }: EmailListProps) {
+  const t = useTranslations('Mail');
+  const locale = useLocale();
+  const dateLocale = locale === 'es' ? es : locale === 'ca' ? ca : enUS;
   if (emails.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center h-64 text-gray-500 dark:text-gray-400 p-4">
         <Mail className="w-12 sm:w-16 h-12 sm:h-16 mb-4 opacity-50" />
-        <p className="text-base sm:text-lg">No emails yet</p>
+        <p className="text-base sm:text-lg">{t('list.empty')}</p>
       </div>
     );
   }
@@ -48,10 +53,10 @@ export default function EmailList({ emails, onEmailClick, selectedEmailId }: Ema
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <p className={`text-sm truncate ${!email.is_read ? 'font-semibold' : 'font-medium'} text-gray-900 dark:text-white`}>
-                    {email.type === 'incoming' ? email.from_email : `To: ${email.to_email}`}
+                    {email.type === 'incoming' ? email.from_email : `${t('to')} ${email.to_email}`}
                   </p>
                   <span className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
-                    {formatDistanceToNow(new Date(dateStr), { addSuffix: true })}
+                    {formatDistanceToNow(new Date(dateStr), { addSuffix: true, locale: dateLocale })}
                   </span>
                 </div>
                 

@@ -1,0 +1,61 @@
+{
+  "Mail": {
+    "loading": "Loading...",
+    "loadingEmails": "Loading emails...",
+    "selectEmail": "Select an email to view",
+    "from": "From:",
+    "to": "To:",
+    "inbox": {
+      "title": "Inbox",
+      "markReadError": "Failed to mark email as read"
+    },
+    "sent": {
+      "title": "Sent"
+    },
+    "notifications": {
+      "verifyServerError": "Could not verify notification settings with the server.",
+      "verifyError": "Could not verify notification settings. Check your connection and try again.",
+      "disableError": "Could not turn off notifications on the server.",
+      "saveError": "Failed to save push subscription",
+      "authError": "Sign in again to enable notifications.",
+      "serverConfigError": "Push notifications are not configured on the server.",
+      "invalidSubscription": "The push subscription is invalid. Try enabling notifications again.",
+      "serverError": "The server could not save your notification settings. Try again later.",
+      "updateError": "Could not update notification settings.",
+      "missingVapidKey": "Notification configuration is missing (NEXT_PUBLIC_VAPID_PUBLIC_KEY)."
+    },
+    "compose": {
+      "title": "Compose Email",
+      "replyTitle": "Reply to Email",
+      "replyNotice": "This email will be sent as a reply",
+      "recipientPlaceholder": "recipient@example.com",
+      "subject": "Subject",
+      "subjectPlaceholder": "Enter subject",
+      "message": "Message",
+      "plainText": "Plain Text",
+      "html": "HTML",
+      "messagePlaceholder": "Type your message here...",
+      "htmlPlaceholder": "Type your HTML message here...",
+      "requiredFields": "Please fill in all fields",
+      "sendError": "Failed to send email",
+      "authError": "Sign in again to send your email.",
+      "configError": "Email sending is not configured on the server.",
+      "profileError": "Your email profile could not be found. Contact an administrator.",
+      "invalidRecipients": "Check the recipient address(es): {addresses}",
+      "sendUnexpectedError": "An error occurred while sending the email",
+      "sentSuccess": "Email sent successfully! Redirecting to sent folder...",
+      "cancel": "Cancel",
+      "sending": "Sending...",
+      "send": "Send Email"
+    },
+    "list": {
+      "empty": "No emails yet"
+    },
+    "detail": {
+      "reply": "Reply",
+      "close": "Close email",
+      "attachments": "{count, plural, one {# attachment} other {# attachments}}",
+      "kilobytes": "KB"
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "Mail": {
+    "loading": "Cargando...",
+    "loadingEmails": "Cargando correos...",
+    "selectEmail": "Selecciona un correo para verlo",
+    "from": "De:",
+    "to": "Para:",
+    "inbox": {
+      "title": "Bandeja de entrada",
+      "markReadError": "No se pudo marcar el correo como leído"
+    },
+    "sent": {
+      "title": "Enviados"
+    },
+    "notifications": {
+      "verifyServerError": "No se pudo verificar la configuración de las notificaciones con el servidor.",
+      "verifyError": "No se pudo verificar la configuración de las notificaciones. Comprueba tu conexión e inténtalo de nuevo.",
+      "disableError": "No se pudieron desactivar las notificaciones en el servidor.",
+      "saveError": "No se pudo guardar la suscripción a las notificaciones push",
+      "authError": "Vuelve a iniciar sesión para activar las notificaciones.",
+      "serverConfigError": "Las notificaciones push no están configuradas en el servidor.",
+      "invalidSubscription": "La suscripción a las notificaciones push no es válida. Intenta activarlas de nuevo.",
+      "serverError": "El servidor no pudo guardar la configuración de las notificaciones. Inténtalo más tarde.",
+      "updateError": "No se pudo actualizar la configuración de las notificaciones.",
+      "missingVapidKey": "Falta la configuración de las notificaciones (NEXT_PUBLIC_VAPID_PUBLIC_KEY)."
+    },
+    "compose": {
+      "title": "Redactar correo",
+      "replyTitle": "Responder al correo",
+      "replyNotice": "Este correo se enviará como respuesta",
+      "recipientPlaceholder": "destinatario@ejemplo.com",
+      "subject": "Asunto",
+      "subjectPlaceholder": "Escribe el asunto",
+      "message": "Mensaje",
+      "plainText": "Texto sin formato",
+      "html": "HTML",
+      "messagePlaceholder": "Escribe tu mensaje aquí...",
+      "htmlPlaceholder": "Escribe aquí tu mensaje en HTML...",
+      "requiredFields": "Rellena todos los campos",
+      "sendError": "No se pudo enviar el correo",
+      "authError": "Vuelve a iniciar sesión para enviar el correo.",
+      "configError": "El envío de correos no está configurado en el servidor.",
+      "profileError": "No se encontró tu perfil de correo. Ponte en contacto con un administrador.",
+      "invalidRecipients": "Comprueba las direcciones de los destinatarios: {addresses}",
+      "sendUnexpectedError": "Se produjo un error al enviar el correo",
+      "sentSuccess": "¡Correo enviado correctamente! Redirigiendo a la carpeta de enviados...",
+      "cancel": "Cancelar",
+      "sending": "Enviando...",
+      "send": "Enviar correo"
+    },
+    "list": {
+      "empty": "Todavía no hay correos"
+    },
+    "detail": {
+      "reply": "Responder",
+      "close": "Cerrar correo",
+      "attachments": "{count, plural, one {# archivo adjunto} other {# archivos adjuntos}}",
+      "kilobytes": "kB"
+    }
+  }
+}

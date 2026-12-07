@@ -1,0 +1,6 @@
+{
+  "Site": {
+    "name": "Mail Dashboard — {domain}",
+    "description": "A minimalistic, modern email dashboard for sending and receiving mail at your custom domain for free. Multi-user authentication with role-based access, powered by ForwardEmail, SMTP2GO, Neon, and Cloudflare."
+  }
+}

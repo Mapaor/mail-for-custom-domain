@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Header from '@/components/Header';
+import { useLocale, useTranslations } from 'next-intl';
 import { Users, Trash2, Shield, User as UserIcon, Mail, Calendar, AlertTriangle } from 'lucide-react';
 
 interface UserProfile {
@@ -15,6 +16,8 @@ interface UserProfile {
 }
 
 export default function UserManagementPage() {
+  const t = useTranslations('Dashboard');
+  const locale = useLocale();
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -34,10 +37,15 @@ export default function UserManagementPage() {
       if (data.success) {
         setUsers(data.users);
       } else {
-        setError(data.error || 'Failed to fetch users');
+        console.error('Failed to fetch users:', data.error);
+        setError(data.error === 'Unauthorized'
+          ? t('users.unauthorized')
+          : data.error === 'Forbidden: Admin access required'
+            ? t('users.adminRequired')
+            : t('users.fetchError'));
       }
     } catch (err) {
-      setError('Error connecting to API');
+      setError(t('users.connectionError'));
       console.error('Error fetching users:', err);
     } finally {
       setIsLoading(false);
@@ -67,13 +75,25 @@ export default function UserManagementPage() {
         
         // Show warning if DNS deletion failed
         if (!data.dnsDeleted && data.dnsError) {
-          setError(`User deleted, but DNS cleanup failed: ${data.dnsError}. You may need to manually remove the DNS record.`);
+          console.error('User DNS cleanup failed:', data.dnsError);
+          setError(t('users.dnsCleanupError'));
         }
       } else {
-        setError(data.error || 'Failed to delete user');
+        console.error('Failed to delete user:', data.error);
+        setError(data.error === 'Unauthorized'
+          ? t('users.unauthorized')
+          : data.error === 'User not found'
+            ? t('users.userMissing')
+            : data.error === 'Cannot delete other admin accounts'
+              ? t('users.adminDeleteError')
+              : data.error === 'Forbidden: You can only delete your own account'
+                ? t('users.deleteForbidden')
+                : data.error === 'User ID is required'
+                  ? t('users.userIdError')
+                  : t('users.deleteError'));
       }
     } catch (err) {
-      setError('Error deleting user');
+      setError(t('users.deletingError'));
       console.error('Error deleting user:', err);
     } finally {
       setDeletingUserId(null);
@@ -94,9 +114,9 @@ export default function UserManagementPage() {
   if (isLoading) {
     return (
       <div className="flex flex-col h-full">
-        <Header title="User Management" />
+        <Header title={t('users.title')} />
         <div className="flex-1 flex items-center justify-center">
-          <div className="text-gray-500">Loading users...</div>
+          <div className="text-gray-500">{t('users.loading')}</div>
         </div>
       </div>
     );
@@ -108,7 +128,7 @@ export default function UserManagementPage() {
   return (
     <div className="flex flex-col h-full">
       <Header 
-        title="User Management" 
+        title={t('users.title')}
         onRefresh={() => fetchUsers(true)} 
         isRefreshing={isRefreshing}
       />
@@ -122,7 +142,7 @@ export default function UserManagementPage() {
               <div>
                 {/* <h3 className="font-semibold text-blue-900 dark:text-blue-300 mb-1">User Management</h3> */}
                 <p className="text-sm text-blue-800 dark:text-blue-400">
-                  Manage users in your system. Deleting a user will remove their account, emails, and Cloudflare DNS records.
+                  {t('users.description')}
                 </p>
               </div>
             </div>
@@ -146,7 +166,7 @@ export default function UserManagementPage() {
                   <Users className="w-5 h-5 text-blue-600 dark:text-blue-400" />
                 </div>
                 <div>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">Total Users</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">{t('users.totalUsers')}</p>
                   <p className="text-2xl font-bold text-gray-900 dark:text-white">{users.length}</p>
                 </div>
               </div>
@@ -158,7 +178,7 @@ export default function UserManagementPage() {
                   <Shield className="w-5 h-5 text-purple-600 dark:text-purple-400" />
                 </div>
                 <div>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">Admins</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">{t('users.admins')}</p>
                   <p className="text-2xl font-bold text-gray-900 dark:text-white">{adminUsers.length}</p>
                 </div>
               </div>
@@ -170,7 +190,7 @@ export default function UserManagementPage() {
                   <UserIcon className="w-5 h-5 text-green-600 dark:text-green-400" />
                 </div>
                 <div>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">Regular Users</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">{t('users.regularUsers')}</p>
                   <p className="text-2xl font-bold text-gray-900 dark:text-white">{regularUsers.length}</p>
                 </div>
               </div>
@@ -184,22 +204,22 @@ export default function UserManagementPage() {
                 <thead className="bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
                   <tr>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      User
+                      {t('users.user')}
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      Email
+                      {t('users.email')}
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      Forward To
+                      {t('users.forwardTo')}
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      Role
+                      {t('users.role')}
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      Created
+                      {t('users.created')}
                     </th>
                     <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      Actions
+                      {t('users.actions')}
                     </th>
                   </tr>
                 </thead>
@@ -207,7 +227,7 @@ export default function UserManagementPage() {
                   {users.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="px-6 py-8 text-center text-gray-500 dark:text-gray-400">
-                        No users found
+                        {t('users.noUsers')}
                       </td>
                     </tr>
                   ) : (
@@ -233,24 +253,24 @@ export default function UserManagementPage() {
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400">
                           {user.forward_to || (
-                            <span className="text-gray-400 dark:text-gray-500 italic">None</span>
+                            <span className="text-gray-400 dark:text-gray-500 italic">{t('users.none')}</span>
                           )}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           {user.role === 'admin' ? (
                             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 dark:bg-purple-900/30 text-purple-800 dark:text-purple-400">
-                              Admin
+                              {t('users.admin')}
                             </span>
                           ) : (
                             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-300">
-                              User
+                              {t('users.user')}
                             </span>
                           )}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400">
                           <div className="flex items-center gap-2">
                             <Calendar className="w-4 h-4" />
-                            {new Date(user.created_at).toLocaleDateString()}
+                            {new Date(user.created_at).toLocaleDateString(locale)}
                           </div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
@@ -263,7 +283,7 @@ export default function UserManagementPage() {
                                   className="inline-flex items-center gap-1 px-3 py-1 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                   <Trash2 className="w-4 h-4" />
-                                  {deletingUserId === user.id ? 'Deleting...' : 'Confirm'}
+                                  {deletingUserId === user.id ? t('users.deleting') : t('users.confirm')}
                                 </button>
                               ) : (
                                 <button
@@ -272,13 +292,13 @@ export default function UserManagementPage() {
                                   className="inline-flex items-center gap-1 px-3 py-1 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                   <Trash2 className="w-4 h-4" />
-                                  Delete
+                                  {t('users.delete')}
                                 </button>
                               )}
                             </>
                           )}
                           {user.role === 'admin' && (
-                            <span className="text-xs text-gray-400 dark:text-gray-500 italic">Protected</span>
+                            <span className="text-xs text-gray-400 dark:text-gray-500 italic">{t('users.protected')}</span>
                           )}
                         </td>
                       </tr>
@@ -294,12 +314,12 @@ export default function UserManagementPage() {
             <div className="flex items-start gap-3">
               {/* <AlertTriangle className="w-5 h-5 text-yellow-600 dark:text-yellow-500 mt-0.5 shrink-0" /> */}
               <div>
-                <h4 className="font-semibold text-yellow-900 dark:text-yellow-500 mb-1">Warning note</h4>
+                <h4 className="font-semibold text-yellow-900 dark:text-yellow-500 mb-1">{t('users.warningNote')}</h4>
                 <ul className="text-sm text-yellow-800 dark:text-yellow-600 space-y-1 list-disc list-inside">
-                  <li>Deleting a user will permanently remove their account and all associated emails</li>
-                  <li>The corresponding Cloudflare DNS record will also be deleted</li>
-                  <li>Admin accounts cannot be deleted from this interface</li>
-                  <li>This action cannot be undone</li>
+                  <li>{t('users.warningAccount')}</li>
+                  <li>{t('users.warningDns')}</li>
+                  <li>{t('users.warningAdmin')}</li>
+                  <li>{t('users.warningIrreversible')}</li>
                 </ul>
               </div>
             </div>

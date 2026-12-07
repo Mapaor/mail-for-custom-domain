@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { Inbox, Send, Mail, Activity, LogOut, Settings, Users, Menu, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { authClient } from '@/lib/auth/client';
@@ -28,6 +29,7 @@ const parseJsonResponse = async <T,>(response: Response): Promise<T | null> => {
 export default function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
+  const t = useTranslations('Dashboard');
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -74,15 +76,15 @@ export default function Sidebar() {
   const isAdmin = profile?.role === 'admin';
 
   const baseNavItems = [
-    { href: '/dashboard/inbox', icon: Inbox, label: 'Inbox', adminOnly: false },
-    { href: '/dashboard/sent', icon: Send, label: 'Sent', adminOnly: false },
-    { href: '/dashboard/compose', icon: Mail, label: 'Compose', adminOnly: false },
-    { href: '/dashboard/settings', icon: Settings, label: 'Settings', adminOnly: false },
+    { href: '/dashboard/inbox', icon: Inbox, label: t('sidebar.inbox'), adminOnly: false },
+    { href: '/dashboard/sent', icon: Send, label: t('sidebar.sent'), adminOnly: false },
+    { href: '/dashboard/compose', icon: Mail, label: t('sidebar.compose'), adminOnly: false },
+    { href: '/dashboard/settings', icon: Settings, label: t('sidebar.settings'), adminOnly: false },
   ];
 
   const adminNavItems = [
-    { href: '/dashboard/users', icon: Users, label: 'User Management', adminOnly: true },
-    { href: '/dashboard/monitor', icon: Activity, label: 'Webhook Monitor', adminOnly: true },
+    { href: '/dashboard/users', icon: Users, label: t('users.title'), adminOnly: true },
+    { href: '/dashboard/monitor', icon: Activity, label: t('monitor.title'), adminOnly: true },
   ];
 
   const navItems = isAdmin
@@ -95,7 +97,7 @@ export default function Sidebar() {
       <button
         onClick={() => setIsMobileMenuOpen(true)}
         className="lg:hidden fixed top-3 left-3 mt-auto mb-auto  z-40 p-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg"
-        aria-label="Open menu"
+        aria-label={t('sidebar.openMenu')}
       >
         <Menu className="w-6 h-6 mr-auto ml-auto text-gray-700 dark:text-gray-300" />
       </button>
@@ -115,13 +117,13 @@ export default function Sidebar() {
       <div className="p-6 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-xl font-semibold text-gray-900 dark:text-white">{APEX_DOMAIN}</h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Mail Dashboard</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{t('sidebar.mailDashboard')}</p>
         </div>
         {shouldShowOrganizationLogo && (
           <div className="shrink-0">
             <Image
               src={organizationLogoSvgPath}
-              alt={`${APEX_DOMAIN} organization logo`}
+              alt={t('sidebar.organizationLogo', {domain: APEX_DOMAIN})}
               height={140}
               width={48}
               className="h-12 w-auto"
@@ -133,7 +135,7 @@ export default function Sidebar() {
         <button
           onClick={closeMobileMenu}
           className="lg:hidden p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded"
-          aria-label="Close menu"
+          aria-label={t('sidebar.closeMenu')}
         >
           <X className="w-5 h-5 mr-auto ml-auto text-gray-700 dark:text-gray-300" />
         </button>
@@ -175,12 +177,12 @@ export default function Sidebar() {
             <p className="text-sm font-medium text-gray-900 dark:text-white">{profile.email}</p>
             {isAdmin && (
               <span className="inline-block mt-1 px-2 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-400 text-xs font-medium rounded">
-                Admin
+                {t('users.admin')}
               </span>
             )}
           </div>
         ) : (
-          <p className="text-xs text-gray-500 dark:text-gray-400 text-center">Loading...</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 text-center">{t('sidebar.loading')}</p>
         )}
 
         <button
@@ -188,7 +190,7 @@ export default function Sidebar() {
           className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
         >
           <LogOut className="w-4 h-4" />
-          Sign Out
+          {t('sidebar.signOut')}
         </button>
       </div>
     </aside>

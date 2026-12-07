@@ -1,0 +1,6 @@
+{
+  "Site": {
+    "name": "Panel de correo — {domain}",
+    "description": "Un panel de correo moderno y minimalista para enviar y recibir mensajes gratis con tu dominio personalizado. Autenticación multiusuario con acceso basado en roles, con ForwardEmail, SMTP2GO, Neon y Cloudflare."
+  }
+}

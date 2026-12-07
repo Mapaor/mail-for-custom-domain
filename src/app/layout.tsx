@@ -1,14 +1,22 @@
 import "./globals.css";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { PwaRegistration } from "@/components/PwaRegistration";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale, getMessages, getTranslations } from "next-intl/server";
 
 const siteDomain = process.env.NEXT_PUBLIC_APEX_DOMAIN || "example.com";
-const siteName =  "Mail Dashboard — " + siteDomain;
-const siteDescription = "A minimalistic, modern email dashboard for sending and receiving mail at your custom domain for free. Multi-user authentication with role-based access, powered by ForwardEmail, SMTP2GO, Supabase, and Cloudflare.";
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://mail.example.com";
 
-export const metadata: Metadata = {
+export const viewport: Viewport = { themeColor: "#0f172a" };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('Site');
+  const locale = await getLocale();
+  const siteName = t('name', { domain: siteDomain });
+  const siteDescription = t('description');
+
+  return {
   manifest: "/manifest.webmanifest",
   title: {
     default: siteName,
@@ -16,11 +24,10 @@ export const metadata: Metadata = {
   },
   description: siteDescription,
   applicationName: siteName,
-  themeColor: "#0f172a",
   metadataBase: new URL(siteUrl),
   openGraph: {
     type: "website",
-    locale: "en_US",
+    locale: { en: 'en_US', es: 'es_ES', ca: 'ca_ES' }[locale] || 'en_US',
     url: siteUrl,
     siteName: siteName,
     title: siteName,
@@ -52,15 +59,19 @@ export const metadata: Metadata = {
       { url: "/pwa-icon.svg", type: "image/svg+xml" },
     ],
   },
-};
+  };
+}
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const locale = await getLocale();
+  const messages = await getMessages();
+
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang={locale} suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5" />
@@ -86,10 +97,12 @@ export default function RootLayout({
         />
       </head>
       <body>
-        <ThemeProvider>
-          <PwaRegistration />
-          {children}
-        </ThemeProvider>
+        <NextIntlClientProvider locale={locale} messages={messages}>
+          <ThemeProvider>
+            <PwaRegistration />
+            {children}
+          </ThemeProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );
