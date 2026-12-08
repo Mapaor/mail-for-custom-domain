@@ -25,6 +25,24 @@ All pages have a dark mode available as well.
 
 ![](/public/screenshots/sent-dark.png)
 
+The design is also adapted for mobile and you can install the web app as a PWA on your phone or computer
+
+<img src="/public/screenshots/mobile-sign-in.jpg" width=200>
+
+<img src="/public/screenshots/mobile-sidebar.jpg" width=200>
+
+<img src="/public/screenshots/mobile-inbox.jpg" width=200>
+
+<img src="/public/screenshots/mobile-write.jpg" width=200>
+
+<img src="/public/screenshots/mobile-app-look.jpg" width=200>
+
+<img src="/public/screenshots/mobile-notification.jpg" width=200>
+
+<img src="/public/screenshots/mobile-email-recieved.jpg" width=200>
+
+![](/public/screenshots/desktop-notifications.png)
+
 </details>
 
 ### Features
