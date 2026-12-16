@@ -3,8 +3,14 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Header from '@/components/Header';
-import { Send, AlertCircle, CheckCircle } from 'lucide-react';
+import { Send, AlertCircle, CheckCircle, Paperclip, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import {
+  MAX_EMAIL_ATTACHMENT_BYTES,
+  MAX_EMAIL_ATTACHMENT_COUNT,
+  MAX_MESSAGE_BODY_WITH_ATTACHMENTS_BYTES,
+  validateEmailAttachments,
+} from '@/lib/email-attachments';
 
 type MessageFormat = 'text' | 'html';
 
@@ -12,11 +18,13 @@ function ComposeForm() {
   const t = useTranslations('Mail');
   const router = useRouter();
   const searchParams = useSearchParams();
+  const fileSizeFormatter = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
   
   const [to, setTo] = useState('');
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
   const [htmlBody, setHtmlBody] = useState('');
+  const [attachments, setAttachments] = useState<File[]>([]);
   const [messageFormat, setMessageFormat] = useState<MessageFormat>('text');
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,6 +58,27 @@ function ComposeForm() {
     }
   }, [searchParams]);
 
+  const handleAttachmentsChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const selected = Array.from(event.currentTarget.files || []);
+    event.currentTarget.value = '';
+
+    const nextAttachments = [...attachments, ...selected];
+    const validationError = validateEmailAttachments(nextAttachments);
+    if (validationError === 'too-many') {
+      setError(t('compose.tooManyAttachments', { max: MAX_EMAIL_ATTACHMENT_COUNT }));
+      return;
+    }
+    if (validationError === 'too-large') {
+      setError(t('compose.attachmentsTooLarge', {
+        maxSize: MAX_EMAIL_ATTACHMENT_BYTES / (1024 * 1024),
+      }));
+      return;
+    }
+
+    setAttachments(nextAttachments);
+    setError(null);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -60,45 +89,48 @@ function ComposeForm() {
       return;
     }
 
+    if (
+      attachments.length > 0 &&
+      new TextEncoder().encode(currentBody).byteLength > MAX_MESSAGE_BODY_WITH_ATTACHMENTS_BYTES
+    ) {
+      setError(t('compose.messageTooLargeWithAttachments'));
+      return;
+    }
+
     setIsSending(true);
     setError(null);
     setSuccess(false);
 
     try {
-      const payload: {
-        to: string;
-        subject: string;
-        body?: string;
-        html_body?: string;
-        in_reply_to?: string;
-        references?: string;
-      } = {
-        to,
-        subject,
-      };
+      const payload = new FormData();
+      payload.set('to', to);
+      payload.set('subject', subject);
 
       if (messageFormat === 'html') {
-        payload.html_body = htmlBody;
+        payload.set('html_body', htmlBody);
       } else {
-        payload.body = body;
+        payload.set('body', body);
       }
 
       // Add reply headers if this is a reply
       if (isReply && inReplyTo) {
-        payload.in_reply_to = inReplyTo;
+        payload.set('in_reply_to', inReplyTo);
         if (references) {
-          payload.references = references;
+          payload.set('references', references);
         }
       }
 
+      attachments.forEach((attachment) => {
+        payload.append('attachments', attachment, attachment.name);
+      });
+
       const response = await fetch('/api/send', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: payload,
       });
 
       const responseText = await response.text();
-      let data: { success?: boolean; error?: string; warning?: string } | null = null;
+      let data: { success?: boolean; error?: string; warning?: string; code?: string } | null = null;
 
       try {
         data = responseText ? JSON.parse(responseText) : null;
@@ -113,6 +145,7 @@ function ComposeForm() {
         setSubject('');
         setBody('');
         setHtmlBody('');
+        setAttachments([]);
         setIsReply(false);
         setInReplyTo(null);
         setReferences(null);
@@ -122,26 +155,40 @@ function ComposeForm() {
           router.push('/dashboard/sent');
         }, 1500);
       } else {
-        switch (data?.error) {
-          case 'Unauthorized':
-          case 'Authentication error':
-            setError(t('compose.authError'));
+        switch (data?.code) {
+          case 'TOO_MANY_ATTACHMENTS':
+            setError(t('compose.tooManyAttachments', { max: MAX_EMAIL_ATTACHMENT_COUNT }));
             break;
-          case 'Server configuration error':
-            setError(t('compose.configError'));
+          case 'ATTACHMENTS_TOO_LARGE':
+            setError(t('compose.attachmentsTooLarge', {
+              maxSize: MAX_EMAIL_ATTACHMENT_BYTES / (1024 * 1024),
+            }));
             break;
-          case 'Failed to load user profile':
-          case 'User profile not found':
-            setError(t('compose.profileError'));
-            break;
-          case 'Missing required fields: to, subject, and (body or html_body)':
-            setError(t('compose.requiredFields'));
-            break;
-          case 'Invalid email address(es)':
-            setError(t('compose.invalidRecipients', { addresses: to }));
+          case 'MESSAGE_TOO_LARGE':
+            setError(t('compose.messageTooLargeWithAttachments'));
             break;
           default:
-            setError(t('compose.sendError'));
+            switch (data?.error) {
+              case 'Unauthorized':
+              case 'Authentication error':
+                setError(t('compose.authError'));
+                break;
+              case 'Server configuration error':
+                setError(t('compose.configError'));
+                break;
+              case 'Failed to load user profile':
+              case 'User profile not found':
+                setError(t('compose.profileError'));
+                break;
+              case 'Missing required fields: to, subject, and (body or html_body)':
+                setError(t('compose.requiredFields'));
+                break;
+              case 'Invalid email address(es)':
+                setError(t('compose.invalidRecipients', { addresses: to }));
+                break;
+              default:
+                setError(t('compose.sendError'));
+            }
         }
       }
     } catch (err) {
@@ -256,6 +303,58 @@ function ComposeForm() {
                   className="w-full h-64 sm:h-80 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none resize-none transition-all bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 font-mono text-sm"
                   disabled={isSending}
                 />
+              )}
+            </div>
+
+            {/* Attachments */}
+            <div className="space-y-3">
+              <div>
+                <label htmlFor="attachments" className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  {t('compose.attachments')}
+                </label>
+                <input
+                  id="attachments"
+                  type="file"
+                  multiple
+                  onChange={handleAttachmentsChange}
+                  disabled={isSending}
+                  className="block w-full text-sm text-gray-700 file:mr-4 file:rounded-lg file:border-0 file:bg-blue-50 file:px-4 file:py-2 file:font-medium file:text-blue-700 hover:file:bg-blue-100 dark:text-gray-300 dark:file:bg-blue-900/30 dark:file:text-blue-300"
+                />
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  {t('compose.attachmentLimits', {
+                    maxFiles: MAX_EMAIL_ATTACHMENT_COUNT,
+                    maxSize: MAX_EMAIL_ATTACHMENT_BYTES / (1024 * 1024),
+                  })}
+                </p>
+              </div>
+
+              {attachments.length > 0 && (
+                <ul className="space-y-2" aria-label={t('compose.attachments')}>
+                  {attachments.map((attachment, index) => (
+                    <li
+                      key={`${attachment.name}-${attachment.lastModified}-${index}`}
+                      className="flex items-center justify-between gap-3 rounded-lg border border-gray-200 px-3 py-2 text-sm dark:border-gray-700"
+                    >
+                      <span className="flex min-w-0 items-center gap-2 break-all text-gray-700 dark:text-gray-300">
+                        <Paperclip className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        {attachment.name}
+                        <span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">
+                          ({fileSizeFormatter.format(attachment.size / 1024)} {t('detail.kilobytes')})
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setAttachments((current) => current.filter((_, i) => i !== index))}
+                        disabled={isSending}
+                        className="shrink-0 rounded-md p-1 text-gray-500 hover:bg-gray-100 hover:text-gray-800 disabled:opacity-50 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+                        aria-label={t('compose.removeAttachment', { filename: attachment.name })}
+                        title={t('compose.removeAttachment', { filename: attachment.name })}
+                      >
+                        <X className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               )}
             </div>
 

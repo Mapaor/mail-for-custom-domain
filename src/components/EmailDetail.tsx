@@ -88,16 +88,18 @@ export default function EmailDetail({ email, onClose }: EmailDetailProps) {
                     <span className="break-all">📎 {att.filename}</span>
                     <span className="shrink-0 text-gray-400 dark:text-gray-500">({sizeFormatter.format(att.size / 1024)} {t('detail.kilobytes')})</span>
                   </div>
-                  <a
-                    href={`/api/emails/${encodeURIComponent(email.id)}/attachments/${idx}`}
-                    download
-                    className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 font-medium text-blue-600 transition-colors hover:bg-blue-50 hover:text-blue-700 dark:text-blue-400 dark:hover:bg-blue-900/20 dark:hover:text-blue-300"
-                    title={t('detail.downloadAttachment', { filename: att.filename })}
-                    aria-label={t('detail.downloadAttachment', { filename: att.filename })}
-                  >
-                    <Download className="h-4 w-4" aria-hidden="true" />
-                    <span>{t('detail.download')}</span>
-                  </a>
+                  {email.type === 'incoming' && (
+                    <a
+                      href={`/api/emails/${encodeURIComponent(email.id)}/attachments/${idx}`}
+                      download
+                      className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 font-medium text-blue-600 transition-colors hover:bg-blue-50 hover:text-blue-700 dark:text-blue-400 dark:hover:bg-blue-900/20 dark:hover:text-blue-300"
+                      title={t('detail.downloadAttachment', { filename: att.filename })}
+                      aria-label={t('detail.downloadAttachment', { filename: att.filename })}
+                    >
+                      <Download className="h-4 w-4" aria-hidden="true" />
+                      <span>{t('detail.download')}</span>
+                    </a>
+                  )}
                 </div>
               ))}
             </div>

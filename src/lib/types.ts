@@ -32,4 +32,9 @@ export interface SendEmailRequest {
   from?: string; // Optional sender email
   in_reply_to?: string; // Message-ID of the email being replied to
   references?: string; // Space-separated list of message IDs in the thread
+  attachments?: Array<{
+    filename: string;
+    fileblob: string;
+    mimetype: string;
+  }>;
 }

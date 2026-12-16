@@ -46,7 +46,13 @@
       "sentSuccess": "El correu s'ha enviat correctament! Redirigint a Enviats...",
       "cancel": "Cancel·lar",
       "sending": "Enviant...",
-      "send": "Enviar correu"
+      "send": "Enviar correu",
+      "attachments": "Fitxers adjunts",
+      "attachmentLimits": "Màxim {maxFiles} fitxers i {maxSize} MB en total.",
+      "removeAttachment": "Elimina {filename}",
+      "tooManyAttachments": "Pots adjuntar com a màxim {max} fitxers.",
+      "attachmentsTooLarge": "La mida total dels fitxers adjunts no pot superar {maxSize} MB.",
+      "messageTooLargeWithAttachments": "El missatge és massa llarg per enviar-lo amb fitxers adjunts."
     },
     "list": {
       "empty": "Encara no hi ha correus"

@@ -2,6 +2,25 @@ import { NextRequest, NextResponse } from 'next/server';
 import { sendEmailViaSMTP2GO } from '@/lib/smtp2go';
 import { auth, getAuthToken } from '@/lib/auth/server';
 import { createAuthedClient } from '@/lib/neon/client';
+import {
+  MAX_MESSAGE_BODY_WITH_ATTACHMENTS_BYTES,
+  validateEmailAttachments,
+} from '@/lib/email-attachments';
+
+export const runtime = 'nodejs';
+
+function safeAttachmentFilename(filename: string, index: number): string {
+  return filename
+    .replace(/[\u0000-\u001f\u007f/\\]/g, '_')
+    .slice(0, 255) || `attachment-${index + 1}`;
+}
+
+function safeMimeType(mimeType: string): string {
+  const normalized = mimeType.split(';', 1)[0].trim();
+  return /^[a-z\d!#$&^_.+-]+\/[a-z\d!#$&^_.+-]+$/i.test(normalized)
+    ? normalized
+    : 'application/octet-stream';
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -87,39 +106,106 @@ export async function POST(request: NextRequest) {
 
     console.log('Profile found:', profile.email);
 
-    const body = await request.json();
-    const { to, subject, body: emailBody, html_body, in_reply_to, references } = body;
+    let requestBody: Record<string, unknown>;
+    let uploadedFiles: File[] = [];
+
+    if (request.headers.get('content-type')?.includes('multipart/form-data')) {
+      const formData = await request.formData();
+      const getString = (key: string) => {
+        const value = formData.get(key);
+        return typeof value === 'string' ? value : undefined;
+      };
+      const fileParts = formData.getAll('attachments');
+
+      if (fileParts.some((part) => typeof part === 'string')) {
+        return NextResponse.json({ error: 'Invalid attachment upload' }, { status: 400 });
+      }
+
+      uploadedFiles = fileParts as File[];
+      requestBody = {
+        to: getString('to'),
+        subject: getString('subject'),
+        body: getString('body'),
+        html_body: getString('html_body'),
+        in_reply_to: getString('in_reply_to'),
+        references: getString('references'),
+      };
+    } else {
+      const parsedBody: unknown = await request.json();
+      if (!parsedBody || typeof parsedBody !== 'object' || Array.isArray(parsedBody)) {
+        return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
+      }
+      requestBody = parsedBody as Record<string, unknown>;
+    }
+
+    const to = requestBody.to;
+    const subject = typeof requestBody.subject === 'string' ? requestBody.subject : '';
+    const emailBody = typeof requestBody.body === 'string' ? requestBody.body : '';
+    const html_body = typeof requestBody.html_body === 'string' ? requestBody.html_body : '';
+    const in_reply_to = typeof requestBody.in_reply_to === 'string' ? requestBody.in_reply_to : undefined;
+    const references = typeof requestBody.references === 'string' ? requestBody.references : undefined;
+    const validTo = typeof to === 'string' ||
+      (Array.isArray(to) && to.every((recipient) => typeof recipient === 'string'));
 
     // Validate required fields - need either body or html_body
-    if (!to || !subject || (!emailBody && !html_body)) {
+    if (!validTo || !subject || (!emailBody && !html_body)) {
       return NextResponse.json(
         { error: 'Missing required fields: to, subject, and (body or html_body)' },
         { status: 400 }
       );
     }
 
-    // Parse 'to' field to support multiple recipients (comma or semicolon separated)
-    let recipients: string | string[] = to;
-    if (typeof to === 'string') {
-      // Split by comma or semicolon and trim whitespace
-      const parsedRecipients = to
-        .split(/[,;]/)
-        .map(email => email.trim())
-        .filter(email => email.length > 0);
-      
-      // Validate all email addresses
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      const invalidEmails = parsedRecipients.filter(email => !emailRegex.test(email));
-      
-      if (invalidEmails.length > 0) {
-        return NextResponse.json(
-          { error: 'Invalid email address(es)', details: invalidEmails.join(', ') },
-          { status: 400 }
-        );
-      }
-      
-      recipients = parsedRecipients.length > 1 ? parsedRecipients : parsedRecipients[0];
+    const attachmentError = validateEmailAttachments(uploadedFiles);
+    if (attachmentError === 'too-many') {
+      return NextResponse.json(
+        { error: 'Too many attachments', code: 'TOO_MANY_ATTACHMENTS' },
+        { status: 400 }
+      );
     }
+    if (attachmentError === 'too-large') {
+      return NextResponse.json(
+        { error: 'Attachments exceed the combined size limit', code: 'ATTACHMENTS_TOO_LARGE' },
+        { status: 413 }
+      );
+    }
+    const messageBody = html_body || emailBody;
+    if (
+      uploadedFiles.length > 0 &&
+      new TextEncoder().encode(messageBody).byteLength > MAX_MESSAGE_BODY_WITH_ATTACHMENTS_BYTES
+    ) {
+      return NextResponse.json(
+        { error: 'Message body is too large when sending attachments', code: 'MESSAGE_TOO_LARGE' },
+        { status: 413 }
+      );
+    }
+
+    // Parse recipients from either the compose field or a JSON array.
+    const parsedRecipients = (Array.isArray(to) ? to : to.split(/[,;]/))
+      .map((email) => email.trim())
+      .filter((email) => email.length > 0);
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const invalidEmails = parsedRecipients.filter((email) => !emailRegex.test(email));
+
+    if (parsedRecipients.length === 0 || invalidEmails.length > 0) {
+      return NextResponse.json(
+        { error: 'Invalid email address(es)', details: invalidEmails.join(', ') },
+        { status: 400 }
+      );
+    }
+
+    const recipients: string | string[] =
+      parsedRecipients.length > 1 ? parsedRecipients : parsedRecipients[0];
+
+    const attachmentMetadata = uploadedFiles.map((file, index) => ({
+      filename: safeAttachmentFilename(file.name, index),
+      content_type: safeMimeType(file.type),
+      size: file.size,
+    }));
+    const smtpAttachments = await Promise.all(uploadedFiles.map(async (file, index) => ({
+      filename: attachmentMetadata[index].filename,
+      mimetype: attachmentMetadata[index].content_type,
+      fileblob: Buffer.from(await file.arrayBuffer()).toString('base64'),
+    })));
 
     // Send email via SMTP2GO using user's email as sender
     const emailPayload: {
@@ -130,6 +216,7 @@ export async function POST(request: NextRequest) {
       from: string;
       in_reply_to?: string;
       references?: string;
+      attachments?: Array<{ filename: string; mimetype: string; fileblob: string }>;
     } = {
       to: recipients,
       subject,
@@ -150,6 +237,9 @@ export async function POST(request: NextRequest) {
     if (references) {
       emailPayload.references = references;
     }
+    if (smtpAttachments.length > 0) {
+      emailPayload.attachments = smtpAttachments;
+    }
 
     const smtp2goResponse = await sendEmailViaSMTP2GO(emailPayload);
 
@@ -166,6 +256,7 @@ export async function POST(request: NextRequest) {
       is_read: boolean;
       in_reply_to?: string;
       references?: string;
+      attachments: Array<{ filename: string; content_type: string; size: number }>;
     } = {
       user_id: session.user.id,
       from_email: profile.email,
@@ -176,6 +267,7 @@ export async function POST(request: NextRequest) {
       sent_at: new Date().toISOString(),
       type: 'outgoing',
       is_read: true, // Sent emails are considered "read"
+      attachments: attachmentMetadata,
     };
 
     // Include reply headers in the stored email if present

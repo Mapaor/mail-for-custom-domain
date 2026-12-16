@@ -46,7 +46,13 @@
       "sentSuccess": "Email sent successfully! Redirecting to sent folder...",
       "cancel": "Cancel",
       "sending": "Sending...",
-      "send": "Send Email"
+      "send": "Send Email",
+      "attachments": "Attachments",
+      "attachmentLimits": "Up to {maxFiles} files and {maxSize} MB total.",
+      "removeAttachment": "Remove {filename}",
+      "tooManyAttachments": "You can attach up to {max} files.",
+      "attachmentsTooLarge": "Attachments must total no more than {maxSize} MB.",
+      "messageTooLargeWithAttachments": "The message is too large to send with attachments."
     },
     "list": {
       "empty": "No emails yet"

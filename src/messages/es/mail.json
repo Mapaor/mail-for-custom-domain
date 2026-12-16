@@ -46,7 +46,13 @@
       "sentSuccess": "¡Correo enviado correctamente! Redirigiendo a la carpeta de enviados...",
       "cancel": "Cancelar",
       "sending": "Enviando...",
-      "send": "Enviar correo"
+      "send": "Enviar correo",
+      "attachments": "Archivos adjuntos",
+      "attachmentLimits": "Hasta {maxFiles} archivos y {maxSize} MB en total.",
+      "removeAttachment": "Eliminar {filename}",
+      "tooManyAttachments": "Puedes adjuntar hasta {max} archivos.",
+      "attachmentsTooLarge": "El tamaño total de los archivos adjuntos no puede superar los {maxSize} MB.",
+      "messageTooLargeWithAttachments": "El mensaje es demasiado largo para enviarlo con archivos adjuntos."
     },
     "list": {
       "empty": "Todavía no hay correos"
