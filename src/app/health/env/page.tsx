@@ -16,9 +16,13 @@ function messageKey(message: string): string {
     case 'Cloudflare denied DNS read access or the zone ID is incorrect': return 'cloudflareZoneAccessFailed';
     case 'Required application tables are missing': return 'neonTablesMissing';
     case 'Database role cannot insert and update application data': return 'neonNotEditable';
+    case 'Row-level security is not enabled on profiles and emails': return 'neonRlsDisabled';
+    case 'Automatic profile creation trigger is missing or misconfigured': return 'neonProfileTriggerMissing';
+    case 'Required row-level security policies are missing': return 'neonPoliciesMissing';
+    case 'Database connection, schema, RLS, and INSERT/UPDATE grants verified; no write was attempted': return 'neonGrantsVerified';
     case 'Neon database verification request failed': return 'neonVerificationUnavailable';
     case 'Cloudflare token can read DNS records in this zone; DNS edit permission was not tested': return 'cloudflareReadOnlyVerified';
-    case 'Database connection and INSERT/UPDATE grants verified; no write was attempted': return 'neonGrantsVerified';
+
     case 'SMTP2GO rejected the API key': return 'smtpKeyRejected';
     case 'SMTP2GO API key cannot access its permissions endpoint': return 'smtpPermissionsDenied';
     case 'SMTP2GO API key lacks email send permission': return 'smtpSendPermissionMissing';

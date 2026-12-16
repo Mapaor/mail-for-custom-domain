@@ -38,8 +38,8 @@ CREATE INDEX IF NOT EXISTS idx_emails_to ON public.emails(to_email);
 -- Profiles table
 -- ===================
 
--- Create profiles table (linked to Neon Auth users)
--- IMPORTANT NOTE: The email field needs to be edited with your actual domain
+-- Create profiles table (linked to Neon Auth users). The signup trigger copies
+-- the email address from the Neon Auth user.
 CREATE TABLE IF NOT EXISTS public.profiles (
   id UUID PRIMARY KEY REFERENCES neon_auth."user"(id) ON DELETE CASCADE,
   alias TEXT UNIQUE NOT NULL,
