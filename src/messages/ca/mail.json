@@ -55,6 +55,8 @@
       "reply": "Respondre",
       "close": "Tancar el correu",
       "attachments": "{count, plural, one {# fitxer adjunt} other {# fitxers adjunts}}",
+      "download": "Baixa",
+      "downloadAttachment": "Baixa {filename}",
       "kilobytes": "kB"
     }
   }

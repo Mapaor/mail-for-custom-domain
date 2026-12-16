@@ -55,6 +55,8 @@
       "reply": "Responder",
       "close": "Cerrar correo",
       "attachments": "{count, plural, one {# archivo adjunto} other {# archivos adjuntos}}",
+      "download": "Descargar",
+      "downloadAttachment": "Descargar {filename}",
       "kilobytes": "kB"
     }
   }

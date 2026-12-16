@@ -73,7 +73,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       { 
         success: true, 
-        emails: data,
+        // The raw webhook can contain complete attachment bytes. Keep it
+        // server-side; the attachment download route reads it on demand.
+        emails: data?.map((email) => ({ ...email, metadata: undefined })),
         total: count,
         limit,
         offset,
@@ -135,7 +137,8 @@ export async function PATCH(request: NextRequest) {
     }
 
     return NextResponse.json(
-      { success: true, email: data },
+      // Avoid returning raw_webhook (including attachment bytes) to the client.
+      { success: true, email: { ...data, metadata: undefined } },
       { status: 200 }
     );
   } catch (error) {

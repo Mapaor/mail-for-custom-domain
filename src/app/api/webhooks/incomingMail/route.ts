@@ -120,14 +120,15 @@ export async function POST(request: NextRequest) {
     // Read the body
     const rawBody = await request.text();
     console.log('Body Length:', rawBody.length);
-    console.log('Raw Body:', rawBody.substring(0, 1000)); // First 1000 chars
     
     // Try to parse body
     let parsedBody;
     try {
       parsedBody = JSON.parse(rawBody);
       console.log('Body is valid JSON');
-      console.log('Parsed Body:', JSON.stringify(parsedBody, null, 2));
+      const payloadFields =
+        parsedBody && typeof parsedBody === 'object' ? Object.keys(parsedBody) : [];
+      console.log('Payload field names:', payloadFields);
     } catch {
       console.log('Body is not JSON');
       parsedBody = { raw: rawBody };

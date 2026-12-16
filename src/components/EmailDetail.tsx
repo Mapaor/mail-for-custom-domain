@@ -4,7 +4,7 @@ import { Email } from '@/lib/types';
 import { format } from 'date-fns';
 import { ca, enUS, es } from 'date-fns/locale';
 import { useLocale, useTranslations } from 'next-intl';
-import { X, Paperclip, Reply } from 'lucide-react';
+import { X, Paperclip, Reply, Download } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 interface EmailDetailProps {
@@ -81,11 +81,23 @@ export default function EmailDetail({ email, onClose }: EmailDetailProps) {
               <Paperclip className="w-4 h-4" />
               <span className="font-medium">{t('detail.attachments', { count: email.attachments?.length ?? 0 })}</span>
             </div>
-            <div className="mt-2 space-y-1">
+            <div className="mt-2 space-y-2">
               {email.attachments?.map((att, idx) => (
-                <div key={idx} className="text-sm text-gray-600 dark:text-gray-400 flex items-center gap-2">
-                  <span>📎 {att.filename}</span>
-                  <span className="text-gray-400 dark:text-gray-500">({sizeFormatter.format(att.size / 1024)} {t('detail.kilobytes')})</span>
+                <div key={idx} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-sm text-gray-600 dark:text-gray-400">
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="break-all">📎 {att.filename}</span>
+                    <span className="shrink-0 text-gray-400 dark:text-gray-500">({sizeFormatter.format(att.size / 1024)} {t('detail.kilobytes')})</span>
+                  </div>
+                  <a
+                    href={`/api/emails/${encodeURIComponent(email.id)}/attachments/${idx}`}
+                    download
+                    className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 font-medium text-blue-600 transition-colors hover:bg-blue-50 hover:text-blue-700 dark:text-blue-400 dark:hover:bg-blue-900/20 dark:hover:text-blue-300"
+                    title={t('detail.downloadAttachment', { filename: att.filename })}
+                    aria-label={t('detail.downloadAttachment', { filename: att.filename })}
+                  >
+                    <Download className="h-4 w-4" aria-hidden="true" />
+                    <span>{t('detail.download')}</span>
+                  </a>
                 </div>
               ))}
             </div>

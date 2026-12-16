@@ -55,6 +55,8 @@
       "reply": "Reply",
       "close": "Close email",
       "attachments": "{count, plural, one {# attachment} other {# attachments}}",
+      "download": "Download",
+      "downloadAttachment": "Download {filename}",
       "kilobytes": "KB"
     }
   }
