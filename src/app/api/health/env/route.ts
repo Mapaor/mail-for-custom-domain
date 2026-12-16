@@ -13,6 +13,7 @@ type CheckStatus = 'valid' | 'format_valid' | 'configured' | 'invalid' | 'unveri
 type EnvCheck = {
   status: CheckStatus;
   message?: string;
+  atMaxLevel?: boolean;
 };
 
 function hasValue(name: string): boolean {
@@ -34,11 +35,11 @@ function isValidCookieSecret(): boolean {
   });
 }
 
-function configuredEnv(name: string, validator?: () => boolean): EnvCheck {
+function configuredEnv(name: string, validator?: () => boolean, atMaxLevel = false): EnvCheck {
   if (!hasValue(name)) return { status: 'missing' };
-  if (!validator) return { status: 'configured' };
+  if (!validator) return { status: 'configured', atMaxLevel };
   return validator()
-    ? { status: 'format_valid' }
+    ? { status: 'format_valid', atMaxLevel: true }
     : { status: 'invalid', message: 'Invalid format' };
 }
 
@@ -251,7 +252,9 @@ function verifyVapidConfiguration(): Record<string, EnvCheck> {
   const names = ['NEXT_PUBLIC_VAPID_PUBLIC_KEY', 'VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY'] as const;
   const checks = Object.fromEntries(names.map((name) => [
     name,
-    process.env[name]?.trim() ? { status: 'format_valid' as const } : { status: 'missing' as const },
+    process.env[name]?.trim()
+      ? { status: 'format_valid' as const, atMaxLevel: true }
+      : { status: 'missing' as const },
   ]));
   if (names.some((name) => !process.env[name]?.trim())) return checks;
 
@@ -371,7 +374,7 @@ export async function GET(request: NextRequest) {
     ALLOW_AUTO_REGISTER: configuredEnv('ALLOW_AUTO_REGISTER', () => ['TRUE', 'FALSE'].includes(process.env.ALLOW_AUTO_REGISTER!.trim().toUpperCase())),
     ASK_PASSPHRASE: configuredEnv('ASK_PASSPHRASE', () => ['TRUE', 'FALSE'].includes(process.env.ASK_PASSPHRASE!.trim().toUpperCase())),
     PASSPHRASE: process.env.ASK_PASSPHRASE?.trim().toUpperCase() === 'TRUE'
-      ? configuredEnv('PASSPHRASE')
+      ? configuredEnv('PASSPHRASE', undefined, true)
       : { status: 'not_applicable' },
     HEALTH_ADMIN_PASSWORD: { status: 'valid' },
   };

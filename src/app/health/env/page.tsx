@@ -4,7 +4,7 @@ import { FormEvent, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 type CheckStatus = 'valid' | 'format_valid' | 'configured' | 'invalid' | 'unverified' | 'missing' | 'not_applicable';
-type EnvCheck = { status: CheckStatus; message?: string };
+type EnvCheck = { status: CheckStatus; message?: string; atMaxLevel?: boolean };
 type HealthReport = { status: string; checks: Record<string, EnvCheck> };
 
 function messageKey(message: string): string {
@@ -134,7 +134,7 @@ export default function EnvironmentHealthPage() {
               {Object.entries(report.checks).map(([name, check]) => (
                 <li key={name} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
                   <span className="font-mono">{name}</span>
-                  <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusStyles[check.status] ?? statusStyles.unverified}`}>
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${check.status === 'valid' || check.atMaxLevel ? statusStyles.valid : statusStyles[check.status] ?? statusStyles.unverified}`}>
                     {t(`statuses.${check.status}`)}
                   </span>
                   {check.message && (
