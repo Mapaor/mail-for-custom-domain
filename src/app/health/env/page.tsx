@@ -19,6 +19,7 @@ function messageKey(message: string): string {
     case 'Row-level security is not enabled on profiles and emails': return 'neonRlsDisabled';
 
     case 'Required row-level security policies are missing': return 'neonPoliciesMissing';
+    case 'The authenticated Data API role lacks required table grants': return 'neonDataApiGrantsMissing';
     case 'Database connection, schema, RLS, and INSERT/UPDATE grants verified; no write was attempted': return 'neonGrantsVerified';
     case 'Neon database verification request failed': return 'neonVerificationUnavailable';
     case 'Cloudflare token can read DNS records in this zone; DNS edit permission was not tested': return 'cloudflareReadOnlyVerified';

@@ -163,6 +163,7 @@
       "neonNotEditable": "El rol de base de dades no té permisos INSERT o UPDATE a profiles o emails.",
       "neonRlsDisabled": "RLS està desactivat a profiles o emails. Torna a executar database-setup.sql en aquesta base de dades.",
       "neonPoliciesMissing": "Falta una o més polítiques RLS requerides. Torna a executar database-setup.sql o restaura les polítiques esperades.",
+            "neonDataApiGrantsMissing": "El rol authenticated de Data API no té permisos SELECT/INSERT/UPDATE a profiles o emails. Torna a executar database-setup.sql."
       "neonVerificationUnavailable": "No s'ha pogut connectar amb Neon per verificar els permisos de la base de dades.",
       "smtpKeyRejected": "SMTP2GO ha rebutjat aquesta clau d'API.",
       "smtpPermissionsDenied": "Aquesta clau de SMTP2GO no pot consultar els seus permisos.",

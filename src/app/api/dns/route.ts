@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
 
     const alias = profileAlias;
     try {
-      await ensureProfileForAuthUser(session.user.id, session.user.email);
+      await ensureProfileForAuthUser(tokenData.token, session.user.id, session.user.email);
       profileCreated = true;
     } catch (profileInsertError) {
       const code = typeof profileInsertError === 'object' && profileInsertError !== null && 'code' in profileInsertError

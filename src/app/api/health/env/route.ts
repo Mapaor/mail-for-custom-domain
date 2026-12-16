@@ -322,6 +322,11 @@ async function verifyNeonWriteAccess(): Promise<EnvCheck> {
 
       EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'profiles' AND policyname = 'Users can read own profile' AND cmd = 'SELECT') AS profiles_select_policy_exists,
       EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'profiles' AND policyname = 'Users can update own profile' AND cmd = 'UPDATE') AS profiles_update_policy_exists,
+      EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'profiles' AND policyname = 'Users can insert own profile' AND cmd = 'INSERT') AS profiles_insert_policy_exists,
+      CASE WHEN EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated')
+        THEN has_table_privilege('authenticated', 'public.profiles', 'SELECT,INSERT,UPDATE') ELSE false END AS authenticated_profiles_access,
+      CASE WHEN EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated')
+        THEN has_table_privilege('authenticated', 'public.emails', 'SELECT,INSERT,UPDATE') ELSE false END AS authenticated_emails_access,
       EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'emails' AND policyname = 'Users can read own emails' AND cmd = 'SELECT') AS emails_select_policy_exists,
       EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'emails' AND policyname = 'Users can insert own emails' AND cmd = 'INSERT') AS emails_insert_policy_exists,
       EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'emails' AND policyname = 'Users can update own emails' AND cmd = 'UPDATE') AS emails_update_policy_exists,
@@ -339,10 +344,13 @@ async function verifyNeonWriteAccess(): Promise<EnvCheck> {
 
     if (
       !result.profiles_select_policy_exists || !result.profiles_update_policy_exists ||
-      !result.emails_select_policy_exists || !result.emails_insert_policy_exists ||
+      !result.profiles_insert_policy_exists || !result.emails_select_policy_exists || !result.emails_insert_policy_exists ||
       !result.emails_update_policy_exists
     ) {
       return { status: 'invalid', message: 'Required row-level security policies are missing' };
+    }
+    if (!result.authenticated_profiles_access || !result.authenticated_emails_access) {
+      return { status: 'invalid', message: 'The authenticated Data API role lacks required table grants' };
     }
     return result.profiles_editable && result.emails_editable
       ? { status: 'valid', message: 'Database connection, schema, RLS, and INSERT/UPDATE grants verified; no write was attempted' }

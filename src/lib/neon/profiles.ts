@@ -1,15 +1,18 @@
-import { sql } from '@/lib/neon/server';
+import { createAuthedClient } from '@/lib/neon/client';
 
-export async function ensureProfileForAuthUser(userId: string, email: string): Promise<void> {
+export async function ensureProfileForAuthUser(jwtToken: string, userId: string, email: string): Promise<void> {
   const separator = email.lastIndexOf('@');
   if (separator <= 0) {
     throw new Error('Cannot create a profile without a valid user email');
   }
 
   const alias = email.slice(0, separator).toLowerCase();
-  await sql`
-    INSERT INTO public.profiles (id, alias, email, forward_to, role)
-    VALUES (${userId}, ${alias}, ${email}, NULL, 'user')
-    ON CONFLICT (id) DO NOTHING
-  `;
+  const { error } = await createAuthedClient(jwtToken)
+    .from('profiles')
+    .upsert(
+      { id: userId, alias, email, forward_to: null, role: 'user' },
+      { onConflict: 'id', ignoreDuplicates: true },
+    );
+
+  if (error) throw error;
 }

@@ -41,7 +41,7 @@ export async function GET() {
 
     let { data: profile, error: profileError } = await getProfile();
     if (profileError || !profile) {
-      await ensureProfileForAuthUser(session.user.id, session.user.email);
+      await ensureProfileForAuthUser(tokenData.token, session.user.id, session.user.email);
       ({ data: profile, error: profileError } = await getProfile());
     }
     if (profileError || !profile) {

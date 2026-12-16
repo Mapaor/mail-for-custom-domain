@@ -163,6 +163,7 @@
       "neonNotEditable": "El rol de base de datos no tiene permisos INSERT o UPDATE en profiles o emails.",
       "neonRlsDisabled": "RLS está desactivado en profiles o emails. Vuelve a ejecutar database-setup.sql en esta base de datos.",
       "neonPoliciesMissing": "Falta una o más políticas RLS requeridas. Vuelve a ejecutar database-setup.sql o restaura las políticas esperadas.",
+            "neonDataApiGrantsMissing": "El rol authenticated de Data API no tiene permisos SELECT/INSERT/UPDATE en profiles o emails. Vuelve a ejecutar database-setup.sql."
       "neonVerificationUnavailable": "No se pudo conectar con Neon para verificar los permisos de la base de datos.",
       "smtpKeyRejected": "SMTP2GO rechazó esta clave API.",
       "smtpPermissionsDenied": "Esta clave SMTP2GO no puede consultar sus permisos.",

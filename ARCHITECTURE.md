@@ -5,7 +5,7 @@
 - Neon Auth provides Better Auth. The auth client handles sign-in and sign-up; the server auth instance handles sessions and route protection.
 - `/api/auth/[...path]` forwards auth requests. `src/proxy.ts` protects `/dashboard`; API routes check the session themselves.
 - Database queries use `@neondatabase/neon-js` and `@neondatabase/postgrest-js` against the Neon Data API, with the authenticated user's token. Some server-side operations use `@neondatabase/serverless` with `NEON_DATABASE_URL`.
-- The authenticated signup API creates a `profiles` row through the server-side database connection because Neon Auth owns its user table and does not allow app triggers. RLS policies protect `profiles` and `emails`; email queries also filter by `user_id`.
+- The authenticated signup API creates a `profiles` row through Neon Data API with the user's JWT. Neon Auth owns its user table and does not allow app triggers; an owner-matching RLS insert policy protects profile creation. RLS policies also protect `emails`, whose queries filter by `user_id`.
 
 ## Sign-up and inbox
 
@@ -15,7 +15,7 @@ flowchart TD
     B --> C["Next.js auth handler"]
     C --> D["Neon Auth (Better Auth)"]
     D --> E["Create user in neon_auth"]
-    E --> F["POST /api/dns inserts profile using server DB connection"]
+    E --> F["POST /api/dns inserts profile through Data API under RLS"]
 
     G["Open dashboard inbox"] --> H["Next.js proxy checks session"]
     H --> I["GET /api/emails"]

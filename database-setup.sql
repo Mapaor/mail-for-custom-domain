@@ -132,8 +132,8 @@ END;
 $$;
 
 -- Neon Auth owns neon_auth."user" and does not grant this app permission to
--- attach triggers to it. The authenticated signup API creates public.profiles
--- explicitly using the server-side database connection.
+-- attach triggers to it. The signup API creates profiles through the authenticated
+-- Data API under the owner-matching RLS policy below.
 
 -- Check if an alias already exists
 CREATE OR REPLACE FUNCTION public.alias_exists(alias_param TEXT)
@@ -150,6 +150,11 @@ $$ LANGUAGE sql STABLE SECURITY DEFINER;
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.emails ENABLE ROW LEVEL SECURITY;
 
+-- Profile creation uses the authenticated Data API with an owner-matching RLS policy.
+GRANT USAGE ON SCHEMA public TO authenticated;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.profiles TO authenticated;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.emails TO authenticated;
+
 -- Create policies only when absent. Do not drop and recreate them on every run:
 -- doing so can introduce a window without protection and can overwrite an
 -- operator's intentional policy changes.
@@ -163,6 +168,11 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'profiles' AND policyname = 'Users can update own profile') THEN
     CREATE POLICY "Users can update own profile" ON public.profiles
       FOR UPDATE USING (auth.uid() = id);
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'profiles' AND policyname = 'Users can insert own profile') THEN
+    CREATE POLICY "Users can insert own profile" ON public.profiles
+      FOR INSERT WITH CHECK (auth.uid() = id);
   END IF;
 
   IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'emails' AND policyname = 'Users can read own emails') THEN
