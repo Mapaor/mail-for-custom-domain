@@ -10,7 +10,7 @@
 5. Now go to Settings > Postgres and click 'Enable Data API'
 6. Then go to Postgres databases > Data API and copy the URL (the one that ends with `.../rest/v1`) to the env file.
     ![](public/screenshots/neon-api-url.png)
-7. Now click 'Connect' at the top of the sidebar and in the 'Connection String' tab, on the bottom of the pop-up, click the show password button and copy the connection string (do  not copy the simple quotes `'` characters nor the `psql`, just the string). Paste it in the env file as `NEON_DATABASE_UR`.
+7. Now click 'Connect' at the top of the sidebar and in the 'Connection String' tab, on the bottom of the pop-up, click the show password button and copy the connection string (do not copy the `psql`, just the string, but including the simple quotes `'`). Paste it in the env file as `NEON_DATABASE_UR`.
     ![](public/screenshots/neon-connection-string.png)
 8. Now open the SQL Editor, and paste there the contents of [`database-setup.sql`](./database-setup.sql) and then press the Run button. Don't worry if there's warnings of 'Already exists' it's normal, the sql query is designed to be idempotent (can be rerun without breaking anything).
     ![](public/screenshots/neon-sql-run.png)
