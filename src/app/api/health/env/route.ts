@@ -49,37 +49,15 @@ async function verifyCloudflare(): Promise<{ token: EnvCheck; zone: EnvCheck }> 
   const token = process.env.CLOUDFLARE_API_KEY?.trim();
   const zoneId = process.env.CLOUDFLARE_ZONE_ID?.trim();
   if (!token) return { token: { status: 'missing' }, zone: { status: 'not_applicable' } };
-
-  try {
-    const tokenResponse = await fetch(`${cloudflareApiBase}/user/tokens/verify`, {
-      headers: { Authorization: `Bearer ${token}` },
-      signal: AbortSignal.timeout(10000),
-      cache: 'no-store',
-    });
-    const tokenBody: unknown = await tokenResponse.json();
-    if (!tokenResponse.ok || !isCloudflareSuccess(tokenBody)) {
-      return {
-        token: { status: 'invalid', message: 'Cloudflare token verification failed' },
-        zone: zoneId ? { status: 'unverified' } : { status: 'missing', message: 'Cloudflare zone ID is missing' },
-      };
-    }
-  } catch {
-    const unavailable = { status: 'unverified' as const, message: 'Cloudflare verification request failed' };
-    return {
-      token: unavailable,
-      zone: zoneId ? unavailable : { status: 'missing', message: 'Cloudflare zone ID is missing' },
-    };
-  }
-
   if (!zoneId) {
     return {
-      token: { status: 'valid' },
+      token: { status: 'unverified', message: 'Cloudflare zone ID is missing' },
       zone: { status: 'missing', message: 'Cloudflare zone ID is missing' },
     };
   }
 
   try {
-    const zoneResponse = await fetch(
+    const response = await fetch(
       `${cloudflareApiBase}/zones/${encodeURIComponent(zoneId)}/dns_records?per_page=1`,
       {
         headers: { Authorization: `Bearer ${token}` },
@@ -87,22 +65,32 @@ async function verifyCloudflare(): Promise<{ token: EnvCheck; zone: EnvCheck }> 
         cache: 'no-store',
       },
     );
-    const zoneBody: unknown = await zoneResponse.json();
-    if (!zoneResponse.ok || !isCloudflareSuccess(zoneBody)) {
+    const body: unknown = await response.json();
+    if (response.ok && isCloudflareSuccess(body)) {
       return {
         token: { status: 'valid' },
-        zone: { status: 'invalid', message: 'Cloudflare zone access failed' },
+        zone: { status: 'valid', message: 'Cloudflare token can read DNS records in this zone; DNS edit permission was not tested' },
+      };
+    }
+    if (response.status === 401) {
+      return {
+        token: { status: 'invalid', message: 'Cloudflare rejected the API token' },
+        zone: { status: 'unverified' },
+      };
+    }
+    if (response.status === 403 || response.status === 404 || response.status === 400) {
+      return {
+        token: { status: 'unverified' },
+        zone: { status: 'invalid', message: 'Cloudflare denied DNS read access or the zone ID is incorrect' },
       };
     }
     return {
-      token: { status: 'valid' },
-      zone: { status: 'valid', message: 'Cloudflare zone read access verified; DNS edit permission was not tested' },
-    };
-  } catch {
-    return {
-      token: { status: 'valid' },
+      token: { status: 'unverified', message: 'Cloudflare verification request failed' },
       zone: { status: 'unverified', message: 'Cloudflare verification request failed' },
     };
+  } catch {
+    const unavailable = { status: 'unverified' as const, message: 'Cloudflare verification request failed' };
+    return { token: unavailable, zone: unavailable };
   }
 }
 
@@ -175,7 +163,7 @@ export async function GET(request: NextRequest) {
     NEXT_PUBLIC_VAPID_PUBLIC_KEY: configuredEnv('NEXT_PUBLIC_VAPID_PUBLIC_KEY'),
     VAPID_PUBLIC_KEY: configuredEnv('VAPID_PUBLIC_KEY'),
     VAPID_PRIVATE_KEY: configuredEnv('VAPID_PRIVATE_KEY'),
-    SUPPORT_EMAIL: configuredEnv('SUPPORT_EMAIL', () => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(process.env.SUPPORT_EMAIL!.trim())),
+    SUPPORT_EMAIL: configuredEnv('SUPPORT_EMAIL', () => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(process.env.SUPPORT_EMAIL!.trim())),
     APP_LOCALE: configuredEnv('APP_LOCALE', () => ['en', 'es', 'ca'].includes(process.env.APP_LOCALE!.trim().toLowerCase())),
     ALLOW_AUTO_REGISTER: configuredEnv('ALLOW_AUTO_REGISTER', () => ['TRUE', 'FALSE'].includes(process.env.ALLOW_AUTO_REGISTER!.trim().toUpperCase())),
     ASK_PASSPHRASE: configuredEnv('ASK_PASSPHRASE', () => ['TRUE', 'FALSE'].includes(process.env.ASK_PASSPHRASE!.trim().toUpperCase())),

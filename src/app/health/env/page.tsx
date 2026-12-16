@@ -11,13 +11,13 @@ function messageKey(message: string): string {
   switch (message) {
     case 'Invalid format': return 'invalidFormat';
     case 'Cloudflare zone ID is missing': return 'cloudflareZoneMissing';
-    case 'Cloudflare token verification failed': return 'cloudflareTokenInvalid';
+    case 'Cloudflare rejected the API token': return 'cloudflareTokenInvalid';
     case 'Cloudflare verification request failed': return 'cloudflareVerificationUnavailable';
-    case 'Cloudflare zone access failed': return 'cloudflareZoneAccessFailed';
+    case 'Cloudflare denied DNS read access or the zone ID is incorrect': return 'cloudflareZoneAccessFailed';
     case 'Required application tables are missing': return 'neonTablesMissing';
     case 'Database role cannot insert and update application data': return 'neonNotEditable';
     case 'Neon database verification request failed': return 'neonVerificationUnavailable';
-    case 'Cloudflare zone read access verified; DNS edit permission was not tested': return 'cloudflareReadOnlyVerified';
+    case 'Cloudflare token can read DNS records in this zone; DNS edit permission was not tested': return 'cloudflareReadOnlyVerified';
     case 'Database connection and INSERT/UPDATE grants verified; no write was attempted': return 'neonGrantsVerified';
     default: return 'other';
   }
