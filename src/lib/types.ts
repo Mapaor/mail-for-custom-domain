@@ -2,6 +2,8 @@ export interface Email {
   id: string;
   from_email: string;
   to_email: string;
+  cc_email?: string | null;
+  bcc_email?: string | null;
   subject: string;
   body: string;
   html_body?: string;
@@ -26,6 +28,8 @@ export interface Email {
 
 export interface SendEmailRequest {
   to: string | string[]; // Support single email or array of emails
+  cc?: string[];
+  bcc?: string[];
   subject: string;
   body?: string; // Optional - required if html_body is not provided
   html_body?: string; // Optional - required if body is not provided

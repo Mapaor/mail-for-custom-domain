@@ -124,6 +124,8 @@ export async function POST(request: NextRequest) {
       uploadedFiles = fileParts as File[];
       requestBody = {
         to: getString('to'),
+        cc: getString('cc'),
+        bcc: getString('bcc'),
         subject: getString('subject'),
         body: getString('body'),
         html_body: getString('html_body'),
@@ -139,16 +141,20 @@ export async function POST(request: NextRequest) {
     }
 
     const to = requestBody.to;
+    const cc = requestBody.cc;
+    const bcc = requestBody.bcc;
     const subject = typeof requestBody.subject === 'string' ? requestBody.subject : '';
     const emailBody = typeof requestBody.body === 'string' ? requestBody.body : '';
     const html_body = typeof requestBody.html_body === 'string' ? requestBody.html_body : '';
     const in_reply_to = typeof requestBody.in_reply_to === 'string' ? requestBody.in_reply_to : undefined;
     const references = typeof requestBody.references === 'string' ? requestBody.references : undefined;
+    const isRecipientInput = (value: unknown) => value === undefined || typeof value === 'string' ||
+      (Array.isArray(value) && value.every((recipient) => typeof recipient === 'string'));
     const validTo = typeof to === 'string' ||
       (Array.isArray(to) && to.every((recipient) => typeof recipient === 'string'));
 
     // Validate required fields - need either body or html_body
-    if (!validTo || !subject || (!emailBody && !html_body)) {
+    if (!validTo || !isRecipientInput(cc) || !isRecipientInput(bcc) || !subject || (!emailBody && !html_body)) {
       return NextResponse.json(
         { error: 'Missing required fields: to, subject, and (body or html_body)' },
         { status: 400 }
@@ -179,12 +185,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Parse recipients from either the compose field or a JSON array.
-    const parsedRecipients = (Array.isArray(to) ? to : to.split(/[,;]/))
-      .map((email) => email.trim())
-      .filter((email) => email.length > 0);
+    // Parse recipients from compose fields or JSON arrays.
+    const parseRecipients = (value: string | string[] | undefined) =>
+      (Array.isArray(value) ? value : value?.split(/[,;]/) ?? [])
+        .map((email) => email.trim())
+        .filter((email) => email.length > 0);
+    const parsedRecipients = parseRecipients(to as string | string[]);
+    const parsedCc = parseRecipients(cc as string | string[] | undefined);
+    const parsedBcc = parseRecipients(bcc as string | string[] | undefined);
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    const invalidEmails = parsedRecipients.filter((email) => !emailRegex.test(email));
+    const invalidEmails = [...parsedRecipients, ...parsedCc, ...parsedBcc]
+      .filter((email) => !emailRegex.test(email));
 
     if (parsedRecipients.length === 0 || invalidEmails.length > 0) {
       return NextResponse.json(
@@ -210,6 +221,8 @@ export async function POST(request: NextRequest) {
     // Send email via SMTP2GO using user's email as sender
     const emailPayload: {
       to: string | string[];
+      cc?: string[];
+      bcc?: string[];
       subject: string;
       body?: string;
       html_body?: string;
@@ -222,6 +235,13 @@ export async function POST(request: NextRequest) {
       subject,
       from: profile.email,
     };
+
+    if (parsedCc.length > 0) {
+      emailPayload.cc = parsedCc;
+    }
+    if (parsedBcc.length > 0) {
+      emailPayload.bcc = parsedBcc;
+    }
 
     // Include either body or html_body based on what was provided
     if (html_body) {
@@ -248,6 +268,8 @@ export async function POST(request: NextRequest) {
       user_id: string;
       from_email: string;
       to_email: string;
+      cc_email?: string;
+      bcc_email?: string;
       subject: string;
       body: string;
       html_body: string;
@@ -261,6 +283,8 @@ export async function POST(request: NextRequest) {
       user_id: session.user.id,
       from_email: profile.email,
       to_email: Array.isArray(recipients) ? recipients.join(', ') : recipients,
+      ...(parsedCc.length > 0 ? { cc_email: parsedCc.join(', ') } : {}),
+      ...(parsedBcc.length > 0 ? { bcc_email: parsedBcc.join(', ') } : {}),
       subject: subject,
       body: emailBody || html_body || '', // Store whichever was provided
       html_body: html_body || (emailBody ? emailBody.replace(/\n/g, '<br>') : ''),

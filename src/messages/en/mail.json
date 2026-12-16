@@ -5,6 +5,8 @@
     "selectEmail": "Select an email to view",
     "from": "From:",
     "to": "To:",
+    "cc": "Cc:",
+    "bcc": "Bcc:",
     "inbox": {
       "title": "Inbox",
       "markReadError": "Failed to mark email as read"
@@ -29,6 +31,8 @@
       "replyTitle": "Reply to Email",
       "replyNotice": "This email will be sent as a reply",
       "recipientPlaceholder": "recipient@example.com",
+      "ccButton": "Cc",
+      "bccButton": "Bcc",
       "subject": "Subject",
       "subjectPlaceholder": "Enter subject",
       "message": "Message",

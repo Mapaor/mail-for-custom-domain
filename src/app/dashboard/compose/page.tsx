@@ -21,6 +21,10 @@ function ComposeForm() {
   const fileSizeFormatter = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
   
   const [to, setTo] = useState('');
+  const [cc, setCc] = useState('');
+  const [bcc, setBcc] = useState('');
+  const [showCc, setShowCc] = useState(false);
+  const [showBcc, setShowBcc] = useState(false);
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
   const [htmlBody, setHtmlBody] = useState('');
@@ -106,6 +110,8 @@ function ComposeForm() {
     try {
       const payload = new FormData();
       payload.set('to', to);
+      if (cc.trim()) payload.set('cc', cc);
+      if (bcc.trim()) payload.set('bcc', bcc);
       payload.set('subject', subject);
 
       if (messageFormat === 'html') {
@@ -144,6 +150,10 @@ function ComposeForm() {
         setSuccess(true);
         // Reset form
         setTo('');
+        setCc('');
+        setBcc('');
+        setShowCc(false);
+        setShowBcc(false);
         setSubject('');
         setBody('');
         setHtmlBody('');
@@ -187,7 +197,7 @@ function ComposeForm() {
                 setError(t('compose.requiredFields'));
                 break;
               case 'Invalid email address(es)':
-                setError(t('compose.invalidRecipients', { addresses: to }));
+                setError(t('compose.invalidRecipients', { addresses: [to, cc, bcc].filter(Boolean).join(', ') }));
                 break;
               default:
                 setError(t('compose.sendError'));
@@ -219,9 +229,23 @@ function ComposeForm() {
 
             {/* To Field */}
             <div>
-              <label htmlFor="to" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                {t('to')}
-              </label>
+              <div className="mb-2 flex items-center justify-between">
+                <label htmlFor="to" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  {t('to')}
+                </label>
+                <div className="flex gap-3 text-sm">
+                  {!showCc && (
+                    <button type="button" onClick={() => setShowCc(true)} disabled={isSending} className="text-blue-600 hover:underline dark:text-blue-400">
+                      {t('compose.ccButton')}
+                    </button>
+                  )}
+                  {!showBcc && (
+                    <button type="button" onClick={() => setShowBcc(true)} disabled={isSending} className="text-blue-600 hover:underline dark:text-blue-400">
+                      {t('compose.bccButton')}
+                    </button>
+                  )}
+                </div>
+              </div>
               <input
                 id="to"
                 type="text"
@@ -231,9 +255,19 @@ function ComposeForm() {
                 className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400"
                 disabled={isSending}
               />
-              {/* <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                Separate multiple recipients with commas (,) or semicolons (;)
-              </p> */}
+
+              {showCc && (
+                <div className="mt-3">
+                  <label htmlFor="cc" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('cc')}</label>
+                  <input id="cc" type="text" value={cc} onChange={(e) => setCc(e.target.value)} placeholder={t('compose.recipientPlaceholder')} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400" disabled={isSending} />
+                </div>
+              )}
+              {showBcc && (
+                <div className="mt-3">
+                  <label htmlFor="bcc" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('bcc')}</label>
+                  <input id="bcc" type="text" value={bcc} onChange={(e) => setBcc(e.target.value)} placeholder={t('compose.recipientPlaceholder')} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400" disabled={isSending} />
+                </div>
+              )}
             </div>
 
             {/* Subject Field */}

@@ -11,6 +11,8 @@ CREATE TABLE IF NOT EXISTS public.emails (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   from_email TEXT NOT NULL,
   to_email TEXT NOT NULL,
+  cc_email TEXT,
+  bcc_email TEXT,
   subject TEXT NOT NULL,
   body TEXT,
   html_body TEXT,
@@ -77,7 +79,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS push_subscriptions_endpoint_key
 -- Link emails to profiles. Keep the column addition separate so this also
 -- upgrades databases where the emails table already existed.
 ALTER TABLE public.emails
-  ADD COLUMN IF NOT EXISTS user_id UUID;
+  ADD COLUMN IF NOT EXISTS user_id UUID,
+  ADD COLUMN IF NOT EXISTS cc_email TEXT,
+  ADD COLUMN IF NOT EXISTS bcc_email TEXT;
 
 DO $$
 BEGIN

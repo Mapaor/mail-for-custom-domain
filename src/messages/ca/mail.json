@@ -5,6 +5,8 @@
     "selectEmail": "Selecciona un correu per veure'l",
     "from": "De:",
     "to": "Per a:",
+    "cc": "Cc:",
+    "bcc": "Cco:",
     "inbox": {
       "title": "Safata d'entrada",
       "markReadError": "No s'ha pogut marcar el correu com a llegit"
@@ -29,6 +31,8 @@
       "replyTitle": "Respondre al correu",
       "replyNotice": "Aquest correu s'enviarà com a resposta",
       "recipientPlaceholder": "destinatari@exemple.cat",
+      "ccButton": "Cc",
+      "bccButton": "Cco",
       "subject": "Assumpte",
       "subjectPlaceholder": "Escriu l'assumpte",
       "message": "Missatge",

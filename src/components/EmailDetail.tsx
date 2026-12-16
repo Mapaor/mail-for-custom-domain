@@ -48,6 +48,16 @@ export default function EmailDetail({ email, onClose }: EmailDetailProps) {
               <p className="text-gray-700 dark:text-gray-300 truncate">
                 <span className="font-medium">{t('to')}</span> {email.to_email}
               </p>
+              {email.cc_email && (
+                <p className="text-gray-700 dark:text-gray-300 truncate">
+                  <span className="font-medium">{t('cc')}</span> {email.cc_email}
+                </p>
+              )}
+              {email.bcc_email && (
+                <p className="text-gray-700 dark:text-gray-300 truncate">
+                  <span className="font-medium">{t('bcc')}</span> {email.bcc_email}
+                </p>
+              )}
               <p className="text-gray-500 dark:text-gray-400">
                 {format(new Date(dateStr), 'PPpp', { locale: dateLocale })}
               </p>

@@ -5,6 +5,8 @@
     "selectEmail": "Selecciona un correo para verlo",
     "from": "De:",
     "to": "Para:",
+    "cc": "Cc:",
+    "bcc": "Cco:",
     "inbox": {
       "title": "Bandeja de entrada",
       "markReadError": "No se pudo marcar el correo como leído"
@@ -29,6 +31,8 @@
       "replyTitle": "Responder al correo",
       "replyNotice": "Este correo se enviará como respuesta",
       "recipientPlaceholder": "destinatario@ejemplo.com",
+      "ccButton": "Cc",
+      "bccButton": "Cco",
       "subject": "Asunto",
       "subjectPlaceholder": "Escribe el asunto",
       "message": "Mensaje",

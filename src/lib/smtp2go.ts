@@ -17,6 +17,8 @@ export async function sendEmailViaSMTP2GO(email: SendEmailRequest) {
 
   const payload: {
     to: string[];
+    cc?: string[];
+    bcc?: string[];
     sender: string;
     subject: string;
     text_body: string;
@@ -30,6 +32,13 @@ export async function sendEmailViaSMTP2GO(email: SendEmailRequest) {
     text_body: '',
     html_body: '',
   };
+
+  if (email.cc?.length) {
+    payload.cc = email.cc;
+  }
+  if (email.bcc?.length) {
+    payload.bcc = email.bcc;
+  }
 
   if (email.attachments?.length) {
     payload.attachments = email.attachments;
