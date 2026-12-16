@@ -19,6 +19,22 @@ function messageKey(message: string): string {
     case 'Neon database verification request failed': return 'neonVerificationUnavailable';
     case 'Cloudflare token can read DNS records in this zone; DNS edit permission was not tested': return 'cloudflareReadOnlyVerified';
     case 'Database connection and INSERT/UPDATE grants verified; no write was attempted': return 'neonGrantsVerified';
+    case 'SMTP2GO rejected the API key': return 'smtpKeyRejected';
+    case 'SMTP2GO API key cannot access its permissions endpoint': return 'smtpPermissionsDenied';
+    case 'SMTP2GO API key lacks email send permission': return 'smtpSendPermissionMissing';
+    case 'SMTP2GO verification request failed': return 'smtpVerificationUnavailable';
+    case 'SMTP2GO returned an unexpected permissions response': return 'smtpUnexpectedResponse';
+    case 'Neon JWKS URL does not match the Auth base URL': return 'neonJwksMismatch';
+    case 'Neon Auth JWKS endpoint was not available': return 'neonAuthEndpointFailed';
+    case 'Neon Auth returned an invalid JWKS document': return 'neonJwksInvalid';
+    case 'Neon Auth verification request failed': return 'neonAuthUnavailable';
+    case 'Neon Data API endpoint was not found': return 'neonDataApiNotFound';
+    case 'Neon Data API verification request failed': return 'neonDataApiUnavailable';
+    case 'Site health endpoint returned an error': return 'siteHealthFailed';
+    case 'Site health endpoint returned an unexpected response': return 'siteHealthUnexpected';
+    case 'Site health endpoint could not be reached': return 'siteHealthUnavailable';
+    case 'VAPID public keys do not match': return 'vapidMismatch';
+    case 'VAPID key configuration is invalid': return 'vapidInvalid';
     default: return 'other';
   }
 }

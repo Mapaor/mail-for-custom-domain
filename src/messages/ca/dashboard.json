@@ -129,7 +129,7 @@
   },
   "HealthDiagnostics": {
     "title": "Estat de la configuració de les variables d'entorn",
-    "description": "Falta vol dir que no està definida; No vàlida vol dir que ha fallat una comprovació de format; Format vàlid vol dir que ha passat la comprovació sintàctica però no s'ha contactat amb el servei; Només configurada vol dir que existeix però no té cap comprovació aplicable; Verificada vol dir que ha passat una comprovació al servei. Cloudflare comprova l'acceptació del token i la lectura DNS, no el permís d'edició. Neon comprova la connexió, les taules i els permisos INSERT/UPDATE sense escriure dades.",
+    "description": "Verificat vol dir que ha passat una comprovació real del servei. Format vàlid vol dir que se n'ha comprovat la sintaxi; Configurat vol dir que existeix però no té cap comprovació de format útil. Només Falta, No vàlid o una comprovació real fallida indiquen un problema. Cloudflare comprova la lectura DNS, no el permís d'edició. Neon comprova l'accés a la base de dades i els permisos d'escriptura sense modificar dades.",
     "tokenLabel": "Token bearer",
     "tokenPlaceholder": "Introdueix HEALTH_ADMIN_PASSWORD",
     "checking": "S'està comprovant…",
@@ -138,8 +138,8 @@
     "overall": { "ok": "Correcte", "degraded": "Degradat", "partial": "Verificació parcial" },
     "statuses": {
       "valid": "Verificat",
-      "format_valid": "Format vàlid; servei no verificat",
-      "configured": "Només configurat",
+      "format_valid": "Format vàlid",
+      "configured": "Configurat",
       "invalid": "No vàlid",
       "unverified": "Sense verificar",
       "missing": "Falta",
@@ -162,6 +162,22 @@
       "neonTablesMissing": "Falta la taula d'aplicació profiles o emails.",
       "neonNotEditable": "El rol de base de dades configurat no pot inserir o actualitzar dades a profiles o emails.",
       "neonVerificationUnavailable": "No s'ha pogut connectar amb Neon per verificar els permisos de la base de dades.",
+      "smtpKeyRejected": "SMTP2GO ha rebutjat aquesta clau d'API.",
+      "smtpPermissionsDenied": "Aquesta clau de SMTP2GO no pot consultar els seus permisos.",
+      "smtpSendPermissionMissing": "Aquesta clau de SMTP2GO no té permís per enviar correu.",
+      "smtpVerificationUnavailable": "No s'ha pogut connectar amb SMTP2GO per comprovar la clau d'API.",
+      "smtpUnexpectedResponse": "SMTP2GO ha retornat una resposta de permisos inesperada.",
+      "neonJwksMismatch": "L'URL JWKS no coincideix amb l'URL de Neon Auth configurada.",
+      "neonAuthEndpointFailed": "L'endpoint JWKS de Neon Auth no s'ha trobat o n'ha denegat l'accés.",
+      "neonJwksInvalid": "Neon Auth ha retornat un document JWKS no vàlid.",
+      "neonAuthUnavailable": "No s'ha pogut connectar amb Neon Auth per comprovar l'endpoint JWKS.",
+      "neonDataApiNotFound": "L'URL de Neon Data API no correspon a un endpoint Data API.",
+      "neonDataApiUnavailable": "No s'ha pogut connectar amb Neon Data API.",
+      "siteHealthFailed": "El lloc configurat ha retornat un error al seu endpoint de salut.",
+      "siteHealthUnexpected": "El lloc configurat ha retornat una resposta de salut inesperada.",
+      "siteHealthUnavailable": "No s'ha pogut connectar amb l'endpoint de salut del lloc configurat.",
+      "vapidMismatch": "Les claus públiques VAPID no coincideixen.",
+      "vapidInvalid": "La biblioteca de notificacions no ha pogut configurar les claus VAPID.",
       "other": "Hi ha més detalls disponibles."
     }
   }

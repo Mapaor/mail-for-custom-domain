@@ -129,7 +129,7 @@
   },
   "HealthDiagnostics": {
     "title": "Salud del entorno",
-    "description": "Falta significa que no está definida; No válida significa que falló una comprobación de formato; Formato válido significa que pasó la comprobación sintáctica pero no se contactó con el servicio; Solo configurada significa que existe pero no tiene una comprobación aplicable; Verificada significa que pasó una comprobación en el servicio. Cloudflare comprueba la aceptación del token y la lectura DNS, no el permiso de edición. Neon comprueba la conexión, las tablas y los permisos INSERT/UPDATE sin escribir datos.",
+    "description": "Verificado significa que pasó una comprobación real del servicio. Formato válido significa que se comprobó la sintaxis; Configurado significa que está presente pero no tiene una comprobación de formato útil. Solo Falta, No válido o una comprobación real fallida indican un problema. Cloudflare comprueba la lectura DNS, no el permiso de edición. Neon comprueba el acceso a la base de datos y los permisos de escritura sin modificar datos.",
     "tokenLabel": "Token bearer",
     "tokenPlaceholder": "Introduce HEALTH_ADMIN_PASSWORD",
     "checking": "Comprobando…",
@@ -138,8 +138,8 @@
     "overall": { "ok": "Correcto", "degraded": "Degradado", "partial": "Verificación parcial" },
     "statuses": {
       "valid": "Verificado",
-      "format_valid": "Formato válido; servicio no verificado",
-      "configured": "Solo configurado",
+      "format_valid": "Formato válido",
+      "configured": "Configurado",
       "invalid": "No válido",
       "unverified": "Sin verificar",
       "missing": "Falta",
@@ -162,6 +162,22 @@
       "neonTablesMissing": "Falta la tabla de aplicación profiles o emails.",
       "neonNotEditable": "El rol de base de datos configurado no puede insertar o actualizar datos en profiles o emails.",
       "neonVerificationUnavailable": "No se pudo conectar con Neon para verificar los permisos de la base de datos.",
+      "smtpKeyRejected": "SMTP2GO rechazó esta clave API.",
+      "smtpPermissionsDenied": "Esta clave SMTP2GO no puede consultar sus permisos.",
+      "smtpSendPermissionMissing": "Esta clave SMTP2GO no tiene permiso para enviar correo.",
+      "smtpVerificationUnavailable": "No se pudo conectar con SMTP2GO para comprobar la clave API.",
+      "smtpUnexpectedResponse": "SMTP2GO devolvió una respuesta de permisos inesperada.",
+      "neonJwksMismatch": "La URL JWKS no coincide con la URL de Neon Auth configurada.",
+      "neonAuthEndpointFailed": "El endpoint JWKS de Neon Auth no se encontró o denegó el acceso.",
+      "neonJwksInvalid": "Neon Auth devolvió un documento JWKS no válido.",
+      "neonAuthUnavailable": "No se pudo conectar con Neon Auth para comprobar el endpoint JWKS.",
+      "neonDataApiNotFound": "La URL de Neon Data API no corresponde a un endpoint Data API.",
+      "neonDataApiUnavailable": "No se pudo conectar con Neon Data API.",
+      "siteHealthFailed": "El sitio configurado devolvió un error en su endpoint de salud.",
+      "siteHealthUnexpected": "El sitio configurado devolvió una respuesta de salud inesperada.",
+      "siteHealthUnavailable": "No se pudo conectar con el endpoint de salud del sitio configurado.",
+      "vapidMismatch": "Las claves públicas VAPID no coinciden.",
+      "vapidInvalid": "La biblioteca de notificaciones no pudo configurar las claves VAPID.",
       "other": "Hay más detalles disponibles."
     }
   }

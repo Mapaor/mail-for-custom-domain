@@ -1,6 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import { neon } from '@neondatabase/serverless';
 import { NextRequest, NextResponse } from 'next/server';
+import { isPushConfigured } from '@/lib/push';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -18,16 +19,15 @@ function hasValue(name: string): boolean {
   return Boolean(process.env[name]?.trim());
 }
 
-function isValidUrl(name: string): boolean {
-  const value = process.env[name]?.trim();
-  if (!value) return false;
 
-  try {
-    const url = new URL(value);
-    return url.protocol === 'https:';
-  } catch {
-    return false;
-  }
+function isValidDomain(name: string): boolean {
+  const value = process.env[name]?.trim();
+  return Boolean(value && /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(value));
+}
+
+function isValidCookieSecret(): boolean {
+  const value = process.env.NEON_AUTH_COOKIE_SECRET?.trim();
+  return Boolean(value && /^(?:[A-Za-z0-9+/]{4}){10}[A-Za-z0-9+/]{2}=$/.test(value) && Buffer.from(value, 'base64').length === 32);
 }
 
 function configuredEnv(name: string, validator?: () => boolean): EnvCheck {
@@ -101,6 +101,198 @@ function isCloudflareSuccess(body: unknown): boolean {
     (body as { success?: unknown }).success === true;
 }
 
+async function verifySmtp2goApiKey(): Promise<EnvCheck> {
+  const apiKey = process.env.SMTP2GO_API_KEY?.trim();
+  if (!apiKey) return { status: 'missing' };
+
+  try {
+    const response = await fetch('https://api.smtp2go.com/v3/api_keys/permissions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Smtp2go-Api-Key': apiKey,
+      },
+      body: '{}',
+      signal: AbortSignal.timeout(8000),
+      cache: 'no-store',
+    });
+    if (response.status === 401) {
+      return { status: 'invalid', message: 'SMTP2GO rejected the API key' };
+    }
+    if (!response.ok) {
+      return response.status === 403 || response.status === 400
+        ? { status: 'invalid', message: 'SMTP2GO API key cannot access its permissions endpoint' }
+        : { status: 'unverified', message: 'SMTP2GO verification request failed' };
+    }
+
+    const body: unknown = await response.json();
+    const permissions = typeof body === 'object' && body !== null && 'data' in body
+      ? (body as { data?: unknown }).data
+      : null;
+    if (!Array.isArray(permissions)) {
+      return { status: 'unverified', message: 'SMTP2GO returned an unexpected permissions response' };
+    }
+    return permissions.includes('/email/send')
+      ? { status: 'valid' }
+      : { status: 'invalid', message: 'SMTP2GO API key lacks email send permission' };
+  } catch {
+    return { status: 'unverified', message: 'SMTP2GO verification request failed' };
+  }
+}
+
+async function verifyNeonAuth(): Promise<{ baseUrl: EnvCheck; jwksUrl: EnvCheck }> {
+  const baseValue = process.env.NEON_AUTH_BASE_URL?.trim();
+  const jwksValue = process.env.NEON_JWKS_URL?.trim();
+  if (!baseValue || !jwksValue) {
+    return {
+      baseUrl: baseValue ? { status: 'unverified' } : { status: 'missing' },
+      jwksUrl: jwksValue ? { status: 'unverified' } : { status: 'missing' },
+    };
+  }
+
+  let baseUrl: URL;
+  let jwksUrl: URL;
+  try {
+    baseUrl = new URL(baseValue);
+    jwksUrl = new URL(jwksValue);
+  } catch {
+    return {
+      baseUrl: { status: 'invalid', message: 'Invalid format' },
+      jwksUrl: { status: 'invalid', message: 'Invalid format' },
+    };
+  }
+  if (baseUrl.protocol !== 'https:' || jwksUrl.protocol !== 'https:') {
+    return {
+      baseUrl: { status: 'invalid', message: 'Invalid format' },
+      jwksUrl: { status: 'invalid', message: 'Invalid format' },
+    };
+  }
+
+  const expectedJwks = `${baseUrl.origin}${baseUrl.pathname.replace(/\/+$/, '')}/.well-known/jwks.json`;
+  if (jwksUrl.href.replace(/\/+$/, '') !== expectedJwks) {
+    return {
+      baseUrl: { status: 'invalid', message: 'Neon JWKS URL does not match the Auth base URL' },
+      jwksUrl: { status: 'invalid', message: 'Neon JWKS URL does not match the Auth base URL' },
+    };
+  }
+
+  try {
+    const response = await fetch(jwksUrl, {
+      signal: AbortSignal.timeout(8000),
+      cache: 'no-store',
+    });
+    if (!response.ok) {
+      return response.status === 404 || response.status === 401 || response.status === 403
+        ? {
+            baseUrl: { status: 'invalid', message: 'Neon Auth JWKS endpoint was not available' },
+            jwksUrl: { status: 'invalid', message: 'Neon Auth JWKS endpoint was not available' },
+          }
+        : {
+            baseUrl: { status: 'unverified', message: 'Neon Auth verification request failed' },
+            jwksUrl: { status: 'unverified', message: 'Neon Auth verification request failed' },
+          };
+    }
+    const body: unknown = await response.json();
+    const keys = typeof body === 'object' && body !== null && 'keys' in body
+      ? (body as { keys?: unknown }).keys
+      : null;
+    if (!Array.isArray(keys) || keys.length === 0 || !keys.every((key) =>
+      typeof key === 'object' && key !== null && 'kty' in key,
+    )) {
+      return {
+        baseUrl: { status: 'invalid', message: 'Neon Auth returned an invalid JWKS document' },
+        jwksUrl: { status: 'invalid', message: 'Neon Auth returned an invalid JWKS document' },
+      };
+    }
+    return { baseUrl: { status: 'valid' }, jwksUrl: { status: 'valid' } };
+  } catch {
+    const unavailable = { status: 'unverified' as const, message: 'Neon Auth verification request failed' };
+    return { baseUrl: unavailable, jwksUrl: unavailable };
+  }
+}
+
+async function verifyNeonDataApi(): Promise<EnvCheck> {
+  const value = process.env.NEON_DATA_API_URL?.trim();
+  if (!value) return { status: 'missing' };
+
+  let apiUrl: URL;
+  try {
+    apiUrl = new URL(value);
+    if (apiUrl.protocol !== 'https:' || !apiUrl.pathname.replace(/\/+$/, '').endsWith('/rest/v1')) {
+      return { status: 'invalid', message: 'Invalid format' };
+    }
+  } catch {
+    return { status: 'invalid', message: 'Invalid format' };
+  }
+
+  try {
+    apiUrl.pathname = `${apiUrl.pathname.replace(/\/+$/, '')}/`;
+    const response = await fetch(apiUrl, {
+      headers: { Accept: 'application/openapi+json, application/json' },
+      signal: AbortSignal.timeout(8000),
+      cache: 'no-store',
+    });
+    if (response.ok || response.status === 401 || response.status === 403) {
+      return { status: 'valid' };
+    }
+    return response.status === 404
+      ? { status: 'invalid', message: 'Neon Data API endpoint was not found' }
+      : { status: 'unverified', message: 'Neon Data API verification request failed' };
+  } catch {
+    return { status: 'unverified', message: 'Neon Data API verification request failed' };
+  }
+}
+
+function verifyVapidConfiguration(): Record<string, EnvCheck> {
+  const names = ['NEXT_PUBLIC_VAPID_PUBLIC_KEY', 'VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY'] as const;
+  const checks = Object.fromEntries(names.map((name) => [
+    name,
+    process.env[name]?.trim() ? { status: 'format_valid' as const } : { status: 'missing' as const },
+  ]));
+  if (names.some((name) => !process.env[name]?.trim())) return checks;
+
+  if (process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY !== process.env.VAPID_PUBLIC_KEY) {
+    return Object.fromEntries(names.map((name) => [name, {
+      status: 'invalid' as const,
+      message: 'VAPID public keys do not match',
+    }]));
+  }
+  if (!isPushConfigured()) {
+    return Object.fromEntries(names.map((name) => [name, {
+      status: 'invalid' as const,
+      message: 'VAPID key configuration is invalid',
+    }]));
+  }
+  return checks;
+}
+
+async function verifySiteUrl(): Promise<EnvCheck> {
+  const value = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (!value) return { status: 'missing' };
+  let siteUrl: URL;
+  try {
+    siteUrl = new URL(value);
+    if (siteUrl.protocol !== 'https:') return { status: 'invalid', message: 'Invalid format' };
+  } catch {
+    return { status: 'invalid', message: 'Invalid format' };
+  }
+
+  try {
+    const response = await fetch(new URL('/api/health', siteUrl), {
+      signal: AbortSignal.timeout(8000),
+      cache: 'no-store',
+    });
+    if (!response.ok) return { status: 'invalid', message: 'Site health endpoint returned an error' };
+    const body: unknown = await response.json();
+    return typeof body === 'object' && body !== null && 'status' in body &&
+      (body as { status?: unknown }).status === 'ok'
+      ? { status: 'valid' }
+      : { status: 'invalid', message: 'Site health endpoint returned an unexpected response' };
+  } catch {
+    return { status: 'unverified', message: 'Site health endpoint could not be reached' };
+  }
+}
+
 async function verifyNeonWriteAccess(): Promise<EnvCheck> {
   const databaseUrl = (process.env.NEON_DATABASE_URL || process.env.DATABASE_URL)?.trim();
   if (!databaseUrl) return { status: 'missing' };
@@ -150,21 +342,26 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const cloudflare = await verifyCloudflare();
+  const [cloudflare, smtp2go, neonAuth, neonDataApi, neonDatabase, siteUrl] = await Promise.all([
+    verifyCloudflare(),
+    verifySmtp2goApiKey(),
+    verifyNeonAuth(),
+    verifyNeonDataApi(),
+    verifyNeonWriteAccess(),
+    verifySiteUrl(),
+  ]);
   const checks: Record<string, EnvCheck> = {
-    NEXT_PUBLIC_APEX_DOMAIN: configuredEnv('NEXT_PUBLIC_APEX_DOMAIN'),
-    NEXT_PUBLIC_SITE_URL: configuredEnv('NEXT_PUBLIC_SITE_URL', () => isValidUrl('NEXT_PUBLIC_SITE_URL')),
-    SMTP2GO_API_KEY: configuredEnv('SMTP2GO_API_KEY'),
+    NEXT_PUBLIC_APEX_DOMAIN: configuredEnv('NEXT_PUBLIC_APEX_DOMAIN', () => isValidDomain('NEXT_PUBLIC_APEX_DOMAIN')),
+    NEXT_PUBLIC_SITE_URL: siteUrl,
+    SMTP2GO_API_KEY: smtp2go,
     CLOUDFLARE_API_KEY: cloudflare.token,
     CLOUDFLARE_ZONE_ID: cloudflare.zone,
-    NEON_AUTH_BASE_URL: configuredEnv('NEON_AUTH_BASE_URL', () => isValidUrl('NEON_AUTH_BASE_URL')),
-    NEON_JWKS_URL: configuredEnv('NEON_JWKS_URL', () => isValidUrl('NEON_JWKS_URL')),
-    NEON_DATA_API_URL: configuredEnv('NEON_DATA_API_URL', () => isValidUrl('NEON_DATA_API_URL')),
-    NEON_DATABASE_URL: await verifyNeonWriteAccess(),
-    NEON_AUTH_COOKIE_SECRET: configuredEnv('NEON_AUTH_COOKIE_SECRET'),
-    NEXT_PUBLIC_VAPID_PUBLIC_KEY: configuredEnv('NEXT_PUBLIC_VAPID_PUBLIC_KEY'),
-    VAPID_PUBLIC_KEY: configuredEnv('VAPID_PUBLIC_KEY'),
-    VAPID_PRIVATE_KEY: configuredEnv('VAPID_PRIVATE_KEY'),
+    NEON_AUTH_BASE_URL: neonAuth.baseUrl,
+    NEON_JWKS_URL: neonAuth.jwksUrl,
+    NEON_DATA_API_URL: neonDataApi,
+    NEON_DATABASE_URL: neonDatabase,
+    NEON_AUTH_COOKIE_SECRET: configuredEnv('NEON_AUTH_COOKIE_SECRET', isValidCookieSecret),
+    ...verifyVapidConfiguration(),
     SUPPORT_EMAIL: configuredEnv('SUPPORT_EMAIL', () => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(process.env.SUPPORT_EMAIL!.trim())),
     APP_LOCALE: configuredEnv('APP_LOCALE', () => ['en', 'es', 'ca'].includes(process.env.APP_LOCALE!.trim().toLowerCase())),
     ALLOW_AUTO_REGISTER: configuredEnv('ALLOW_AUTO_REGISTER', () => ['TRUE', 'FALSE'].includes(process.env.ALLOW_AUTO_REGISTER!.trim().toUpperCase())),
@@ -178,7 +375,7 @@ export async function GET(request: NextRequest) {
   const statuses = Object.values(checks).map(({ status }) => status);
   const overall = statuses.includes('missing') || statuses.includes('invalid')
     ? 'degraded'
-    : statuses.includes('unverified') || statuses.includes('configured')
+    : statuses.includes('unverified')
       ? 'partial'
       : 'ok';
 

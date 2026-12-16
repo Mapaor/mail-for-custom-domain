@@ -129,7 +129,7 @@
   },
   "HealthDiagnostics": {
     "title": "Environment health",
-    "description": "Missing means not set; Invalid means a known format check failed; Format valid means syntax passed but the service was not contacted; Configured only means present with no applicable format or live check; Verified means a live check passed. Cloudflare checks token acceptance and DNS read access, not edit permission. Neon checks connection, tables, and INSERT/UPDATE grants without writing data.",
+    "description": "Verified means a live service check passed. Format valid means its syntax was checked; Configured means it is present but has no meaningful format check. Only Missing, Invalid, or a failed live check indicates a problem. Cloudflare checks DNS read access, not DNS edit permission. Neon checks database access and write grants without changing data.",
     "tokenLabel": "Bearer token",
     "tokenPlaceholder": "Enter HEALTH_ADMIN_PASSWORD",
     "checking": "Checking…",
@@ -138,8 +138,8 @@
     "overall": { "ok": "OK", "degraded": "Degraded", "partial": "Partially verified" },
     "statuses": {
       "valid": "Verified",
-      "format_valid": "Format valid; not service-verified",
-      "configured": "Configured only",
+      "format_valid": "Format valid",
+      "configured": "Configured",
       "invalid": "Invalid",
       "unverified": "Unverified",
       "missing": "Missing",
@@ -162,6 +162,22 @@
       "neonTablesMissing": "The profiles or emails application table is missing.",
       "neonNotEditable": "The configured database role lacks insert or update permission on profiles or emails.",
       "neonVerificationUnavailable": "Could not connect to Neon to verify database permissions.",
+      "smtpKeyRejected": "SMTP2GO rejected this API key.",
+      "smtpPermissionsDenied": "This SMTP2GO key cannot read its permissions.",
+      "smtpSendPermissionMissing": "This SMTP2GO key cannot send email.",
+      "smtpVerificationUnavailable": "Could not reach SMTP2GO to check the API key.",
+      "smtpUnexpectedResponse": "SMTP2GO returned an unexpected permissions response.",
+      "neonJwksMismatch": "The JWKS URL does not match the configured Neon Auth URL.",
+      "neonAuthEndpointFailed": "The Neon Auth JWKS endpoint was not found or denied access.",
+      "neonJwksInvalid": "Neon Auth returned an invalid JWKS document.",
+      "neonAuthUnavailable": "Could not reach Neon Auth to verify its JWKS endpoint.",
+      "neonDataApiNotFound": "The Neon Data API URL did not resolve to a Data API endpoint.",
+      "neonDataApiUnavailable": "Could not reach the Neon Data API.",
+      "siteHealthFailed": "The configured site returned an error from its health endpoint.",
+      "siteHealthUnexpected": "The configured site returned an unexpected health response.",
+      "siteHealthUnavailable": "Could not reach the configured site's health endpoint.",
+      "vapidMismatch": "The public VAPID keys do not match.",
+      "vapidInvalid": "The VAPID keys could not be configured by the push library.",
       "other": "Additional details are available."
     }
   }
