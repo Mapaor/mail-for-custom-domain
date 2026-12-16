@@ -5,7 +5,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { ca, enUS, es } from 'date-fns/locale';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { Mail, MailOpen } from 'lucide-react';
+import { Mail, MailOpen, Pin } from 'lucide-react';
 
 interface EmailListProps {
   emails: Email[];
@@ -18,6 +18,7 @@ export default function EmailList({ emails, onEmailClick, selectedEmailId }: Ema
   const [visibleCount, setVisibleCount] = useState(10);
   const locale = useLocale();
   const dateLocale = locale === 'es' ? es : locale === 'ca' ? ca : enUS;
+  const sortedEmails = [...emails].sort((a, b) => Number(Boolean(b.is_pinned)) - Number(Boolean(a.is_pinned)));
   if (emails.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center h-64 text-gray-500 dark:text-gray-400 p-4">
@@ -29,7 +30,7 @@ export default function EmailList({ emails, onEmailClick, selectedEmailId }: Ema
 
   return (
     <div className="divide-y divide-gray-200 dark:divide-gray-700">
-      {emails.slice(0, visibleCount).map((email) => {
+      {sortedEmails.slice(0, visibleCount).map((email) => {
         const isSelected = email.id === selectedEmailId;
         const dateStr = email.received_at || email.sent_at || email.created_at;
         
@@ -62,9 +63,15 @@ export default function EmailList({ emails, onEmailClick, selectedEmailId }: Ema
                   </span>
                 </div>
                 
-                <p className={`text-sm truncate mb-1 ${!email.is_read ? 'font-semibold' : ''} text-gray-900 dark:text-white`}>
-                  {email.subject}
-                </p>
+                <div className={`mb-1 flex items-center gap-1 text-sm ${!email.is_read ? 'font-semibold' : ''} text-gray-900 dark:text-white`}>
+                  <p className="truncate">{email.subject}</p>
+                  {email.is_pinned && (
+                    <Pin
+                      aria-label={t('detail.pinned')}
+                      className="h-3.5 w-3.5 shrink-0 fill-current text-blue-600 dark:text-blue-400"
+                    />
+                  )}
+                </div>
                 
                 <p className="text-sm text-gray-600 dark:text-gray-400 truncate">
                   {email.body.substring(0, 100)}

@@ -165,7 +165,7 @@ export default function EmailDetail({ email, onClose, onDelete, onMarkUnread, on
                 <MoreVertical className="w-5 h-5" />
               </button>
               {isMenuOpen && (
-                <div className="absolute right-0 z-10 mt-2 w-44 rounded-md border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-800">
+                <div className="absolute right-0 z-10 mt-2 w-56 rounded-md border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-800">
                   <button
                     type="button"
                     onClick={() => { setIsMenuOpen(false); onClose(); }}

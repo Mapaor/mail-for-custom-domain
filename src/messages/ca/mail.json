@@ -77,6 +77,7 @@
       "markingUnread": "S'està marcant com a no llegit...",
       "markUnreadError": "No s'ha pogut marcar el correu com a no llegit",
       "pin": "Fixa el correu",
+      "pinned": "Correu fixat",
       "unpin": "Desfixa el correu",
       "updatingPin": "S'està actualitzant...",
       "pinError": "No s'ha pogut actualitzar la fixació del correu",
