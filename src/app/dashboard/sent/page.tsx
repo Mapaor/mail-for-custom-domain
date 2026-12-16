@@ -60,6 +60,13 @@ export default function SentPage() {
     handleCloseEmail();
   };
 
+  const handlePinChange = (email: Email) => {
+    setEmails((currentEmails) => currentEmails.map((currentEmail) =>
+      currentEmail.id === email.id ? email : currentEmail
+    ));
+    setSelectedEmail(email);
+  };
+
   if (isLoading) {
     return (
       <div className="flex flex-col h-full">
@@ -101,6 +108,7 @@ export default function SentPage() {
               onClose={handleCloseEmail}
               onDelete={handleDeleteEmail}
               onMarkUnread={handleMarkEmailUnread}
+              onPinChange={handlePinChange}
             />
           ) : (
             <div className="flex items-center justify-center h-full text-gray-500 dark:text-gray-400">

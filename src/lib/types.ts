@@ -11,6 +11,7 @@ export interface Email {
   sent_at?: string;
   created_at: string;
   is_read: boolean;
+  is_pinned: boolean;
   type: 'incoming' | 'outgoing';
   message_id?: string;
   in_reply_to?: string;

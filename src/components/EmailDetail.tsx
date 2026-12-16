@@ -5,7 +5,7 @@ import { format } from 'date-fns';
 import { ca, enUS, es } from 'date-fns/locale';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { MoreVertical, Paperclip, Reply, Download, Trash2, Mail } from 'lucide-react';
+import { MoreVertical, Paperclip, Reply, Download, Trash2, Mail, Pin } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 interface EmailDetailProps {
@@ -13,13 +13,15 @@ interface EmailDetailProps {
   onClose: () => void;
   onDelete: (email: Email) => void;
   onMarkUnread: (email: Email) => void;
+  onPinChange: (email: Email) => void;
 }
 
-export default function EmailDetail({ email, onClose, onDelete, onMarkUnread }: EmailDetailProps) {
+export default function EmailDetail({ email, onClose, onDelete, onMarkUnread, onPinChange }: EmailDetailProps) {
   const router = useRouter();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isMarkingUnread, setIsMarkingUnread] = useState(false);
+  const [isUpdatingPin, setIsUpdatingPin] = useState(false);
   const [actionError, setActionError] = useState('');
   const t = useTranslations('Mail');
   const locale = useLocale();
@@ -71,6 +73,30 @@ export default function EmailDetail({ email, onClose, onDelete, onMarkUnread }: 
       setActionError(error instanceof Error ? error.message : t('detail.markUnreadError'));
     } finally {
       setIsMarkingUnread(false);
+    }
+  };
+
+  const handleTogglePin = async () => {
+    setIsUpdatingPin(true);
+    setActionError('');
+
+    try {
+      const response = await fetch('/api/emails', {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: email.id, is_pinned: !email.is_pinned }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || t('detail.pinError'));
+      }
+      setIsMenuOpen(false);
+      onPinChange(data.email || { ...email, is_pinned: !email.is_pinned });
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : t('detail.pinError'));
+    } finally {
+      setIsUpdatingPin(false);
     }
   };
 
@@ -150,7 +176,7 @@ export default function EmailDetail({ email, onClose, onDelete, onMarkUnread }: 
                   <button
                     type="button"
                     onClick={handleMarkUnread}
-                    disabled={isMarkingUnread || isDeleting}
+                    disabled={isMarkingUnread || isDeleting || isUpdatingPin}
                     className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 disabled:opacity-50 dark:text-gray-200 dark:hover:bg-gray-700"
                   >
                     <Mail className="h-4 w-4" />
@@ -158,8 +184,19 @@ export default function EmailDetail({ email, onClose, onDelete, onMarkUnread }: 
                   </button>
                   <button
                     type="button"
+                    onClick={handleTogglePin}
+                    disabled={isUpdatingPin || isDeleting || isMarkingUnread}
+                    className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 disabled:opacity-50 dark:text-gray-200 dark:hover:bg-gray-700"
+                  >
+                    <Pin className="h-4 w-4" />
+                    {isUpdatingPin
+                      ? t('detail.updatingPin')
+                      : email.is_pinned ? t('detail.unpin') : t('detail.pin')}
+                  </button>
+                  <button
+                    type="button"
                     onClick={handleDelete}
-                    disabled={isDeleting || isMarkingUnread}
+                    disabled={isDeleting || isMarkingUnread || isUpdatingPin}
                     className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 disabled:opacity-50 dark:text-red-400 dark:hover:bg-red-900/20"
                   >
                     <Trash2 className="h-4 w-4" />

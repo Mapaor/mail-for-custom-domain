@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS public.emails (
   sent_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   is_read BOOLEAN DEFAULT FALSE,
+  is_pinned BOOLEAN NOT NULL DEFAULT FALSE,
   type TEXT CHECK (type IN ('incoming', 'outgoing')) NOT NULL,
   attachments JSONB DEFAULT '[]'::jsonb,
   message_id TEXT,
@@ -81,7 +82,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS push_subscriptions_endpoint_key
 ALTER TABLE public.emails
   ADD COLUMN IF NOT EXISTS user_id UUID,
   ADD COLUMN IF NOT EXISTS cc_email TEXT,
-  ADD COLUMN IF NOT EXISTS bcc_email TEXT;
+  ADD COLUMN IF NOT EXISTS bcc_email TEXT,
+  ADD COLUMN IF NOT EXISTS is_pinned BOOLEAN NOT NULL DEFAULT FALSE;
 
 DO $$
 BEGIN

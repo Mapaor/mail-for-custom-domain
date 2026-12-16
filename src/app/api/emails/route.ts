@@ -146,22 +146,30 @@ export async function PATCH(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { id, is_read } = body;
+    const { id, is_read, is_pinned } = body;
 
-    if (!id || typeof is_read !== 'boolean') {
+    if (typeof id !== 'string' || !id || (typeof is_read !== 'boolean' && typeof is_pinned !== 'boolean')) {
       return NextResponse.json(
-        { error: 'Missing required fields: id and is_read (boolean)' },
+        { error: 'Missing required fields: id and either is_read or is_pinned (boolean)' },
         { status: 400 }
       );
     }
 
-    const updatedRows = await sql`
-      UPDATE public.emails
-      SET is_read = ${is_read}
-      WHERE id = ${id}
-        AND user_id = ${session.user.id}
-      RETURNING *
-    `;
+    const updatedRows = typeof is_read === 'boolean'
+      ? await sql`
+          UPDATE public.emails
+          SET is_read = ${is_read}
+          WHERE id = ${id}
+            AND user_id = ${session.user.id}
+          RETURNING *
+        `
+      : await sql`
+          UPDATE public.emails
+          SET is_pinned = ${is_pinned}
+          WHERE id = ${id}
+            AND user_id = ${session.user.id}
+          RETURNING *
+        `;
 
     const data = updatedRows[0];
 
