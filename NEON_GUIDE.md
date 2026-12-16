@@ -1,6 +1,6 @@
 ## Neon setup guide
 1. Log In or Sign Up at https://console.neon.tech
-2. Create a new project
+2. Create a new project (call it for example `mail-yourdomain-database`)
 3. In the sidebar go to Better Auth and enable Auth, then click Configure Auth (Settings -> Better Auth) and copy the Auth URL and JWKS URL, put them in you `.env.local` following the `.env.example` (remember to later on put them on Vercel as well).
    ![](public/screenshots/neon-auth-url.png)
 4. Also in this same page (Settings > Better Auth), add the domain where the website will be published as a trusted domain (`mail.yourdomain.com`).

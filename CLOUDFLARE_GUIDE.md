@@ -58,10 +58,10 @@ Then we'll go to "Obtain API Token" and click on Account API Tokens
 
 Here we'll create a new token using the DNS Edit template
 
-![](public/cloudflare-guide/cloudflare-use-template.jpg)
+![](public/cloudflare-guide/cloudflare-account-api-token-1.png)
 
-The only thing we'll have to do is select our domain (zone in which the API has permission to edit DNS) and  leave the rest as is.
+The only thing we'll have to do is select our domain (zone in which the API has permission to edit DNS) and leave the rest as is.
 
-![](public/cloudflare-guide/cloudflare-edit-dns.jpg)
+![](public/cloudflare-guide/cloudflare-account-api-token-2.png)
 
 Then we'll click the blue button to go to resume, and then click on "Create token". Once the API key is displayed we'll copy it and use it as our environment variable (both in `.env.local` and in Vercel).

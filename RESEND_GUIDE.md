@@ -6,7 +6,7 @@ To allow some of your apps allowing automated email sending, you'll need to set 
 2. In the sidebar click Domains, and add the subdomain from where you want to send automated emails (eg: `rs.yourdomain.com`).
     ![](public/screenshots/resend-add-domain.png)
 3. Click 'Add Domain'
-4. Manually add the DNS records or click autoconfigure.
+4. Click 'Auto Configure' or manually add the DNS records in Cloudflare dashboard.
 5. Wait until they're all verified
     ![](public/screenshots/resend-dns-verification.png)
 6. Now create a sending API key (Sidebar 'Api Keys' > '+Create API Key')
