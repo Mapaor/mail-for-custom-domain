@@ -63,7 +63,8 @@
       "messageTooLargeWithAttachments": "El mensaje es demasiado largo para enviarlo con archivos adjuntos."
     },
     "list": {
-      "empty": "Todavía no hay correos"
+      "empty": "Todavía no hay correos",
+            "showMore": "Mostrar más"
     },
     "detail": {
       "reply": "Responder",

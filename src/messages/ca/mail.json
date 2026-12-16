@@ -63,7 +63,8 @@
       "messageTooLargeWithAttachments": "El missatge és massa llarg per enviar-lo amb fitxers adjunts."
     },
     "list": {
-      "empty": "Encara no hi ha correus"
+      "empty": "Encara no hi ha correus",
+            "showMore": "Mostra'n més"
     },
     "detail": {
       "reply": "Respondre",

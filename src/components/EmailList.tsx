@@ -4,6 +4,7 @@ import { Email } from '@/lib/types';
 import { formatDistanceToNow } from 'date-fns';
 import { ca, enUS, es } from 'date-fns/locale';
 import { useLocale, useTranslations } from 'next-intl';
+import { useState } from 'react';
 import { Mail, MailOpen } from 'lucide-react';
 
 interface EmailListProps {
@@ -14,6 +15,7 @@ interface EmailListProps {
 
 export default function EmailList({ emails, onEmailClick, selectedEmailId }: EmailListProps) {
   const t = useTranslations('Mail');
+  const [visibleCount, setVisibleCount] = useState(10);
   const locale = useLocale();
   const dateLocale = locale === 'es' ? es : locale === 'ca' ? ca : enUS;
   if (emails.length === 0) {
@@ -27,7 +29,7 @@ export default function EmailList({ emails, onEmailClick, selectedEmailId }: Ema
 
   return (
     <div className="divide-y divide-gray-200 dark:divide-gray-700">
-      {emails.map((email) => {
+      {emails.slice(0, visibleCount).map((email) => {
         const isSelected = email.id === selectedEmailId;
         const dateStr = email.received_at || email.sent_at || email.created_at;
         
@@ -72,6 +74,15 @@ export default function EmailList({ emails, onEmailClick, selectedEmailId }: Ema
           </div>
         );
       })}
+      {visibleCount < emails.length && (
+        <button
+          type="button"
+          onClick={() => setVisibleCount((count) => count + 10)}
+          className="w-full px-4 py-3 text-sm font-medium text-blue-600 hover:bg-gray-50 dark:text-blue-400 dark:hover:bg-gray-700"
+        >
+          {t('list.showMore')}
+        </button>
+      )}
     </div>
   );
 }

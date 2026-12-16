@@ -63,7 +63,8 @@
       "messageTooLargeWithAttachments": "The message is too large to send with attachments."
     },
     "list": {
-      "empty": "No emails yet"
+      "empty": "No emails yet",
+            "showMore": "Show more"
     },
     "detail": {
       "reply": "Reply",
