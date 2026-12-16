@@ -126,5 +126,35 @@
       "testResult": "El teu correu hauria d'aparèixer en aquesta llista",
       "testTroubleshoot": "Si els correus no apareixen, comprova la configuració del webhook de ForwardEmail i els registres de Vercel."
     }
+  },
+  "HealthDiagnostics": {
+    "title": "Salut de l'entorn",
+    "description": "Introdueix el token bearer de diagnòstic per comprovar les variables d'entorn configurades. El token s'envia al servidor per a aquesta sol·licitud i no es desa a l'emmagatzematge del navegador.",
+    "tokenLabel": "Token bearer",
+    "tokenPlaceholder": "Introdueix HEALTH_ADMIN_PASSWORD",
+    "checking": "S'està comprovant…",
+    "submit": "Comprova l'entorn",
+    "overallStatus": "Estat general",
+    "overall": { "ok": "Correcte", "degraded": "Degradat", "partial": "Verificació parcial" },
+    "statuses": {
+      "valid": "Vàlid",
+      "invalid": "No vàlid",
+      "unverified": "Sense verificar",
+      "missing": "Falta",
+      "not_applicable": "No aplicable"
+    },
+    "errors": {
+      "unauthorized": "No s'ha acceptat el token bearer.",
+      "notConfigured": "El diagnòstic de l'entorn no està configurat al servidor.",
+      "checkFailed": "No s'ha pogut comprovar l'entorn.",
+      "connection": "No s'ha pogut connectar amb el punt de comprovació."
+    },
+    "messages": {
+      "invalidFormat": "Format no vàlid",
+      "cloudflareZoneMissing": "Falta l'identificador de zona de Cloudflare",
+      "cloudflareTokenInvalid": "No s'ha pogut verificar el token de Cloudflare",
+      "cloudflareVerificationUnavailable": "Ha fallat la sol·licitud de verificació de Cloudflare",
+      "other": "Hi ha més detalls disponibles."
+    }
   }
 }
