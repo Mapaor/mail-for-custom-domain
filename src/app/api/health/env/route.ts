@@ -26,8 +26,12 @@ function isValidDomain(name: string): boolean {
 }
 
 function isValidCookieSecret(): boolean {
-  const value = process.env.NEON_AUTH_COOKIE_SECRET?.trim();
-  return Boolean(value && /^(?:[A-Za-z0-9+/]{4}){10}[A-Za-z0-9+/]{2}=$/.test(value) && Buffer.from(value, 'base64').length === 32);
+  const value = process.env.NEON_AUTH_COOKIE_SECRET;
+  if (!value || value.length < 32) return false;
+  return [...value].every((character) => {
+    const code = character.charCodeAt(0);
+    return code >= 0x21 && code <= 0x7e;
+  });
 }
 
 function configuredEnv(name: string, validator?: () => boolean): EnvCheck {
