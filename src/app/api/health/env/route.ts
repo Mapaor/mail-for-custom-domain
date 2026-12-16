@@ -319,13 +319,7 @@ async function verifyNeonWriteAccess(): Promise<EnvCheck> {
       to_regclass('public.emails') IS NOT NULL AS emails_exists,
       COALESCE((SELECT relrowsecurity FROM pg_class WHERE oid = to_regclass('public.profiles')), false) AS profiles_rls_enabled,
       COALESCE((SELECT relrowsecurity FROM pg_class WHERE oid = to_regclass('public.emails')), false) AS emails_rls_enabled,
-      EXISTS (
-        SELECT 1 FROM pg_trigger
-        WHERE tgrelid = to_regclass('neon_auth."user"')
-          AND tgname = 'on_auth_user_created'
-          AND NOT tgisinternal
-      ) AS profile_trigger_exists,
-      COALESCE((SELECT prosecdef FROM pg_proc WHERE oid = to_regprocedure('public.handle_new_user()')), false) AS profile_trigger_is_security_definer,
+
       EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'profiles' AND policyname = 'Users can read own profile' AND cmd = 'SELECT') AS profiles_select_policy_exists,
       EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'profiles' AND policyname = 'Users can update own profile' AND cmd = 'UPDATE') AS profiles_update_policy_exists,
       EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'emails' AND policyname = 'Users can read own emails' AND cmd = 'SELECT') AS emails_select_policy_exists,
@@ -342,9 +336,7 @@ async function verifyNeonWriteAccess(): Promise<EnvCheck> {
     if (!result.profiles_rls_enabled || !result.emails_rls_enabled) {
       return { status: 'invalid', message: 'Row-level security is not enabled on profiles and emails' };
     }
-    if (!result.profile_trigger_exists || !result.profile_trigger_is_security_definer) {
-      return { status: 'invalid', message: 'Automatic profile creation trigger is missing or misconfigured' };
-    }
+
     if (
       !result.profiles_select_policy_exists || !result.profiles_update_policy_exists ||
       !result.emails_select_policy_exists || !result.emails_insert_policy_exists ||

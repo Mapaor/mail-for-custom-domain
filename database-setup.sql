@@ -38,8 +38,8 @@ CREATE INDEX IF NOT EXISTS idx_emails_to ON public.emails(to_email);
 -- Profiles table
 -- ===================
 
--- Create profiles table (linked to Neon Auth users). The signup trigger copies
--- the email address from the Neon Auth user.
+-- Create profiles table keyed to Neon Auth users. The authenticated signup API
+-- inserts the profile using the server-side database connection.
 CREATE TABLE IF NOT EXISTS public.profiles (
   id UUID PRIMARY KEY REFERENCES neon_auth."user"(id) ON DELETE CASCADE,
   alias TEXT UNIQUE NOT NULL,
@@ -131,37 +131,9 @@ BEGIN
 END;
 $$;
 
--- Auto-create profile on user sign-up
-CREATE OR REPLACE FUNCTION public.handle_new_user()
-RETURNS TRIGGER AS $$
-BEGIN
-  INSERT INTO public.profiles (id, alias, email, forward_to, role)
-  VALUES (
-    NEW.id,
-    split_part(NEW.email, '@', 1),
-    NEW.email,
-    NULL,
-    'user'
-  );
-  RETURN NEW;
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
-
-DO $$
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1
-    FROM pg_trigger
-    WHERE tgrelid = 'neon_auth."user"'::regclass
-      AND tgname = 'on_auth_user_created'
-      AND NOT tgisinternal
-  ) THEN
-    CREATE TRIGGER on_auth_user_created
-      AFTER INSERT ON neon_auth."user"
-      FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
-  END IF;
-END;
-$$;
+-- Neon Auth owns neon_auth."user" and does not grant this app permission to
+-- attach triggers to it. The authenticated signup API creates public.profiles
+-- explicitly using the server-side database connection.
 
 -- Check if an alias already exists
 CREATE OR REPLACE FUNCTION public.alias_exists(alias_param TEXT)
@@ -221,6 +193,17 @@ SELECT to_regclass('public.emails') AS emails_table,
        to_regclass('public.profiles') AS profiles_table,
        to_regclass('public.push_subscriptions') AS push_subscriptions_table;
 
+SELECT n.nspname AS schema_name,
+       c.relname AS table_name,
+       c.relrowsecurity AS rls_enabled,
+       COUNT(p.policyname) AS policy_count
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+LEFT JOIN pg_policies p ON p.schemaname = n.nspname AND p.tablename = c.relname
+WHERE n.nspname = 'public' AND c.relname IN ('profiles', 'emails')
+GROUP BY n.nspname, c.relname, c.relrowsecurity
+ORDER BY c.relname;
+
 select trigger_name
 from information_schema.triggers
 where event_object_table = 'profiles'
@@ -229,5 +212,5 @@ order by trigger_name;
 select routine_name
 from information_schema.routines
 where routine_schema = 'public'
-  and routine_name in ('handle_new_user', 'update_updated_at_column', 'alias_exists')
+  and routine_name in ('update_updated_at_column', 'alias_exists')
 order by routine_name;

@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth, getAuthToken } from '@/lib/auth/server';
 import { createAuthedClient } from '@/lib/neon/client';
+import { ensureProfileForAuthUser } from '@/lib/neon/profiles';
 import { createForwardEmailDNS, updateForwardEmailDNS, listForwardEmailDNS, ensureForwardEmailMXRecords } from '@/lib/cloudflare';
 
 export async function POST(request: NextRequest) {
+  let profileCreated = false;
   try {
     // Verify user is authenticated
     const { data: session, error: authError } = await auth.getSession();
@@ -15,20 +17,29 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { data: tokenData, error: tokenError } = await getAuthToken();
+    if (!session.user.email) {
+      return NextResponse.json(
+        { error: 'Authenticated user email is missing', profileCreated: false },
+        { status: 500 }
+      );
+    }
 
+    const { data: tokenData, error: tokenError } = await getAuthToken();
     if (typeof tokenData?.token !== 'string' || tokenError) {
       return NextResponse.json(
-        { error: 'Unauthorized' },
+        { error: 'Unauthorized', profileCreated: false },
         { status: 401 }
       );
     }
 
     const dbClient = createAuthedClient(tokenData.token);
-
-    // Parse request body
     const body = await request.json();
-    const { alias, forwardTo: requestedForwardTo } = body;
+    const requestedAlias = typeof body?.alias === 'string' ? body.alias.trim().toLowerCase() : '';
+    const emailSeparator = session.user.email.lastIndexOf('@');
+    const profileAlias = emailSeparator > 0
+      ? session.user.email.slice(0, emailSeparator).toLowerCase()
+      : '';
+    const { forwardTo: requestedForwardTo } = body ?? {};
     const forwardTo = typeof requestedForwardTo === 'string'
       ? requestedForwardTo.trim() || null
       : requestedForwardTo == null
@@ -37,29 +48,38 @@ export async function POST(request: NextRequest) {
 
     if (forwardTo === undefined) {
       return NextResponse.json(
-        { error: 'Forward to email must be a string when provided' },
+        { error: 'Forward to email must be a string when provided', profileCreated: false },
         { status: 400 }
       );
     }
-
     if (forwardTo && !isValidEmail(forwardTo)) {
       return NextResponse.json(
-        { error: 'Invalid forward to email address' },
+        { error: 'Invalid forward to email address', profileCreated: false },
+        { status: 400 }
+      );
+    }
+    if (!profileAlias || !requestedAlias || requestedAlias !== profileAlias) {
+      return NextResponse.json(
+        { error: 'Alias must match the authenticated email address', profileCreated: false },
         { status: 400 }
       );
     }
 
-    if (!session.user.email) {
+    const alias = profileAlias;
+    try {
+      await ensureProfileForAuthUser(session.user.id, session.user.email);
+      profileCreated = true;
+    } catch (profileInsertError) {
+      const code = typeof profileInsertError === 'object' && profileInsertError !== null && 'code' in profileInsertError
+        ? (profileInsertError as { code?: unknown }).code
+        : undefined;
+      console.error('Failed to create signup profile:', profileInsertError);
       return NextResponse.json(
-        { error: 'Authenticated user email is missing' },
-        { status: 500 }
-      );
-    }
-
-    if (!alias || typeof alias !== 'string') {
-      return NextResponse.json(
-        { error: 'Invalid alias provided' },
-        { status: 400 }
+        {
+          error: code === '23505' ? 'This alias is already in use' : 'Failed to create profile',
+          profileCreated: false,
+        },
+        { status: code === '23505' ? 409 : 500 },
       );
     }
 
@@ -75,7 +95,7 @@ export async function POST(request: NextRequest) {
     if (profileUpdateError) {
       console.error('Failed to sync profile before DNS creation:', profileUpdateError);
       return NextResponse.json(
-        { error: 'Failed to update profile', details: profileUpdateError.message },
+        { error: 'Failed to update profile', details: profileUpdateError.message, profileCreated },
         { status: 500 }
       );
     }
@@ -85,7 +105,7 @@ export async function POST(request: NextRequest) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: result.error || 'Failed to create DNS record' },
+        { error: result.error || 'Failed to create DNS record', profileCreated },
         { status: 500 }
       );
     }
@@ -117,11 +137,12 @@ export async function POST(request: NextRequest) {
       success: true,
       record: result.record,
       message: 'DNS record created successfully',
+      profileCreated,
     });
   } catch (error) {
     console.error('Error in DNS API:', error);
     return NextResponse.json(
-      { error: 'Internal server error' },
+      { error: 'Internal server error', profileCreated },
       { status: 500 }
     );
   }

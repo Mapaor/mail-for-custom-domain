@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth, getAuthToken } from '@/lib/auth/server';
 import { createAuthedClient } from '@/lib/neon/client';
+import { ensureProfileForAuthUser } from '@/lib/neon/profiles';
 import { buildForwardEmailDNS, ensureForwardEmailMXRecords } from '@/lib/cloudflare';
 
 const APEX_DOMAIN = process.env.NEXT_PUBLIC_APEX_DOMAIN || 'example.com';
@@ -24,25 +25,29 @@ export async function GET() {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const dbClient = createAuthedClient(tokenData.token);
+    if (!session.user.email) {
+      return NextResponse.json(
+        { error: 'Authenticated user email is missing' },
+        { status: 500 }
+      );
+    }
 
-    // Get user's profile with forwarding info
-    const { data: profile, error: profileError } = await dbClient
+    const dbClient = createAuthedClient(tokenData.token);
+    const getProfile = () => dbClient
       .from('profiles')
       .select('alias, email, forward_to, role')
       .eq('id', session.user.id)
       .single();
 
+    let { data: profile, error: profileError } = await getProfile();
     if (profileError || !profile) {
-      return NextResponse.json(
-        { error: 'Profile not found' },
-        { status: 404 }
-      );
+      await ensureProfileForAuthUser(session.user.id, session.user.email);
+      ({ data: profile, error: profileError } = await getProfile());
     }
-
-    if (!session.user.email) {
+    if (profileError || !profile) {
+      console.error('Profile remains unavailable after ensuring it exists:', profileError);
       return NextResponse.json(
-        { error: 'Authenticated user email is missing' },
+        { error: 'Profile could not be loaded' },
         { status: 500 }
       );
     }

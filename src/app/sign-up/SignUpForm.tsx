@@ -264,8 +264,12 @@ export default function SignUpForm() {
         if (!dnsResponse.ok) {
           const dnsError = await dnsResponse.json();
           console.error('DNS creation failed:', dnsError);
+          if (dnsError.profileCreated !== true) {
+            setError(t('signUpFailed'));
+            return;
+          }
           setDnsWarning(t('dnsSetupFailed'));
-          // Don't block sign-up, continue to dashboard
+          // The profile exists; continue even if DNS provisioning failed.
         }
       } catch (dnsError) {
         console.error('DNS request failed:', dnsError);

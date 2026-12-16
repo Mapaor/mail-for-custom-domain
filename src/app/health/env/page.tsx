@@ -17,7 +17,7 @@ function messageKey(message: string): string {
     case 'Required application tables are missing': return 'neonTablesMissing';
     case 'Database role cannot insert and update application data': return 'neonNotEditable';
     case 'Row-level security is not enabled on profiles and emails': return 'neonRlsDisabled';
-    case 'Automatic profile creation trigger is missing or misconfigured': return 'neonProfileTriggerMissing';
+
     case 'Required row-level security policies are missing': return 'neonPoliciesMissing';
     case 'Database connection, schema, RLS, and INSERT/UPDATE grants verified; no write was attempted': return 'neonGrantsVerified';
     case 'Neon database verification request failed': return 'neonVerificationUnavailable';
