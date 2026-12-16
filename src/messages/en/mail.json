@@ -64,11 +64,18 @@
     },
     "list": {
       "empty": "No emails yet",
-            "showMore": "Show more"
+      "showMore": "Show more"
     },
     "detail": {
       "reply": "Reply",
       "close": "Close email",
+      "actions": "Email actions",
+      "delete": "Delete email",
+      "deleting": "Deleting...",
+      "deleteError": "Failed to delete email",
+      "markUnread": "Mark as unread",
+      "markingUnread": "Marking as unread...",
+      "markUnreadError": "Failed to mark email as unread",
       "attachments": "{count, plural, one {# attachment} other {# attachments}}",
       "download": "Download",
       "downloadAttachment": "Download {filename}",

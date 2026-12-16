@@ -4,22 +4,75 @@ import { Email } from '@/lib/types';
 import { format } from 'date-fns';
 import { ca, enUS, es } from 'date-fns/locale';
 import { useLocale, useTranslations } from 'next-intl';
-import { X, Paperclip, Reply, Download } from 'lucide-react';
+import { useState } from 'react';
+import { MoreVertical, Paperclip, Reply, Download, Trash2, Mail } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 interface EmailDetailProps {
   email: Email;
   onClose: () => void;
+  onDelete: (email: Email) => void;
+  onMarkUnread: (email: Email) => void;
 }
 
-export default function EmailDetail({ email, onClose }: EmailDetailProps) {
+export default function EmailDetail({ email, onClose, onDelete, onMarkUnread }: EmailDetailProps) {
   const router = useRouter();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isMarkingUnread, setIsMarkingUnread] = useState(false);
+  const [actionError, setActionError] = useState('');
   const t = useTranslations('Mail');
   const locale = useLocale();
   const dateLocale = locale === 'es' ? es : locale === 'ca' ? ca : enUS;
   const sizeFormatter = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const dateStr = email.received_at || email.sent_at || email.created_at;
   const hasAttachments = email.attachments && email.attachments.length > 0;
+
+  const handleDelete = async () => {
+    setIsDeleting(true);
+    setActionError('');
+
+    try {
+      const response = await fetch('/api/emails', {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: email.id }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || t('detail.deleteError'));
+      }
+      onDelete(email);
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : t('detail.deleteError'));
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleMarkUnread = async () => {
+    setIsMarkingUnread(true);
+    setActionError('');
+
+    try {
+      const response = await fetch('/api/emails', {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: email.id, is_read: false }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || t('detail.markUnreadError'));
+      }
+      onMarkUnread(data.email || { ...email, is_read: false });
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : t('detail.markUnreadError'));
+    } finally {
+      setIsMarkingUnread(false);
+    }
+  };
 
   const handleReply = () => {
     // Create query params for the compose page
@@ -74,14 +127,47 @@ export default function EmailDetail({ email, onClose }: EmailDetailProps) {
                 <Reply className=" ml-auto mr-auto w-5 h-5" />
               </button>
             )}
-            <button
-              onClick={onClose}
-              title={t('detail.close')}
-              aria-label={t('detail.close')}
-              className="p-2 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
-            >
-              <X className="ml-auto mr-auto w-5 h-5" />
-            </button>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setIsMenuOpen((open) => !open)}
+                title={t('detail.actions')}
+                aria-label={t('detail.actions')}
+                aria-expanded={isMenuOpen}
+                className="p-2 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+              >
+                <MoreVertical className="w-5 h-5" />
+              </button>
+              {isMenuOpen && (
+                <div className="absolute right-0 z-10 mt-2 w-44 rounded-md border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-800">
+                  <button
+                    type="button"
+                    onClick={() => { setIsMenuOpen(false); onClose(); }}
+                    className="block w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700"
+                  >
+                    {t('detail.close')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleMarkUnread}
+                    disabled={isMarkingUnread || isDeleting}
+                    className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 disabled:opacity-50 dark:text-gray-200 dark:hover:bg-gray-700"
+                  >
+                    <Mail className="h-4 w-4" />
+                    {isMarkingUnread ? t('detail.markingUnread') : t('detail.markUnread')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDelete}
+                    disabled={isDeleting || isMarkingUnread}
+                    className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 disabled:opacity-50 dark:text-red-400 dark:hover:bg-red-900/20"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    {isDeleting ? t('detail.deleting') : t('detail.delete')}
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -116,6 +202,10 @@ export default function EmailDetail({ email, onClose }: EmailDetailProps) {
           </div>
         )}
       </div>
+
+      {actionError && (
+        <p role="alert" className="px-4 py-2 text-sm text-red-600 dark:text-red-400">{actionError}</p>
+      )}
 
       {/* Body */}
       <div className="flex-1 overflow-auto px-4 sm:px-6 py-3 sm:py-4">

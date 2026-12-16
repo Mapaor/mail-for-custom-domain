@@ -91,6 +91,42 @@ export async function GET(request: NextRequest) {
   }
 }
 
+// DELETE endpoint to remove an email owned by the authenticated user
+export async function DELETE(request: NextRequest) {
+  try {
+    const { data: session, error: authError } = await auth.getSession();
+
+    if (authError || !session?.user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const body = await request.json();
+    const id = body?.id;
+    if (typeof id !== 'string' || !id) {
+      return NextResponse.json({ error: 'Missing required field: id' }, { status: 400 });
+    }
+
+    const deletedRows = await sql`
+      DELETE FROM public.emails
+      WHERE id = ${id}
+        AND user_id = ${session.user.id}
+      RETURNING id
+    `;
+
+    if (deletedRows.length === 0) {
+      return NextResponse.json({ error: 'Email not found' }, { status: 404 });
+    }
+
+    return NextResponse.json({ success: true }, { status: 200 });
+  } catch (error) {
+    console.error('Delete email error:', error);
+    return NextResponse.json(
+      { error: 'Failed to delete email' },
+      { status: 500 }
+    );
+  }
+}
+
 // PATCH endpoint to mark email as read
 export async function PATCH(request: NextRequest) {
   try {

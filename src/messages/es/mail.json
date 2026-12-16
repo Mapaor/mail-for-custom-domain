@@ -64,11 +64,18 @@
     },
     "list": {
       "empty": "Todavía no hay correos",
-            "showMore": "Mostrar más"
+      "showMore": "Mostrar más"
     },
     "detail": {
       "reply": "Responder",
       "close": "Cerrar correo",
+      "actions": "Acciones del correo",
+      "delete": "Eliminar correo",
+      "deleting": "Eliminando...",
+      "deleteError": "No se pudo eliminar el correo",
+      "markUnread": "Marcar como no leído",
+      "markingUnread": "Marcando como no leído...",
+      "markUnreadError": "No se pudo marcar el correo como no leído",
       "attachments": "{count, plural, one {# archivo adjunto} other {# archivos adjuntos}}",
       "download": "Descargar",
       "downloadAttachment": "Descargar {filename}",
