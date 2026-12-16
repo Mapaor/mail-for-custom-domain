@@ -1,4 +1,5 @@
 import { timingSafeEqual } from 'node:crypto';
+import { neon } from '@neondatabase/serverless';
 import { NextRequest, NextResponse } from 'next/server';
 
 export const dynamic = 'force-dynamic';
@@ -44,32 +45,88 @@ function isAuthorized(request: NextRequest, expectedPassword: string): boolean {
   return provided.length === expected.length && timingSafeEqual(provided, expected);
 }
 
-async function verifyCloudflareToken(): Promise<EnvCheck> {
+async function verifyCloudflare(): Promise<{ token: EnvCheck; zone: EnvCheck }> {
   const token = process.env.CLOUDFLARE_API_KEY?.trim();
   const zoneId = process.env.CLOUDFLARE_ZONE_ID?.trim();
-
-  if (!token) return { status: 'missing' };
-  if (!zoneId) return { status: 'missing', message: 'Cloudflare zone ID is missing' };
+  if (!token) return { token: { status: 'missing' }, zone: { status: 'not_applicable' } };
+  if (!zoneId) {
+    return {
+      token: { status: 'unverified', message: 'Cloudflare zone ID is missing' },
+      zone: { status: 'missing', message: 'Cloudflare zone ID is missing' },
+    };
+  }
 
   try {
-    const response = await fetch(`${cloudflareApiBase}/user/tokens/verify`, {
+    const tokenResponse = await fetch(`${cloudflareApiBase}/user/tokens/verify`, {
       headers: { Authorization: `Bearer ${token}` },
       signal: AbortSignal.timeout(5000),
       cache: 'no-store',
     });
-    if (!response.ok) return { status: 'invalid', message: 'Cloudflare token verification failed' };
-
-    const result: unknown = await response.json();
-    if (
-      typeof result === 'object' && result !== null && 'success' in result &&
-      (result as { success?: unknown }).success === true
-    ) {
-      return { status: 'valid' };
+    const tokenBody: unknown = await tokenResponse.json();
+    if (!tokenResponse.ok || !isCloudflareSuccess(tokenBody)) {
+      return {
+        token: { status: 'invalid', message: 'Cloudflare token verification failed' },
+        zone: { status: 'unverified' },
+      };
     }
 
-    return { status: 'invalid', message: 'Cloudflare token verification failed' };
+    const zoneResponse = await fetch(
+      `${cloudflareApiBase}/zones/${encodeURIComponent(zoneId)}/dns_records?per_page=1`,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(5000),
+        cache: 'no-store',
+      },
+    );
+    const zoneBody: unknown = await zoneResponse.json();
+    if (!zoneResponse.ok || !isCloudflareSuccess(zoneBody)) {
+      return {
+        token: { status: 'valid' },
+        zone: { status: 'invalid', message: 'Cloudflare zone access failed' },
+      };
+    }
+    return { token: { status: 'valid' }, zone: { status: 'valid' } };
   } catch {
-    return { status: 'unverified', message: 'Cloudflare verification request failed' };
+    const unavailable = { status: 'unverified' as const, message: 'Cloudflare verification request failed' };
+    return { token: unavailable, zone: unavailable };
+  }
+}
+
+function isCloudflareSuccess(body: unknown): boolean {
+  return typeof body === 'object' && body !== null && 'success' in body &&
+    (body as { success?: unknown }).success === true;
+}
+
+async function verifyNeonWriteAccess(): Promise<EnvCheck> {
+  const databaseUrl = process.env.NEON_DATABASE_URL?.trim();
+  if (!databaseUrl) return { status: 'missing' };
+  try {
+    const parsedUrl = new URL(databaseUrl);
+    if (!['postgres:', 'postgresql:'].includes(parsedUrl.protocol) || !parsedUrl.hostname) {
+      return { status: 'invalid', message: 'Invalid format' };
+    }
+  } catch {
+    return { status: 'invalid', message: 'Invalid format' };
+  }
+
+  try {
+    const sql = neon(databaseUrl);
+    const rows = await sql`SELECT
+      to_regclass('public.profiles') IS NOT NULL AS profiles_exists,
+      to_regclass('public.emails') IS NOT NULL AS emails_exists,
+      CASE WHEN to_regclass('public.profiles') IS NOT NULL
+        THEN has_table_privilege(current_user, 'public.profiles', 'INSERT,UPDATE') ELSE false END AS profiles_editable,
+      CASE WHEN to_regclass('public.emails') IS NOT NULL
+        THEN has_table_privilege(current_user, 'public.emails', 'INSERT,UPDATE') ELSE false END AS emails_editable`;
+    const result = rows[0] as Record<string, boolean> | undefined;
+    if (!result?.profiles_exists || !result.emails_exists) {
+      return { status: 'invalid', message: 'Required application tables are missing' };
+    }
+    return result.profiles_editable && result.emails_editable
+      ? { status: 'valid' }
+      : { status: 'invalid', message: 'Database role cannot insert and update application data' };
+  } catch {
+    return { status: 'unverified', message: 'Neon database verification request failed' };
   }
 }
 
@@ -89,22 +146,17 @@ export async function GET(request: NextRequest) {
     );
   }
 
+  const cloudflare = await verifyCloudflare();
   const checks: Record<string, EnvCheck> = {
     NEXT_PUBLIC_APEX_DOMAIN: validEnv('NEXT_PUBLIC_APEX_DOMAIN'),
     NEXT_PUBLIC_SITE_URL: validEnv('NEXT_PUBLIC_SITE_URL', () => isValidUrl('NEXT_PUBLIC_SITE_URL')),
     SMTP2GO_API_KEY: validEnv('SMTP2GO_API_KEY'),
-    CLOUDFLARE_API_KEY: await verifyCloudflareToken(),
-    CLOUDFLARE_ZONE_ID: validEnv('CLOUDFLARE_ZONE_ID'),
+    CLOUDFLARE_API_KEY: cloudflare.token,
+    CLOUDFLARE_ZONE_ID: cloudflare.zone,
     NEON_AUTH_BASE_URL: validEnv('NEON_AUTH_BASE_URL', () => isValidUrl('NEON_AUTH_BASE_URL')),
     NEON_JWKS_URL: validEnv('NEON_JWKS_URL', () => isValidUrl('NEON_JWKS_URL')),
     NEON_DATA_API_URL: validEnv('NEON_DATA_API_URL', () => isValidUrl('NEON_DATA_API_URL')),
-    NEON_DATABASE_URL: validEnv('NEON_DATABASE_URL', () => {
-      try {
-        return new URL(process.env.NEON_DATABASE_URL!).protocol === 'postgresql:';
-      } catch {
-        return false;
-      }
-    }),
+    NEON_DATABASE_URL: await verifyNeonWriteAccess(),
     NEON_AUTH_COOKIE_SECRET: validEnv('NEON_AUTH_COOKIE_SECRET'),
     NEXT_PUBLIC_VAPID_PUBLIC_KEY: validEnv('NEXT_PUBLIC_VAPID_PUBLIC_KEY'),
     VAPID_PUBLIC_KEY: validEnv('VAPID_PUBLIC_KEY'),

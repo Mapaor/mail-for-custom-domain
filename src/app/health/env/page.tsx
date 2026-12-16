@@ -13,6 +13,10 @@ function messageKey(message: string): string {
     case 'Cloudflare zone ID is missing': return 'cloudflareZoneMissing';
     case 'Cloudflare token verification failed': return 'cloudflareTokenInvalid';
     case 'Cloudflare verification request failed': return 'cloudflareVerificationUnavailable';
+    case 'Cloudflare zone access failed': return 'cloudflareZoneAccessFailed';
+    case 'Required application tables are missing': return 'neonTablesMissing';
+    case 'Database role cannot insert and update application data': return 'neonNotEditable';
+    case 'Neon database verification request failed': return 'neonVerificationUnavailable';
     default: return 'other';
   }
 }

@@ -154,6 +154,10 @@
       "cloudflareZoneMissing": "Falta el identificador de zona de Cloudflare",
       "cloudflareTokenInvalid": "No se ha podido verificar el token de Cloudflare",
       "cloudflareVerificationUnavailable": "Ha fallado la solicitud de verificación de Cloudflare",
+      "cloudflareZoneAccessFailed": "El token es válido, pero no puede leer los registros DNS de la zona configurada. Esto no verifica el permiso para editar DNS.",
+      "neonTablesMissing": "Falta la tabla de aplicación profiles o emails.",
+      "neonNotEditable": "El rol de base de datos configurado no puede insertar o actualizar datos en profiles o emails.",
+      "neonVerificationUnavailable": "No se pudo conectar con Neon para verificar los permisos de la base de datos.",
       "other": "Hay más detalles disponibles."
     }
   }

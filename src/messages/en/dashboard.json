@@ -129,7 +129,7 @@
   },
   "HealthDiagnostics": {
     "title": "Environment health",
-    "description": "Enter the diagnostics bearer token to check configured environment variables. The token is sent to the server for this request and is not saved in browser storage.",
+    "description": "Enter the diagnostics bearer token to verify configured environment variables and service access. Cloudflare is checked with read-only API requests; Neon permissions are checked without changing database data. The token is sent only for this request and is not saved in browser storage.",
     "tokenLabel": "Bearer token",
     "tokenPlaceholder": "Enter HEALTH_ADMIN_PASSWORD",
     "checking": "Checking…",
@@ -154,6 +154,10 @@
       "cloudflareZoneMissing": "Cloudflare zone ID is missing",
       "cloudflareTokenInvalid": "Cloudflare token verification failed",
       "cloudflareVerificationUnavailable": "Cloudflare verification request failed",
+      "cloudflareZoneAccessFailed": "The token is valid, but it cannot read DNS records in the configured zone. This does not verify DNS edit permission.",
+      "neonTablesMissing": "The profiles or emails application table is missing.",
+      "neonNotEditable": "The configured database role lacks insert or update permission on profiles or emails.",
+      "neonVerificationUnavailable": "Could not connect to Neon to verify database permissions.",
       "other": "Additional details are available."
     }
   }

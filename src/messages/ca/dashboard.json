@@ -154,6 +154,10 @@
       "cloudflareZoneMissing": "Falta l'identificador de zona de Cloudflare",
       "cloudflareTokenInvalid": "No s'ha pogut verificar el token de Cloudflare",
       "cloudflareVerificationUnavailable": "Ha fallat la sol·licitud de verificació de Cloudflare",
+      "cloudflareZoneAccessFailed": "El token és vàlid, però no pot llegir els registres DNS de la zona configurada. Això no verifica el permís per editar DNS.",
+      "neonTablesMissing": "Falta la taula d'aplicació profiles o emails.",
+      "neonNotEditable": "El rol de base de dades configurat no pot inserir o actualitzar dades a profiles o emails.",
+      "neonVerificationUnavailable": "No s'ha pogut connectar amb Neon per verificar els permisos de la base de dades.",
       "other": "Hi ha més detalls disponibles."
     }
   }
