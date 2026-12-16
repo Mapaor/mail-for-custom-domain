@@ -173,6 +173,12 @@ Then deploy it.
 
 Now every time a commit gets pushed to GitHub, Vercel will automatically redeploy the site.
 
+## Check Health Status
+Visit the `/health/env` route (https://mail.yourdomain.com/health/env) to check if the setup is ready to go. 
+
+By default the bearer token is `admin`, but I recommend you to set up a new one with OpenSSL (run `openssl rand -base64 32`).
+
+Alternatively you can do an HTTP request to `/api/health/env`, which in essence provides the same information.
 
 ### Promoting an Admin
 
