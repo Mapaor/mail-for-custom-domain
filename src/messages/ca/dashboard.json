@@ -128,8 +128,8 @@
     }
   },
   "HealthDiagnostics": {
-    "title": "Salut de l'entorn",
-    "description": "Introdueix el token bearer de diagnòstic per comprovar les variables d'entorn configurades. El token s'envia al servidor per a aquesta sol·licitud i no es desa a l'emmagatzematge del navegador.",
+    "title": "Estat de la configuració de les variables d'entorn",
+    "description": "Introdueix el token bearer de diagnòstic per comprovar la configuració de l'entorn. Les variables es marquen com a vàlides si existeixen i tenen el format correcte; l'accés a Cloudflare i els permisos d'escriptura de Neon es comproven amb sol·licituds de només lectura, sense modificar dades. El token només s'envia per a aquesta sol·licitud i no es desa al navegador.",
     "tokenLabel": "Token bearer",
     "tokenPlaceholder": "Introdueix HEALTH_ADMIN_PASSWORD",
     "checking": "S'està comprovant…",

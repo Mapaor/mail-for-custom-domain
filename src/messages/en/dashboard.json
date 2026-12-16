@@ -129,7 +129,7 @@
   },
   "HealthDiagnostics": {
     "title": "Environment health",
-    "description": "Enter the diagnostics bearer token to verify configured environment variables and service access. Cloudflare is checked with read-only API requests; Neon permissions are checked without changing database data. The token is sent only for this request and is not saved in browser storage.",
+    "description": "Enter the diagnostics bearer token to check environment setup. Variables are marked valid when present and correctly formatted; Cloudflare access and Neon write permissions are tested with read-only requests that do not change data. The token is sent only for this request and is not saved in browser storage.",
     "tokenLabel": "Bearer token",
     "tokenPlaceholder": "Enter HEALTH_ADMIN_PASSWORD",
     "checking": "Checking…",

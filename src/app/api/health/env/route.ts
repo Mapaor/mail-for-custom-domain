@@ -33,7 +33,7 @@ function isValidUrl(name: string): boolean {
 function validEnv(name: string, validator?: () => boolean): EnvCheck {
   if (!hasValue(name)) return { status: 'missing' };
   if (validator && !validator()) return { status: 'invalid', message: 'Invalid format' };
-  return { status: 'unverified' };
+  return { status: 'valid' };
 }
 
 function isAuthorized(request: NextRequest, expectedPassword: string): boolean {
@@ -98,7 +98,7 @@ function isCloudflareSuccess(body: unknown): boolean {
 }
 
 async function verifyNeonWriteAccess(): Promise<EnvCheck> {
-  const databaseUrl = process.env.NEON_DATABASE_URL?.trim();
+  const databaseUrl = (process.env.NEON_DATABASE_URL || process.env.DATABASE_URL)?.trim();
   if (!databaseUrl) return { status: 'missing' };
   try {
     const parsedUrl = new URL(databaseUrl);

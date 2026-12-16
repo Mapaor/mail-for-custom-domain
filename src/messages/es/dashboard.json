@@ -129,7 +129,7 @@
   },
   "HealthDiagnostics": {
     "title": "Salud del entorno",
-    "description": "Introduce el token bearer de diagnóstico para comprobar las variables de entorno configuradas. El token se envía al servidor para esta solicitud y no se guarda en el almacenamiento del navegador.",
+    "description": "Introduce el token bearer de diagnóstico para comprobar la configuración del entorno. Las variables se marcan como válidas si existen y tienen el formato correcto; el acceso a Cloudflare y los permisos de escritura de Neon se comprueban con solicitudes de solo lectura, sin modificar datos. El token solo se envía para esta solicitud y no se guarda en el navegador.",
     "tokenLabel": "Token bearer",
     "tokenPlaceholder": "Introduce HEALTH_ADMIN_PASSWORD",
     "checking": "Comprobando…",
