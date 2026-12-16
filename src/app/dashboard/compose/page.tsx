@@ -3,7 +3,7 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Header from '@/components/Header';
-import { Send, AlertCircle, CheckCircle, Paperclip, X } from 'lucide-react';
+import { Send, AlertCircle, CheckCircle, Paperclip, Plus, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import {
   MAX_EMAIL_ATTACHMENT_BYTES,
@@ -25,6 +25,7 @@ function ComposeForm() {
   const [body, setBody] = useState('');
   const [htmlBody, setHtmlBody] = useState('');
   const [attachments, setAttachments] = useState<File[]>([]);
+  const [isAttachmentPickerOpen, setIsAttachmentPickerOpen] = useState(false);
   const [messageFormat, setMessageFormat] = useState<MessageFormat>('text');
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -76,6 +77,7 @@ function ComposeForm() {
     }
 
     setAttachments(nextAttachments);
+    setIsAttachmentPickerOpen(false);
     setError(null);
   };
 
@@ -146,6 +148,7 @@ function ComposeForm() {
         setBody('');
         setHtmlBody('');
         setAttachments([]);
+        setIsAttachmentPickerOpen(false);
         setIsReply(false);
         setInReplyTo(null);
         setReferences(null);
@@ -308,25 +311,58 @@ function ComposeForm() {
 
             {/* Attachments */}
             <div className="space-y-3">
-              <div>
-                <label htmlFor="attachments" className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                  {t('compose.attachments')}
-                </label>
-                <input
-                  id="attachments"
-                  type="file"
-                  multiple
-                  onChange={handleAttachmentsChange}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                {attachments.length > 0 && (
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                    {t('compose.attachmentSummary', {
+                      count: attachments.length,
+                      size: fileSizeFormatter.format(
+                        attachments.reduce((total, attachment) => total + attachment.size, 0) / (1024 * 1024)
+                      ),
+                      maxSize: MAX_EMAIL_ATTACHMENT_BYTES / (1024 * 1024),
+                    })}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setIsAttachmentPickerOpen((open) => !open)}
                   disabled={isSending}
-                  className="block w-full text-sm text-gray-700 file:mr-4 file:rounded-lg file:border-0 file:bg-blue-50 file:px-4 file:py-2 file:font-medium file:text-blue-700 hover:file:bg-blue-100 dark:text-gray-300 dark:file:bg-blue-900/30 dark:file:text-blue-300"
-                />
-                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                  {t('compose.attachmentLimits', {
-                    maxFiles: MAX_EMAIL_ATTACHMENT_COUNT,
-                    maxSize: MAX_EMAIL_ATTACHMENT_BYTES / (1024 * 1024),
-                  })}
-                </p>
+                  aria-expanded={isAttachmentPickerOpen}
+                  aria-controls="attachment-picker"
+                  className="inline-flex items-center gap-2 rounded-lg border border-dashed border-gray-300 px-4 py-2 text-sm font-medium text-blue-700 transition-colors hover:border-blue-400 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-600 dark:text-blue-300 dark:hover:border-blue-500 dark:hover:bg-blue-900/20"
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  <span>
+                    {isAttachmentPickerOpen
+                      ? t('compose.chooseAttachments')
+                      : attachments.length > 0
+                        ? t('compose.addMoreAttachments')
+                        : t('compose.addAttachments')}
+                  </span>
+                </button>
               </div>
+
+              {isAttachmentPickerOpen && (
+                <div id="attachment-picker" className="rounded-lg border border-gray-200 p-3 dark:border-gray-700">
+                  <label htmlFor="attachments" className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    {t('compose.attachments')}
+                  </label>
+                  <input
+                    id="attachments"
+                    type="file"
+                    multiple
+                    onChange={handleAttachmentsChange}
+                    disabled={isSending}
+                    className="block w-full text-sm text-gray-700 file:mr-4 file:rounded-lg file:border-0 file:bg-blue-50 file:px-4 file:py-2 file:font-medium file:text-blue-700 hover:file:bg-blue-100 dark:text-gray-300 dark:file:bg-blue-900/30 dark:file:text-blue-300"
+                  />
+                  <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                    {t('compose.attachmentLimits', {
+                      maxFiles: MAX_EMAIL_ATTACHMENT_COUNT,
+                      maxSize: MAX_EMAIL_ATTACHMENT_BYTES / (1024 * 1024),
+                    })}
+                  </p>
+                </div>
+              )}
 
               {attachments.length > 0 && (
                 <ul className="space-y-2" aria-label={t('compose.attachments')}>
