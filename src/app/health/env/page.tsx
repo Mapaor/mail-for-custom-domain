@@ -3,7 +3,7 @@
 import { FormEvent, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
-type CheckStatus = 'valid' | 'invalid' | 'unverified' | 'missing' | 'not_applicable';
+type CheckStatus = 'valid' | 'configured' | 'invalid' | 'unverified' | 'missing' | 'not_applicable';
 type EnvCheck = { status: CheckStatus; message?: string };
 type HealthReport = { status: string; checks: Record<string, EnvCheck> };
 
@@ -17,12 +17,15 @@ function messageKey(message: string): string {
     case 'Required application tables are missing': return 'neonTablesMissing';
     case 'Database role cannot insert and update application data': return 'neonNotEditable';
     case 'Neon database verification request failed': return 'neonVerificationUnavailable';
+    case 'Cloudflare zone read access verified; DNS edit permission was not tested': return 'cloudflareReadOnlyVerified';
+    case 'Database connection and INSERT/UPDATE grants verified; no write was attempted': return 'neonGrantsVerified';
     default: return 'other';
   }
 }
 
 const statusStyles: Record<CheckStatus, string> = {
   valid: 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300',
+  configured: 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300',
   invalid: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300',
   missing: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300',
   unverified: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300',

@@ -8,7 +8,7 @@ export const runtime = 'nodejs';
 const noStore = { 'Cache-Control': 'no-store' };
 const cloudflareApiBase = 'https://api.cloudflare.com/client/v4';
 
-type CheckStatus = 'valid' | 'invalid' | 'unverified' | 'missing' | 'not_applicable';
+type CheckStatus = 'valid' | 'configured' | 'invalid' | 'unverified' | 'missing' | 'not_applicable';
 type EnvCheck = {
   status: CheckStatus;
   message?: string;
@@ -30,10 +30,10 @@ function isValidUrl(name: string): boolean {
   }
 }
 
-function validEnv(name: string, validator?: () => boolean): EnvCheck {
+function configuredEnv(name: string, validator?: () => boolean): EnvCheck {
   if (!hasValue(name)) return { status: 'missing' };
   if (validator && !validator()) return { status: 'invalid', message: 'Invalid format' };
-  return { status: 'valid' };
+  return { status: 'configured' };
 }
 
 function isAuthorized(request: NextRequest, expectedPassword: string): boolean {
@@ -49,32 +49,41 @@ async function verifyCloudflare(): Promise<{ token: EnvCheck; zone: EnvCheck }> 
   const token = process.env.CLOUDFLARE_API_KEY?.trim();
   const zoneId = process.env.CLOUDFLARE_ZONE_ID?.trim();
   if (!token) return { token: { status: 'missing' }, zone: { status: 'not_applicable' } };
-  if (!zoneId) {
-    return {
-      token: { status: 'unverified', message: 'Cloudflare zone ID is missing' },
-      zone: { status: 'missing', message: 'Cloudflare zone ID is missing' },
-    };
-  }
 
   try {
     const tokenResponse = await fetch(`${cloudflareApiBase}/user/tokens/verify`, {
       headers: { Authorization: `Bearer ${token}` },
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(10000),
       cache: 'no-store',
     });
     const tokenBody: unknown = await tokenResponse.json();
     if (!tokenResponse.ok || !isCloudflareSuccess(tokenBody)) {
       return {
         token: { status: 'invalid', message: 'Cloudflare token verification failed' },
-        zone: { status: 'unverified' },
+        zone: zoneId ? { status: 'unverified' } : { status: 'missing', message: 'Cloudflare zone ID is missing' },
       };
     }
+  } catch {
+    const unavailable = { status: 'unverified' as const, message: 'Cloudflare verification request failed' };
+    return {
+      token: unavailable,
+      zone: zoneId ? unavailable : { status: 'missing', message: 'Cloudflare zone ID is missing' },
+    };
+  }
 
+  if (!zoneId) {
+    return {
+      token: { status: 'valid' },
+      zone: { status: 'missing', message: 'Cloudflare zone ID is missing' },
+    };
+  }
+
+  try {
     const zoneResponse = await fetch(
       `${cloudflareApiBase}/zones/${encodeURIComponent(zoneId)}/dns_records?per_page=1`,
       {
         headers: { Authorization: `Bearer ${token}` },
-        signal: AbortSignal.timeout(5000),
+        signal: AbortSignal.timeout(10000),
         cache: 'no-store',
       },
     );
@@ -85,10 +94,15 @@ async function verifyCloudflare(): Promise<{ token: EnvCheck; zone: EnvCheck }> 
         zone: { status: 'invalid', message: 'Cloudflare zone access failed' },
       };
     }
-    return { token: { status: 'valid' }, zone: { status: 'valid' } };
+    return {
+      token: { status: 'valid' },
+      zone: { status: 'valid', message: 'Cloudflare zone read access verified; DNS edit permission was not tested' },
+    };
   } catch {
-    const unavailable = { status: 'unverified' as const, message: 'Cloudflare verification request failed' };
-    return { token: unavailable, zone: unavailable };
+    return {
+      token: { status: 'valid' },
+      zone: { status: 'unverified', message: 'Cloudflare verification request failed' },
+    };
   }
 }
 
@@ -123,7 +137,7 @@ async function verifyNeonWriteAccess(): Promise<EnvCheck> {
       return { status: 'invalid', message: 'Required application tables are missing' };
     }
     return result.profiles_editable && result.emails_editable
-      ? { status: 'valid' }
+      ? { status: 'valid', message: 'Database connection and INSERT/UPDATE grants verified; no write was attempted' }
       : { status: 'invalid', message: 'Database role cannot insert and update application data' };
   } catch {
     return { status: 'unverified', message: 'Neon database verification request failed' };
@@ -148,25 +162,25 @@ export async function GET(request: NextRequest) {
 
   const cloudflare = await verifyCloudflare();
   const checks: Record<string, EnvCheck> = {
-    NEXT_PUBLIC_APEX_DOMAIN: validEnv('NEXT_PUBLIC_APEX_DOMAIN'),
-    NEXT_PUBLIC_SITE_URL: validEnv('NEXT_PUBLIC_SITE_URL', () => isValidUrl('NEXT_PUBLIC_SITE_URL')),
-    SMTP2GO_API_KEY: validEnv('SMTP2GO_API_KEY'),
+    NEXT_PUBLIC_APEX_DOMAIN: configuredEnv('NEXT_PUBLIC_APEX_DOMAIN'),
+    NEXT_PUBLIC_SITE_URL: configuredEnv('NEXT_PUBLIC_SITE_URL', () => isValidUrl('NEXT_PUBLIC_SITE_URL')),
+    SMTP2GO_API_KEY: configuredEnv('SMTP2GO_API_KEY'),
     CLOUDFLARE_API_KEY: cloudflare.token,
     CLOUDFLARE_ZONE_ID: cloudflare.zone,
-    NEON_AUTH_BASE_URL: validEnv('NEON_AUTH_BASE_URL', () => isValidUrl('NEON_AUTH_BASE_URL')),
-    NEON_JWKS_URL: validEnv('NEON_JWKS_URL', () => isValidUrl('NEON_JWKS_URL')),
-    NEON_DATA_API_URL: validEnv('NEON_DATA_API_URL', () => isValidUrl('NEON_DATA_API_URL')),
+    NEON_AUTH_BASE_URL: configuredEnv('NEON_AUTH_BASE_URL', () => isValidUrl('NEON_AUTH_BASE_URL')),
+    NEON_JWKS_URL: configuredEnv('NEON_JWKS_URL', () => isValidUrl('NEON_JWKS_URL')),
+    NEON_DATA_API_URL: configuredEnv('NEON_DATA_API_URL', () => isValidUrl('NEON_DATA_API_URL')),
     NEON_DATABASE_URL: await verifyNeonWriteAccess(),
-    NEON_AUTH_COOKIE_SECRET: validEnv('NEON_AUTH_COOKIE_SECRET'),
-    NEXT_PUBLIC_VAPID_PUBLIC_KEY: validEnv('NEXT_PUBLIC_VAPID_PUBLIC_KEY'),
-    VAPID_PUBLIC_KEY: validEnv('VAPID_PUBLIC_KEY'),
-    VAPID_PRIVATE_KEY: validEnv('VAPID_PRIVATE_KEY'),
-    SUPPORT_EMAIL: validEnv('SUPPORT_EMAIL', () => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(process.env.SUPPORT_EMAIL!.trim())),
-    APP_LOCALE: validEnv('APP_LOCALE', () => ['en', 'es', 'ca'].includes(process.env.APP_LOCALE!.trim().toLowerCase())),
-    ALLOW_AUTO_REGISTER: validEnv('ALLOW_AUTO_REGISTER', () => ['TRUE', 'FALSE'].includes(process.env.ALLOW_AUTO_REGISTER!.trim().toUpperCase())),
-    ASK_PASSPHRASE: validEnv('ASK_PASSPHRASE', () => ['TRUE', 'FALSE'].includes(process.env.ASK_PASSPHRASE!.trim().toUpperCase())),
+    NEON_AUTH_COOKIE_SECRET: configuredEnv('NEON_AUTH_COOKIE_SECRET'),
+    NEXT_PUBLIC_VAPID_PUBLIC_KEY: configuredEnv('NEXT_PUBLIC_VAPID_PUBLIC_KEY'),
+    VAPID_PUBLIC_KEY: configuredEnv('VAPID_PUBLIC_KEY'),
+    VAPID_PRIVATE_KEY: configuredEnv('VAPID_PRIVATE_KEY'),
+    SUPPORT_EMAIL: configuredEnv('SUPPORT_EMAIL', () => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(process.env.SUPPORT_EMAIL!.trim())),
+    APP_LOCALE: configuredEnv('APP_LOCALE', () => ['en', 'es', 'ca'].includes(process.env.APP_LOCALE!.trim().toLowerCase())),
+    ALLOW_AUTO_REGISTER: configuredEnv('ALLOW_AUTO_REGISTER', () => ['TRUE', 'FALSE'].includes(process.env.ALLOW_AUTO_REGISTER!.trim().toUpperCase())),
+    ASK_PASSPHRASE: configuredEnv('ASK_PASSPHRASE', () => ['TRUE', 'FALSE'].includes(process.env.ASK_PASSPHRASE!.trim().toUpperCase())),
     PASSPHRASE: process.env.ASK_PASSPHRASE?.trim().toUpperCase() === 'TRUE'
-      ? validEnv('PASSPHRASE')
+      ? configuredEnv('PASSPHRASE')
       : { status: 'not_applicable' },
     HEALTH_ADMIN_PASSWORD: { status: 'valid' },
   };
@@ -174,7 +188,7 @@ export async function GET(request: NextRequest) {
   const statuses = Object.values(checks).map(({ status }) => status);
   const overall = statuses.includes('missing') || statuses.includes('invalid')
     ? 'degraded'
-    : statuses.includes('unverified')
+    : statuses.includes('unverified') || statuses.includes('configured')
       ? 'partial'
       : 'ok';
 
