@@ -8,7 +8,7 @@ export const runtime = 'nodejs';
 const noStore = { 'Cache-Control': 'no-store' };
 const cloudflareApiBase = 'https://api.cloudflare.com/client/v4';
 
-type CheckStatus = 'valid' | 'configured' | 'invalid' | 'unverified' | 'missing' | 'not_applicable';
+type CheckStatus = 'valid' | 'format_valid' | 'configured' | 'invalid' | 'unverified' | 'missing' | 'not_applicable';
 type EnvCheck = {
   status: CheckStatus;
   message?: string;
@@ -32,8 +32,10 @@ function isValidUrl(name: string): boolean {
 
 function configuredEnv(name: string, validator?: () => boolean): EnvCheck {
   if (!hasValue(name)) return { status: 'missing' };
-  if (validator && !validator()) return { status: 'invalid', message: 'Invalid format' };
-  return { status: 'configured' };
+  if (!validator) return { status: 'configured' };
+  return validator()
+    ? { status: 'format_valid' }
+    : { status: 'invalid', message: 'Invalid format' };
 }
 
 function isAuthorized(request: NextRequest, expectedPassword: string): boolean {

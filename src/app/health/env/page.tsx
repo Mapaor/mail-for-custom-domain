@@ -3,7 +3,7 @@
 import { FormEvent, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
-type CheckStatus = 'valid' | 'configured' | 'invalid' | 'unverified' | 'missing' | 'not_applicable';
+type CheckStatus = 'valid' | 'format_valid' | 'configured' | 'invalid' | 'unverified' | 'missing' | 'not_applicable';
 type EnvCheck = { status: CheckStatus; message?: string };
 type HealthReport = { status: string; checks: Record<string, EnvCheck> };
 
@@ -25,7 +25,8 @@ function messageKey(message: string): string {
 
 const statusStyles: Record<CheckStatus, string> = {
   valid: 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300',
-  configured: 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300',
+  format_valid: 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300',
+  configured: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300',
   invalid: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300',
   missing: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300',
   unverified: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300',

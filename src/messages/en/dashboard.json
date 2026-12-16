@@ -129,7 +129,7 @@
   },
   "HealthDiagnostics": {
     "title": "Environment health",
-    "description": "Enter the diagnostics bearer token to check environment setup. Configured means present and correctly formatted, not remotely verified. Cloudflare checks token validity and DNS read access (not edit permission); Neon checks database reachability, table presence, and INSERT/UPDATE grants without writing data. The token is not saved in browser storage.",
+    "description": "Missing means not set; Invalid means a known format check failed; Format valid means syntax passed but the service was not contacted; Configured only means present with no applicable format or live check; Verified means a live check passed. Cloudflare checks token acceptance and DNS read access, not edit permission. Neon checks connection, tables, and INSERT/UPDATE grants without writing data.",
     "tokenLabel": "Bearer token",
     "tokenPlaceholder": "Enter HEALTH_ADMIN_PASSWORD",
     "checking": "Checking…",
@@ -138,6 +138,7 @@
     "overall": { "ok": "OK", "degraded": "Degraded", "partial": "Partially verified" },
     "statuses": {
       "valid": "Verified",
+      "format_valid": "Format valid; not service-verified",
       "configured": "Configured only",
       "invalid": "Invalid",
       "unverified": "Unverified",
@@ -153,7 +154,7 @@
     "messages": {
       "invalidFormat": "Invalid format",
       "cloudflareZoneMissing": "Cloudflare zone ID is missing",
-      "cloudflareTokenInvalid": "Cloudflare token verification failed",
+      "cloudflareTokenInvalid": "Cloudflare rejected the API token (HTTP 401).", 
       "cloudflareVerificationUnavailable": "Cloudflare verification request failed",
       "cloudflareZoneAccessFailed": "Cloudflare denied DNS read access or the configured zone ID is incorrect.",
       "cloudflareReadOnlyVerified": "The API token can read DNS records in this zone. DNS edit permission was not tested to avoid changing DNS.",

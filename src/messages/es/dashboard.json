@@ -129,7 +129,7 @@
   },
   "HealthDiagnostics": {
     "title": "Salud del entorno",
-    "description": "Introduce el token bearer de diagnóstico para comprobar la configuración del entorno. Configurada significa que existe y tiene el formato correcto, no que se haya verificado de forma remota. Cloudflare comprueba la validez del token y el acceso de lectura DNS (no el permiso de edición); Neon comprueba la conexión, las tablas y los permisos INSERT/UPDATE sin escribir datos. El token no se guarda en el navegador.",
+    "description": "Falta significa que no está definida; No válida significa que falló una comprobación de formato; Formato válido significa que pasó la comprobación sintáctica pero no se contactó con el servicio; Solo configurada significa que existe pero no tiene una comprobación aplicable; Verificada significa que pasó una comprobación en el servicio. Cloudflare comprueba la aceptación del token y la lectura DNS, no el permiso de edición. Neon comprueba la conexión, las tablas y los permisos INSERT/UPDATE sin escribir datos.",
     "tokenLabel": "Token bearer",
     "tokenPlaceholder": "Introduce HEALTH_ADMIN_PASSWORD",
     "checking": "Comprobando…",
@@ -138,6 +138,7 @@
     "overall": { "ok": "Correcto", "degraded": "Degradado", "partial": "Verificación parcial" },
     "statuses": {
       "valid": "Verificado",
+      "format_valid": "Formato válido; servicio no verificado",
       "configured": "Solo configurado",
       "invalid": "No válido",
       "unverified": "Sin verificar",
@@ -153,7 +154,7 @@
     "messages": {
       "invalidFormat": "Formato no válido",
       "cloudflareZoneMissing": "Falta el identificador de zona de Cloudflare",
-      "cloudflareTokenInvalid": "No se ha podido verificar el token de Cloudflare",
+      "cloudflareTokenInvalid": "Cloudflare ha rechazado el token de API (HTTP 401).", 
       "cloudflareVerificationUnavailable": "Ha fallado la solicitud de verificación de Cloudflare",
       "cloudflareZoneAccessFailed": "Cloudflare ha denegado la lectura DNS o el identificador de zona configurado es incorrecto.",
       "cloudflareReadOnlyVerified": "El token de API puede leer los registros DNS de esta zona. No se probó el permiso de edición para evitar cambiar el DNS.",

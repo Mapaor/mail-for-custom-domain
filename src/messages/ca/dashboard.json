@@ -129,7 +129,7 @@
   },
   "HealthDiagnostics": {
     "title": "Estat de la configuració de les variables d'entorn",
-    "description": "Introdueix el token bearer de diagnòstic per comprovar la configuració de l'entorn. Configurada vol dir que existeix i té el format correcte, no que s'hagi verificat remotament. Cloudflare comprova la validesa del token i l'accés de lectura DNS (no el permís d'edició); Neon comprova la connexió, les taules i els permisos INSERT/UPDATE sense escriure dades. El token no es desa al navegador.",
+    "description": "Falta vol dir que no està definida; No vàlida vol dir que ha fallat una comprovació de format; Format vàlid vol dir que ha passat la comprovació sintàctica però no s'ha contactat amb el servei; Només configurada vol dir que existeix però no té cap comprovació aplicable; Verificada vol dir que ha passat una comprovació al servei. Cloudflare comprova l'acceptació del token i la lectura DNS, no el permís d'edició. Neon comprova la connexió, les taules i els permisos INSERT/UPDATE sense escriure dades.",
     "tokenLabel": "Token bearer",
     "tokenPlaceholder": "Introdueix HEALTH_ADMIN_PASSWORD",
     "checking": "S'està comprovant…",
@@ -138,6 +138,7 @@
     "overall": { "ok": "Correcte", "degraded": "Degradat", "partial": "Verificació parcial" },
     "statuses": {
       "valid": "Verificat",
+      "format_valid": "Format vàlid; servei no verificat",
       "configured": "Només configurat",
       "invalid": "No vàlid",
       "unverified": "Sense verificar",
@@ -153,7 +154,7 @@
     "messages": {
       "invalidFormat": "Format no vàlid",
       "cloudflareZoneMissing": "Falta l'identificador de zona de Cloudflare",
-      "cloudflareTokenInvalid": "No s'ha pogut verificar el token de Cloudflare",
+      "cloudflareTokenInvalid": "Cloudflare ha rebutjat el token d'API (HTTP 401).", 
       "cloudflareVerificationUnavailable": "Ha fallat la sol·licitud de verificació de Cloudflare",
       "cloudflareZoneAccessFailed": "Cloudflare ha denegat la lectura DNS o l'identificador de zona configurat és incorrecte.",
       "cloudflareReadOnlyVerified": "El token d'API pot llegir els registres DNS d'aquesta zona. No s'ha provat el permís d'edició per evitar canviar el DNS.",
