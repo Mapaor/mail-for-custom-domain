@@ -126,5 +126,35 @@
       "testResult": "Tu correo debería aparecer en esta lista",
       "testTroubleshoot": "Si no aparecen los correos, revisa la configuración del webhook de ForwardEmail y los registros de Vercel."
     }
+  },
+  "HealthDiagnostics": {
+    "title": "Salud del entorno",
+    "description": "Introduce el token bearer de diagnóstico para comprobar las variables de entorno configuradas. El token se envía al servidor para esta solicitud y no se guarda en el almacenamiento del navegador.",
+    "tokenLabel": "Token bearer",
+    "tokenPlaceholder": "Introduce HEALTH_ADMIN_PASSWORD",
+    "checking": "Comprobando…",
+    "submit": "Comprobar entorno",
+    "overallStatus": "Estado general",
+    "overall": { "ok": "Correcto", "degraded": "Degradado", "partial": "Verificación parcial" },
+    "statuses": {
+      "valid": "Válido",
+      "invalid": "No válido",
+      "unverified": "Sin verificar",
+      "missing": "Falta",
+      "not_applicable": "No aplicable"
+    },
+    "errors": {
+      "unauthorized": "No se ha aceptado el token bearer.",
+      "notConfigured": "El diagnóstico del entorno no está configurado en el servidor.",
+      "checkFailed": "No se ha podido comprobar el entorno.",
+      "connection": "No se ha podido conectar con el endpoint de comprobación."
+    },
+    "messages": {
+      "invalidFormat": "Formato no válido",
+      "cloudflareZoneMissing": "Falta el identificador de zona de Cloudflare",
+      "cloudflareTokenInvalid": "No se ha podido verificar el token de Cloudflare",
+      "cloudflareVerificationUnavailable": "Ha fallado la solicitud de verificación de Cloudflare",
+      "other": "Hay más detalles disponibles."
+    }
   }
 }

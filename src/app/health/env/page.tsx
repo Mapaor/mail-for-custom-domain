@@ -1,10 +1,21 @@
 'use client';
 
 import { FormEvent, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 type CheckStatus = 'valid' | 'invalid' | 'unverified' | 'missing' | 'not_applicable';
 type EnvCheck = { status: CheckStatus; message?: string };
 type HealthReport = { status: string; checks: Record<string, EnvCheck> };
+
+function messageKey(message: string): string {
+  switch (message) {
+    case 'Invalid format': return 'invalidFormat';
+    case 'Cloudflare zone ID is missing': return 'cloudflareZoneMissing';
+    case 'Cloudflare token verification failed': return 'cloudflareTokenInvalid';
+    case 'Cloudflare verification request failed': return 'cloudflareVerificationUnavailable';
+    default: return 'other';
+  }
+}
 
 const statusStyles: Record<CheckStatus, string> = {
   valid: 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300',
@@ -15,6 +26,7 @@ const statusStyles: Record<CheckStatus, string> = {
 };
 
 export default function EnvironmentHealthPage() {
+  const t = useTranslations('HealthDiagnostics');
   const [token, setToken] = useState('');
   const [report, setReport] = useState<HealthReport | null>(null);
   const [error, setError] = useState('');
@@ -35,16 +47,16 @@ export default function EnvironmentHealthPage() {
 
       if (!response.ok) {
         setError(response.status === 401
-          ? 'The bearer token was not accepted.'
-          : typeof data.error === 'string'
-            ? data.error
-            : 'Could not check the environment.');
+          ? t('errors.unauthorized')
+          : response.status === 503
+            ? t('errors.notConfigured')
+            : t('errors.checkFailed')); 
         return;
       }
 
       setReport(data as HealthReport);
     } catch {
-      setError('Could not connect to the health check endpoint.');
+      setError(t('errors.connection')); 
     } finally {
       setIsLoading(false);
     }
@@ -53,16 +65,15 @@ export default function EnvironmentHealthPage() {
   return (
     <main className="min-h-screen bg-gray-50 px-4 py-12 text-gray-900 dark:bg-gray-950 dark:text-gray-100">
       <section className="mx-auto w-full max-w-2xl rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900 sm:p-8">
-        <h1 className="text-2xl font-semibold">Environment health</h1>
+        <h1 className="text-2xl font-semibold">{t('title')}</h1>
         <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
-          Enter the diagnostics bearer token to check configured environment variables.
-          The token is sent to the server for this request and is not saved in browser storage.
+          {t('description')}
         </p>
 
         <form onSubmit={checkEnvironment} className="mt-6 space-y-4">
           <div>
             <label htmlFor="health-token" className="mb-2 block text-sm font-medium">
-              Bearer token
+              {t('tokenLabel')}
             </label>
             <input
               id="health-token"
@@ -72,7 +83,7 @@ export default function EnvironmentHealthPage() {
               value={token}
               onChange={(event) => setToken(event.target.value)}
               className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-950"
-              placeholder="Enter HEALTH_ADMIN_PASSWORD"
+              placeholder={t('tokenPlaceholder')}
             />
           </div>
           <button
@@ -80,7 +91,7 @@ export default function EnvironmentHealthPage() {
             disabled={isLoading || !token}
             className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {isLoading ? 'Checking…' : 'Check environment'}
+            {isLoading ? t('checking') : t('submit')}
           </button>
         </form>
 
@@ -93,17 +104,17 @@ export default function EnvironmentHealthPage() {
         {report && (
           <section aria-live="polite" className="mt-8">
             <h2 className="text-lg font-semibold">
-              Overall status: <span className="capitalize">{report.status}</span>
+              {t('overallStatus')}: <span className="capitalize">{t(`overall.${report.status}`)}</span>
             </h2>
             <ul className="mt-4 divide-y divide-gray-200 dark:divide-gray-800">
               {Object.entries(report.checks).map(([name, check]) => (
                 <li key={name} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
                   <span className="font-mono">{name}</span>
                   <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusStyles[check.status] ?? statusStyles.unverified}`}>
-                    {check.status.replace('_', ' ')}
+                    {t(`statuses.${check.status}`)}
                   </span>
                   {check.message && (
-                    <span className="w-full text-gray-600 dark:text-gray-400">{check.message}</span>
+                    <span className="w-full text-gray-600 dark:text-gray-400">{t(`messages.${messageKey(check.message)}`)}</span>
                   )}
                 </li>
               ))}

@@ -126,5 +126,35 @@
       "testResult": "Your email should appear in this list",
       "testTroubleshoot": "If emails don't appear, check your ForwardEmail webhook configuration and Vercel logs."
     }
+  },
+  "HealthDiagnostics": {
+    "title": "Environment health",
+    "description": "Enter the diagnostics bearer token to check configured environment variables. The token is sent to the server for this request and is not saved in browser storage.",
+    "tokenLabel": "Bearer token",
+    "tokenPlaceholder": "Enter HEALTH_ADMIN_PASSWORD",
+    "checking": "Checking…",
+    "submit": "Check environment",
+    "overallStatus": "Overall status",
+    "overall": { "ok": "OK", "degraded": "Degraded", "partial": "Partially verified" },
+    "statuses": {
+      "valid": "Valid",
+      "invalid": "Invalid",
+      "unverified": "Unverified",
+      "missing": "Missing",
+      "not_applicable": "Not applicable"
+    },
+    "errors": {
+      "unauthorized": "The bearer token was not accepted.",
+      "notConfigured": "Environment diagnostics are not configured on the server.",
+      "checkFailed": "Could not check the environment.",
+      "connection": "Could not connect to the health check endpoint."
+    },
+    "messages": {
+      "invalidFormat": "Invalid format",
+      "cloudflareZoneMissing": "Cloudflare zone ID is missing",
+      "cloudflareTokenInvalid": "Cloudflare token verification failed",
+      "cloudflareVerificationUnavailable": "Cloudflare verification request failed",
+      "other": "Additional details are available."
+    }
   }
 }
