@@ -163,7 +163,7 @@
       "neonNotEditable": "The database role lacks INSERT or UPDATE permission on profiles or emails.",
       "neonRlsDisabled": "RLS is disabled on profiles or emails. Re-run database-setup.sql in this database.",
       "neonPoliciesMissing": "One or more required RLS policies are missing. Re-run database-setup.sql or restore the expected policies.",
-            "neonDataApiGrantsMissing": "The authenticated Data API role lacks SELECT/INSERT/UPDATE grants on profiles or emails. Re-run database-setup.sql."
+      "neonDataApiGrantsMissing": "The authenticated Data API role lacks SELECT/INSERT/UPDATE grants on profiles or emails. Re-run database-setup.sql.",
       "neonVerificationUnavailable": "Could not connect to Neon to verify database permissions.",
       "smtpKeyRejected": "SMTP2GO rejected this API key.",
       "smtpPermissionsDenied": "This SMTP2GO key cannot read its permissions.",
