@@ -147,20 +147,6 @@ For email authentication setup, see [`DMARC_GUIDE.md`](./DMARC_GUIDE.md).
 
 You can use `APP_LOCALE` to choose the language, options are English (`en`), Spanish (`es`), or Catalan (`ca`). This changes the UI language for the entire deployment. To create a new language you'll need to translate it yourself (eg: `src/messages/fr/`) and then update `src/i18n/config.ts` and `src/i18n/request.ts`.
 
-### Promoting an Admin
-
-New users get the `role` set to `user` by default. If you need to grant admin privileges to an existing user you have to promote it manually using the Neon console. In the Neon `SQL Editor` tab run the following SQL query: 
-
-*But replacing `<user-id>` with the user's UUID (which you can find it in the `Tables` tab):*
-
-```sql
-UPDATE public.profiles
-SET role = 'admin'
-WHERE id = '<user-id>';
-```
-
-After running the query the user will have access to admin pages such as User Management and the Webhook Monitor.
-
 
 ## Run locally (development)
 
@@ -181,14 +167,30 @@ Then deploy it.
 1. Push to GitHub (via GitHub Desktop or `git push origin`)
 2. Import project in Vercel
 3. Add environment variables (load the `.env.local` there)
-4. Click 'Deploy'
-5. Once it's deployed, go to 'Domains' and add your custom subdomain [mail.example.com](mail.example.com)
+4. Remove the lock to the ones that start with `NEXT_PUBLIC_`
+5. Click 'Deploy'
+6. Once it's deployed, go to 'Domains' and add your custom subdomain [mail.example.com](mail.example.com)
 
 Now every time a commit gets pushed to GitHub, Vercel will automatically redeploy the site.
 
+
+### Promoting an Admin
+
+New users get the `role` set to `user` by default. If you need to grant admin privileges to an existing user you have to promote it manually using the Neon console. In the Neon `SQL Editor` tab run the following SQL query: 
+
+*But replacing `<user-id>` with the user's UUID (which you can find it in the `Tables` tab):*
+
+```sql
+UPDATE public.profiles
+SET role = 'admin'
+WHERE id = '<user-id>';
+```
+
+After running the query the user will have access to admin pages such as User Management and the Webhook Monitor.
+
 ## PWA Configuration
 
-See [`PWA_GUIDE.md`](PWA_GUIDE.md) to set up the name and icon of your web app once a user installs it as a PWA.
+Remember to see [`PWA_GUIDE.md`](PWA_GUIDE.md) to set up the name and icon of your web app once a user installs it as a PWA.
 
 ## Questions
 If you have any questions contact me at [marti@fisica.cat](mailto:marti@fisica.cat) ;)
