@@ -48,7 +48,7 @@ export default function ForgotPasswordPage() {
         return;
       }
       if (!status.forwardingConfigured) {
-        setSentMessage(t('passwordResetNoForward'));
+        setSentMessage(t('passwordResetNoForward', { adminEmail: `admin@${APEX_DOMAIN}` }));
         setSent(true);
         return;
       }
