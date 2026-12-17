@@ -425,7 +425,7 @@ export default function AliasManagementPage() {
                           </div>
                         </div>
                         {editable && (
-                          <div className="flex min-w-0 shrink-0 flex-wrap gap-2 sm:w-64">
+                          <div className="flex min-w-0 shrink-0 flex-wrap gap-2 sm:w-64 sm:justify-end">
                             {!rule.profile && rule.invitation && invitationLinks[rule.alias!] && (
                               <div className="basis-full">
                                 <label htmlFor={`alias-invite-${rule.alias}`} className="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">{t('aliases.invitationLink')}</label>
