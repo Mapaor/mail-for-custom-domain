@@ -1,3 +1,7 @@
+export const MAX_FORWARD_EMAIL_RECIPIENTS = 50;
+export const MAX_FORWARD_EMAIL_EMAILS_PER_RECORD = 5;
+export const MAX_FORWARD_EMAIL_DESTINATIONS_PER_RECORD = 6;
+
 export interface ForwardEmailDnsRecord {
   id?: string;
   type: string;

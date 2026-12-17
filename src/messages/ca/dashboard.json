@@ -86,7 +86,7 @@
       "add": "Afegeix àlies",
       "invalidAlias": "Fes servir un àlies senzill amb lletres, números, punts o guions.",
       "recipientRequired": "Introdueix com a mínim una adreça de reenviament.",
-      "tooManyRecipients": "Un àlies pot tenir com a màxim 10 adreces de reenviament úniques.",
+      "tooManyRecipients": "Un àlies pot tenir com a màxim 50 adreces de reenviament úniques.",
       "invalidRecipient": "Introdueix adreces de correu vàlides, una per línia o separades per comes.",
       "saveError": "No s'ha pogut desar la regla de reenviament",
       "saveSuccess": "S'ha desat el reenviament de {address}.",

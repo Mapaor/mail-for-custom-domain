@@ -10,6 +10,7 @@ import {
 import {
   isEmailForwardingTarget,
   isSimpleForwardingAlias,
+  MAX_FORWARD_EMAIL_RECIPIENTS,
   parseForwardEmailRecords,
 } from '@/lib/forward-email-rules';
 
@@ -165,8 +166,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Recipients must be valid email addresses' }, { status: 400 });
     }
     const uniqueRecipients = [...new Set(recipients.map((recipient) => recipient.toLowerCase()))];
-    if (uniqueRecipients.length > 10) {
-      return NextResponse.json({ error: 'An alias can forward to at most 10 unique email addresses' }, { status: 400 });
+    if (uniqueRecipients.length > MAX_FORWARD_EMAIL_RECIPIENTS) {
+      return NextResponse.json({ error: `An alias can forward to at most ${MAX_FORWARD_EMAIL_RECIPIENTS} unique email addresses` }, { status: 400 });
     }
 
     const profiles = await sql`SELECT id FROM public.profiles WHERE lower(alias) = ${alias} LIMIT 1`;

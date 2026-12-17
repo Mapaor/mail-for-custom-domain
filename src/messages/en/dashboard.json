@@ -86,7 +86,7 @@
       "add": "Add alias",
       "invalidAlias": "Use a simple alias containing letters, numbers, dots, or hyphens.",
       "recipientRequired": "Enter at least one forwarding address.",
-      "tooManyRecipients": "An alias can have at most 10 unique forwarding addresses.",
+      "tooManyRecipients": "An alias can have at most 50 unique forwarding addresses.",
       "invalidRecipient": "Enter valid email addresses, one per line or separated by commas.",
       "saveError": "Failed to save forwarding rule",
       "saveSuccess": "Forwarding saved for {address}.",

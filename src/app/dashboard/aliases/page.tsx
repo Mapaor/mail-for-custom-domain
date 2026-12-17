@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { AlertCircle, AtSign, Plus, RefreshCw, Save, Trash2, X } from 'lucide-react';
 import Header from '@/components/Header';
-import { isSimpleForwardingAlias } from '@/lib/forward-email-rules';
+import { isSimpleForwardingAlias, MAX_FORWARD_EMAIL_RECIPIENTS } from '@/lib/forward-email-rules';
 
 interface AliasRule {
   alias: string | null;
@@ -102,7 +102,7 @@ export default function AliasManagementPage() {
       setError(t('aliases.recipientRequired'));
       return;
     }
-    if (recipients.length > 10) {
+    if (recipients.length > MAX_FORWARD_EMAIL_RECIPIENTS) {
       setError(t('aliases.tooManyRecipients'));
       return;
     }

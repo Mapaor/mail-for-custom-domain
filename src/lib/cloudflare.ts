@@ -4,6 +4,8 @@
 
 import {
   isEmailForwardingTarget,
+  MAX_FORWARD_EMAIL_DESTINATIONS_PER_RECORD,
+  MAX_FORWARD_EMAIL_EMAILS_PER_RECORD,
   parseForwardEmailRecord,
   parseForwardEmailRecords,
   unwrapDnsContent,
@@ -261,33 +263,87 @@ async function updateForwardEmailRecords(
 
   const records = listed.records;
   const aliasKey = alias.toLowerCase();
-  const added = new Set(parseForwardEmailRecords(records)
-    .filter((entry) => entry.alias === aliasKey && !shouldRemove(entry.recipient))
-    .map((entry) => normalizeRecipientKey(entry.recipient)));
-  const newRecipients = recipientsToAdd.filter((recipient) => {
+  const destinations: string[] = [];
+  const seen = new Set<string>();
+  const addDestination = (recipient: string) => {
     const key = normalizeRecipientKey(recipient);
-    if (added.has(key)) return false;
-    added.add(key);
-    return true;
-  });
+    if (seen.has(key)) return;
+    seen.add(key);
+    destinations.push(recipient.trim());
+  };
 
-  for (const record of records) {
+  for (const entry of parseForwardEmailRecords(records)) {
+    if (entry.alias === aliasKey && !shouldRemove(entry.recipient)) {
+      addDestination(entry.recipient);
+    }
+  }
+  recipientsToAdd.forEach(addDestination);
+
+  const destinationGroups: string[][] = [];
+  let currentGroup: string[] = [];
+  const contentFor = (entries: string[]) => `forward-email=${entries.join(',')}`;
+  for (const recipient of destinations) {
+    const entry = `${aliasKey}:${recipient}`;
+    const proposedEntries = [...currentGroup.map((value) => `${aliasKey}:${value}`), entry];
+    const emailCount = currentGroup.filter(isEmailForwardingTarget).length;
+    const exceedsEmailLimit = isEmailForwardingTarget(recipient)
+      && emailCount >= MAX_FORWARD_EMAIL_EMAILS_PER_RECORD;
+    if (contentFor(proposedEntries).length + 2 > 255
+      || currentGroup.length >= MAX_FORWARD_EMAIL_DESTINATIONS_PER_RECORD
+      || exceedsEmailLimit) {
+      if (currentGroup.length === 0) {
+        return { success: false, error: 'A forwarding rule exceeds the DNS TXT record length limit' };
+      }
+      destinationGroups.push(currentGroup);
+      currentGroup = [];
+    }
+
+    const singleEntryContent = contentFor([entry]);
+    if (singleEntryContent.length + 2 > 255) {
+      return { success: false, error: 'A forwarding rule exceeds the DNS TXT record length limit' };
+    }
+    currentGroup.push(recipient);
+  }
+  if (currentGroup.length > 0) destinationGroups.push(currentGroup);
+
+  const slots = records.flatMap((record) => {
     const entries = parseForwardEmailRecord(record);
-    const matchingEntries = entries.filter((entry) => entry.alias === aliasKey && shouldRemove(entry.recipient));
-    if (matchingEntries.length === 0) continue;
+    if (!entries.some((entry) => entry.alias === aliasKey)) return [];
+    return [{
+      record,
+      remainingEntries: entries.filter((entry) => entry.alias !== aliasKey),
+      content: null as string | null,
+    }];
+  });
+  const newContents: string[] = [];
 
-    const remainingEntries = entries.filter((entry) => !(entry.alias === aliasKey && shouldRemove(entry.recipient)));
-    if (remainingEntries.length === 0) {
-      if (!record.id) return { success: false, error: 'Cloudflare record ID is missing' };
-      const result = await deleteForwardEmailDNS(record.id);
+  for (const group of destinationGroups) {
+    const aliasEntries = group.map((recipient) => `${aliasKey}:${recipient}`);
+    const slot = slots.find((candidate) => candidate.content === null
+      && contentFor([...candidate.remainingEntries.map((entry) => entry.raw), ...aliasEntries]).length + 2 <= 255);
+    if (slot) {
+      slot.content = contentFor([...slot.remainingEntries.map((entry) => entry.raw), ...aliasEntries]);
+    } else {
+      newContents.push(contentFor(aliasEntries));
+    }
+  }
+
+  for (const slot of slots) {
+    const content = slot.content ?? (slot.remainingEntries.length > 0
+      ? contentFor(slot.remainingEntries.map((entry) => entry.raw))
+      : null);
+    if (!content) {
+      if (!slot.record.id) return { success: false, error: 'Cloudflare record ID is missing' };
+      const result = await deleteForwardEmailDNS(slot.record.id);
       if (!result.success) return { success: false, error: result.error || 'Failed to delete DNS record' };
       continue;
     }
 
-    if (!record.id) return { success: false, error: 'Cloudflare record ID is missing' };
-    const wasQuoted = record.content.trim().startsWith('"') && record.content.trim().endsWith('"');
-    const content = `forward-email=${remainingEntries.map((entry) => entry.raw).join(',')}`;
-    const response = await fetch(`${CLOUDFLARE_API_URL}/zones/${CLOUDFLARE_ZONE_ID}/dns_records/${record.id}`, {
+    const previousContent = unwrapDnsContent(slot.record.content);
+    if (content === previousContent) continue;
+    if (!slot.record.id) return { success: false, error: 'Cloudflare record ID is missing' };
+    const wasQuoted = slot.record.content.trim().startsWith('"') && slot.record.content.trim().endsWith('"');
+    const response = await fetch(`${CLOUDFLARE_API_URL}/zones/${CLOUDFLARE_ZONE_ID}/dns_records/${slot.record.id}`, {
       method: 'PATCH',
       headers: {
         'Authorization': `Bearer ${CLOUDFLARE_API_KEY}`,
@@ -301,31 +357,12 @@ async function updateForwardEmailRecords(
     }
   }
 
-  if (newRecipients.length > 0) {
+  if (newContents.length > 0) {
     if (!CLOUDFLARE_API_KEY || !CLOUDFLARE_ZONE_ID) {
       return { success: false, error: 'Cloudflare API not configured' };
     }
 
-    const prefix = 'forward-email=';
-    const maxContentLength = 255;
-    const newRecords: string[] = [];
-    let current = prefix;
-    for (const recipient of newRecipients) {
-      const entry = `${alias}:${recipient}`;
-      const addition = `${current === prefix ? '' : ','}${entry}`;
-      if (current.length + addition.length + 2 > maxContentLength && current !== prefix) {
-        newRecords.push(current);
-        current = `${prefix}${entry}`;
-      } else {
-        current += addition;
-      }
-      if (current.length + 2 > maxContentLength) {
-        return { success: false, error: 'A forwarding rule exceeds the DNS TXT record length limit' };
-      }
-    }
-    if (current !== prefix) newRecords.push(current);
-
-    for (const content of newRecords) {
+    for (const content of newContents) {
       const response = await fetch(`${CLOUDFLARE_API_URL}/zones/${CLOUDFLARE_ZONE_ID}/dns_records`, {
         method: 'POST',
         headers: {
