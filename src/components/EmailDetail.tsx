@@ -66,6 +66,8 @@ export default function EmailDetail({ email, threadMessages = [], onClose, onDel
   const hasAttachments = email.attachments && email.attachments.length > 0;
   const htmlBodyHasMarkup = Boolean(email.html_body && /<\/?[a-z][^>]*>/i.test(email.html_body));
   const plainTextBody = !htmlBodyHasMarkup && email.html_body ? email.html_body : email.body;
+  const replyEmail = [...threadMessages].reverse().find((message) => message.type === 'incoming')
+    ?? (email.type === 'incoming' ? email : null);
 
   const handleDelete = async () => {
     setIsDeleting(true);
@@ -138,13 +140,14 @@ export default function EmailDetail({ email, threadMessages = [], onClose, onDel
   };
 
   const handleReply = () => {
-    // Create query params for the compose page
+    if (!replyEmail) return;
+
     const params = new URLSearchParams({
-      replyTo: email.id,
-      to: email.from_email,
-      subject: email.subject.startsWith('Re:') ? email.subject : `Re: ${email.subject}`,
-      ...(email.message_id && { inReplyTo: email.message_id }),
-      ...(email.references && { references: email.references }),
+      replyTo: replyEmail.id,
+      to: replyEmail.from_email,
+      subject: replyEmail.subject.startsWith('Re:') ? replyEmail.subject : `Re: ${replyEmail.subject}`,
+      ...(replyEmail.message_id && { inReplyTo: replyEmail.message_id }),
+      ...(replyEmail.references && { references: replyEmail.references }),
     });
     
     router.push(`/dashboard/compose?${params.toString()}`);
@@ -180,7 +183,7 @@ export default function EmailDetail({ email, threadMessages = [], onClose, onDel
             </div>
           </div>
           <div className="flex items-center gap-2">
-            {email.type === 'incoming' && (
+            {replyEmail && (
               <button
                 onClick={handleReply}
                 className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
