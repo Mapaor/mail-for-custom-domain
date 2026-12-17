@@ -1,5 +1,5 @@
 ## What is this for?
-To allow some of your apps allowing automated email sending, you'll need to set up an automated email sending service like Resend or Mailgun at a subdomain.
+To allow some of your apps allowing automated email sending, you'll need to set up an automated email sending service like Resend. It will work  from a subdomain as not to alter the reputation of the apex domain.
 
 ## Resend Setup
 1. Sing Up on Resend using `admin@yourdomain.com`.

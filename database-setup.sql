@@ -46,6 +46,7 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   email TEXT NOT NULL,
   forward_to TEXT,
   forward_to_recipients TEXT[] NOT NULL DEFAULT '{}'::TEXT[],
+  forwarding_reconciled_at TIMESTAMPTZ,
   dns_record_id TEXT,
   role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('admin', 'user')),
   created_at TIMESTAMPTZ DEFAULT NOW(),
@@ -54,7 +55,8 @@ CREATE TABLE IF NOT EXISTS public.profiles (
 
 -- Add the multi-recipient field to existing databases and migrate the legacy value.
 ALTER TABLE public.profiles
-  ADD COLUMN IF NOT EXISTS forward_to_recipients TEXT[] NOT NULL DEFAULT '{}'::TEXT[];
+  ADD COLUMN IF NOT EXISTS forward_to_recipients TEXT[] NOT NULL DEFAULT '{}'::TEXT[],
+  ADD COLUMN IF NOT EXISTS forwarding_reconciled_at TIMESTAMPTZ;
 
 UPDATE public.profiles
 SET forward_to_recipients = ARRAY[forward_to]

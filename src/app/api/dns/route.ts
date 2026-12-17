@@ -158,6 +158,7 @@ export async function POST(request: NextRequest) {
         email: session.user.email,
         forward_to: profileForwardTo,
         forward_to_recipients: profileForwardToRecipients,
+        forwarding_reconciled_at: new Date().toISOString(),
       })
       .eq('id', session.user.id);
 
@@ -193,6 +194,7 @@ export async function POST(request: NextRequest) {
           dns_record_id: result.record.id,
           forward_to: profileForwardTo,
           forward_to_recipients: profileForwardToRecipients,
+          forwarding_reconciled_at: new Date().toISOString(),
           email: session.user.email,
         })
         .eq('id', session.user.id);
@@ -326,10 +328,14 @@ export async function PATCH(request: NextRequest) {
       console.warn('ForwardEmail MX provisioning skipped or failed:', mxResult.error);
     }
 
-    await dbClient
+    const { error: updateError } = await dbClient
       .from('profiles')
-      .update({ forward_to: forwardTo, forward_to_recipients: recipients })
+      .update({ forward_to: forwardTo, forward_to_recipients: recipients, forwarding_reconciled_at: new Date().toISOString() })
       .eq('id', session.user.id);
+    if (updateError) {
+      console.error('Forwarding DNS updated but profile sync failed:', updateError);
+      return NextResponse.json({ error: 'Forwarding was updated, but the profile could not be synced' }, { status: 500 });
+    }
 
     return NextResponse.json({
       success: true,

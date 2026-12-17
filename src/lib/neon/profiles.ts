@@ -10,7 +10,7 @@ export async function ensureProfileForAuthUser(jwtToken: string, userId: string,
   const { error } = await createAuthedClient(jwtToken)
     .from('profiles')
     .upsert(
-      { id: userId, alias, email, forward_to: null, forward_to_recipients: [], role: 'user' },
+      { id: userId, alias, email, forward_to: null, forward_to_recipients: [], forwarding_reconciled_at: null, role: 'user' },
       { onConflict: 'id', ignoreDuplicates: true },
     );
 

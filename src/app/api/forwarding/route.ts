@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
     const dbClient = createAuthedClient(tokenData.token);
     const getProfile = () => dbClient
       .from('profiles')
-      .select('alias, email, forward_to, forward_to_recipients, role, dns_record_id')
+      .select('alias, email, forward_to, forward_to_recipients, forwarding_reconciled_at, role, dns_record_id')
       .eq('id', session.user.id)
       .single();
     const invitationToken = request.cookies.get(ALIAS_INVITATION_COOKIE)?.value;
@@ -54,13 +54,20 @@ export async function GET(request: NextRequest) {
       invitationClaimAuthorized = validInvitations.length > 0;
     }
 
+    let importedForwardRecipients: string[] | null = null;
     let { data: profile, error: profileError } = await getProfile();
     if (profileError || !profile) {
       const dnsResult = await listForwardEmailDNS();
       const profileAlias = sessionAlias;
-      const hasExistingRule = dnsResult.success && dnsResult.records
-        ? parseForwardEmailRecords(dnsResult.records).some((entry) => entry.alias === profileAlias)
-        : false;
+      const aliasEntries = dnsResult.success && dnsResult.records
+        ? parseForwardEmailRecords(dnsResult.records).filter((entry) => entry.alias === profileAlias)
+        : [];
+      const hasExistingRule = aliasEntries.length > 0;
+      if (dnsResult.success && dnsResult.records) {
+        importedForwardRecipients = [...new Set(aliasEntries
+          .filter((entry) => isEmailForwardingTarget(entry.recipient))
+          .map((entry) => entry.recipient.toLowerCase()))];
+      }
       if (invitationClaimAuthorized && !hasExistingRule) {
         return NextResponse.json({ error: 'The invited alias forwarding rule no longer exists' }, { status: 409 });
       }
@@ -98,6 +105,26 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    if (importedForwardRecipients) {
+      const primaryRecipient = importedForwardRecipients[0] ?? null;
+      const reconciledAt = new Date().toISOString();
+      const { error: importError } = await dbClient
+        .from('profiles')
+        .update({
+          forward_to: primaryRecipient,
+          forward_to_recipients: importedForwardRecipients,
+          forwarding_reconciled_at: reconciledAt,
+        })
+        .eq('id', session.user.id);
+      if (importError) {
+        console.error('Failed to import existing DNS forwarding destinations:', importError);
+      } else {
+        profile.forward_to = primaryRecipient;
+        profile.forward_to_recipients = importedForwardRecipients;
+        profile.forwarding_reconciled_at = reconciledAt;
+      }
+    }
+
     let inboxProvisioned = !!profile.dns_record_id;
     if (!profile.dns_record_id && (session.user.emailVerified === true || invitationClaimAuthorized)) {
       const dnsResult = await listForwardEmailDNS();
@@ -118,6 +145,33 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    if (!profile.forwarding_reconciled_at) {
+      const dnsResult = await listForwardEmailDNS();
+      if (dnsResult.success && dnsResult.records) {
+        const recipients = [...new Set(parseForwardEmailRecords(dnsResult.records)
+          .filter((entry) => entry.alias === profile.alias.toLowerCase() && isEmailForwardingTarget(entry.recipient))
+          .map((entry) => entry.recipient.toLowerCase()))];
+        const reconciledAt = new Date().toISOString();
+        const { error: reconciliationError } = await dbClient
+          .from('profiles')
+          .update({
+            forward_to: recipients[0] ?? null,
+            forward_to_recipients: recipients,
+            forwarding_reconciled_at: reconciledAt,
+          })
+          .eq('id', session.user.id);
+        if (reconciliationError) {
+          console.error('Failed to reconcile legacy forwarding destinations:', reconciliationError);
+        } else {
+          profile.forward_to = recipients[0] ?? null;
+          profile.forward_to_recipients = recipients;
+          profile.forwarding_reconciled_at = reconciledAt;
+        }
+      } else {
+        console.warn('Could not perform one-time forwarding reconciliation:', dnsResult.error);
+      }
+    }
+
     if (profile.email !== session.user.email) {
       const { error: syncError } = await dbClient
         .from('profiles')
@@ -129,23 +183,7 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    const forwardingDns = await listForwardEmailDNS();
-    const forwardToRecipients = forwardingDns.success && forwardingDns.records
-      ? [...new Set(parseForwardEmailRecords(forwardingDns.records)
-        .filter((entry) => entry.alias === profile.alias.toLowerCase() && isEmailForwardingTarget(entry.recipient))
-        .map((entry) => entry.recipient.toLowerCase()))]
-      : profile.forward_to_recipients ?? (profile.forward_to ? [profile.forward_to] : []);
-
-    if (forwardingDns.success && forwardingDns.records && (
-      JSON.stringify(profile.forward_to_recipients ?? []) !== JSON.stringify(forwardToRecipients)
-      || profile.forward_to !== (forwardToRecipients[0] ?? null)
-    )) {
-      const { error: recipientsSyncError } = await dbClient
-        .from('profiles')
-        .update({ forward_to_recipients: forwardToRecipients, forward_to: forwardToRecipients[0] ?? null })
-        .eq('id', session.user.id);
-      if (recipientsSyncError) console.error('Failed to sync forwarding DNS destinations to profile:', recipientsSyncError);
-    }
+    const forwardToRecipients = profile.forward_to_recipients ?? (profile.forward_to ? [profile.forward_to] : []);
 
     const invitationCompleted = invitationToken && invitationClaimAuthorized && inboxProvisioned
       ? await consumeAliasInvitation(invitationToken, profile.alias, session.user.id)
@@ -256,7 +294,12 @@ export async function POST(request: NextRequest) {
 
     const { error: updateError } = await dbClient
       .from('profiles')
-      .update({ forward_to, forward_to_recipients: recipients, email: session.user.email })
+      .update({
+        forward_to,
+        forward_to_recipients: recipients,
+        forwarding_reconciled_at: new Date().toISOString(),
+        email: session.user.email,
+      })
       .eq('id', session.user.id);
 
     if (updateError) {

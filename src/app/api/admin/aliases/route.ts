@@ -54,7 +54,7 @@ export async function GET() {
   try {
     const [dnsResult, profiles, invitations] = await Promise.all([
       listForwardEmailDNS(),
-      sql`SELECT id, alias, email, forward_to, forward_to_recipients, role FROM public.profiles ORDER BY alias ASC`,
+      sql`SELECT id, alias, email, forward_to, forward_to_recipients, forwarding_reconciled_at, role FROM public.profiles ORDER BY alias ASC`,
       sql`SELECT alias, expires_at FROM public.alias_invitations WHERE used_at IS NULL AND revoked_at IS NULL AND expires_at > NOW()`,
     ]);
 
@@ -71,6 +71,7 @@ export async function GET() {
       email: string;
       forward_to: string | null;
       forward_to_recipients: string[];
+      forwarding_reconciled_at: string | null;
       role: string;
     }>();
     for (const profile of profiles as Array<{
@@ -79,6 +80,7 @@ export async function GET() {
       email: string;
       forward_to: string | null;
       forward_to_recipients: string[];
+      forwarding_reconciled_at: string | null;
       role: string;
     }>) {
       profileByAlias.set(profile.alias.toLowerCase(), profile);
@@ -128,17 +130,25 @@ export async function GET() {
       }
 
       const recipients = [...(grouped.get(key)?.emailRecipients ?? [])].map((recipient) => recipient.toLowerCase());
-      if (JSON.stringify(profile.forward_to_recipients) !== JSON.stringify(recipients)
-        || profile.forward_to !== (recipients[0] ?? null)) {
+      if (!profile.forwarding_reconciled_at) {
         await sql`
           UPDATE public.profiles
           SET forward_to = ${recipients[0] ?? null},
               forward_to_recipients = ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(recipients)}::jsonb)),
+              forwarding_reconciled_at = NOW(),
               updated_at = NOW()
           WHERE id = ${profile.id}
         `;
         profile.forward_to = recipients[0] ?? null;
         profile.forward_to_recipients = recipients;
+        profile.forwarding_reconciled_at = new Date().toISOString();
+      } else if (JSON.stringify(profile.forward_to_recipients) !== JSON.stringify(recipients)
+        || profile.forward_to !== (recipients[0] ?? null)) {
+        console.warn('Forwarding DNS differs from the saved profile list:', {
+          alias: profile.alias,
+          profileRecipientCount: profile.forward_to_recipients.length,
+          dnsRecipientCount: recipients.length,
+        });
       }
     }
 
@@ -209,7 +219,7 @@ export async function POST(request: NextRequest) {
     if (profiles.length > 0) {
       await sql`
         UPDATE public.profiles
-        SET forward_to = ${uniqueRecipients[0] ?? null}, forward_to_recipients = ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(uniqueRecipients)}::jsonb)), updated_at = NOW()
+        SET forward_to = ${uniqueRecipients[0] ?? null}, forward_to_recipients = ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(uniqueRecipients)}::jsonb)), forwarding_reconciled_at = NOW(), updated_at = NOW()
         WHERE lower(alias) = ${alias}
       `;
     }
@@ -238,7 +248,7 @@ export async function DELETE(request: NextRequest) {
 
     await sql`
       UPDATE public.profiles
-      SET forward_to = NULL, forward_to_recipients = '{}'::TEXT[], updated_at = NOW()
+      SET forward_to = NULL, forward_to_recipients = '{}'::TEXT[], forwarding_reconciled_at = NOW(), updated_at = NOW()
       WHERE lower(alias) = ${alias}
     `;
 

@@ -43,7 +43,7 @@ So you need to clearly separate between automated emails (on some subdomain) and
 
 Then automated emails will be sent from alias@rs.yourdomain.com instead of alias@yourdomain.com, so if people ignore your automated emails (lowering your reputation), the emails you still write manually (to a client for example) will be based on the apex reputation, not the subdomain one.
 
-Check Resend or Mailgun docs for learning how to set up an SMTP or sending via API key.
+Check Resend docs for learning how to set up an SMTP or sending via API key.
 
 
 ## Cloudflare setup guide

@@ -385,8 +385,32 @@ export async function setForwardEmailAliasRecipients(
   alias: string,
   recipients: string[],
 ): Promise<{ success: boolean; error?: string }> {
-  const normalizedRecipients = [...new Set(recipients.map((recipient) => recipient.trim()).filter(Boolean))];
-  return updateForwardEmailRecords(alias, isEmailForwardingTarget, normalizedRecipients);
+  const normalizedRecipients = [...new Set(recipients.map((recipient) => recipient.trim().toLowerCase()).filter(Boolean))];
+  const updateResult = await updateForwardEmailRecords(alias, isEmailForwardingTarget, normalizedRecipients);
+  if (!updateResult.success) return updateResult;
+
+  const dnsResult = await listForwardEmailDNS();
+  if (!dnsResult.success || !dnsResult.records) {
+    console.warn('Forwarding rule was updated but could not be verified against Cloudflare DNS:', {
+      alias,
+      error: dnsResult.error,
+    });
+    return updateResult;
+  }
+
+  const expected = [...normalizedRecipients].sort();
+  const actual = [...new Set(parseForwardEmailRecords(dnsResult.records)
+    .filter((entry) => entry.alias === alias.toLowerCase() && isEmailForwardingTarget(entry.recipient))
+    .map((entry) => entry.recipient.toLowerCase()))].sort();
+  if (JSON.stringify(expected) !== JSON.stringify(actual)) {
+    console.warn('Forwarding destinations differ from the saved list after the DNS update:', {
+      alias,
+      expectedCount: expected.length,
+      actualCount: actual.length,
+    });
+  }
+
+  return updateResult;
 }
 
 export async function setUserForwardTo(
