@@ -376,7 +376,7 @@ async function verifyNeonDatabase(): Promise<Record<string, EnvCheck>> {
     'public.emails': notChecked,
     'public.profiles': notChecked,
     'public.push_subscriptions': notChecked,
-    ADMIN_USER_EXISTS: notChecked,
+    adminUserExists: notChecked,
   };
   if (!databaseUrl) return { NEON_DATABASE_URL: { status: 'missing' }, ...emptyChecks };
 
@@ -406,7 +406,7 @@ async function verifyNeonDatabase(): Promise<Record<string, EnvCheck>> {
       'public.push_subscriptions': tables?.push_subscriptions_exists
         ? { status: 'valid' }
         : { status: 'missing', message: 'Required application table public.push_subscriptions is missing' },
-      ADMIN_USER_EXISTS: notChecked,
+      adminUserExists: notChecked,
     };
 
     if (!tables?.profiles_exists || !tables.emails_exists || !tables.push_subscriptions_exists) {
@@ -436,7 +436,7 @@ async function verifyNeonDatabase(): Promise<Record<string, EnvCheck>> {
     const adminCheck: EnvCheck = result?.admin_exists
       ? { status: 'valid' }
       : { status: 'warning', message: 'No user with the admin role exists' };
-    const checkedTables = { ...tableChecks, ADMIN_USER_EXISTS: adminCheck };
+    const checkedTables = { ...tableChecks, adminUserExists: adminCheck };
 
     if (!result?.profiles_rls_enabled || !result.emails_rls_enabled) {
       return { NEON_DATABASE_URL: { status: 'invalid', message: 'Row-level security is not enabled on profiles and emails' }, ...checkedTables };
@@ -464,7 +464,7 @@ async function verifyNeonDatabase(): Promise<Record<string, EnvCheck>> {
       'public.emails': unavailable,
       'public.profiles': unavailable,
       'public.push_subscriptions': unavailable,
-      ADMIN_USER_EXISTS: unavailable,
+      adminUserExists: unavailable,
     };
   }
 }
@@ -499,11 +499,10 @@ export async function GET(request: NextRequest) {
     SMTP2GO_API_KEY: smtp2go,
     CLOUDFLARE_API_KEY: cloudflare.token,
     CLOUDFLARE_ZONE_ID: cloudflare.zone,
-    ADMIN_FORWARDING_DNS: cloudflare.adminDns,
     NEON_AUTH_BASE_URL: neonAuth.baseUrl,
     NEON_JWKS_URL: neonAuth.jwksUrl,
     NEON_DATA_API_URL: neonDataApi,
-    ...neonDatabaseChecks,
+    NEON_DATABASE_URL: neonDatabaseChecks.NEON_DATABASE_URL,
     NEON_AUTH_COOKIE_SECRET: configuredEnv('NEON_AUTH_COOKIE_SECRET', isValidCookieSecret),
     ...verifyVapidConfiguration(),
     SUPPORT_EMAIL: configuredEnv('SUPPORT_EMAIL', () => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(process.env.SUPPORT_EMAIL!.trim())),
@@ -515,8 +514,15 @@ export async function GET(request: NextRequest) {
       : { status: 'not_applicable' },
     HEALTH_ADMIN_PASSWORD: { status: 'valid' },
   };
+  const otherChecks: Record<string, EnvCheck> = {
+    adminForwardingDns: cloudflare.adminDns,
+    emailsTable: neonDatabaseChecks['public.emails'],
+    profilesTable: neonDatabaseChecks['public.profiles'],
+    pushSubscriptionsTable: neonDatabaseChecks['public.push_subscriptions'],
+    adminUserExists: neonDatabaseChecks.adminUserExists,
+  };
 
-  const statuses = Object.values(checks).map(({ status }) => status);
+  const statuses = [...Object.values(checks), ...Object.values(otherChecks)].map(({ status }) => status);
   const overall = statuses.includes('missing') || statuses.includes('invalid')
     ? 'degraded'
     : statuses.includes('unverified') || statuses.includes('warning')
@@ -524,7 +530,7 @@ export async function GET(request: NextRequest) {
       : 'ok';
 
   return NextResponse.json(
-    { status: overall, checks },
+    { status: overall, checks, otherChecks },
     { headers: noStore },
   );
 }

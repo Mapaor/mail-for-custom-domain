@@ -136,6 +136,16 @@
     "submit": "Check environment",
     "overallStatus": "Overall status",
     "overall": { "ok": "OK", "degraded": "Degraded", "partial": "Partially verified" },
+    "sections": { "environmentVariables": "Environment variables", "otherChecks": "Other checks" },
+    "otherChecks": {
+      "names": {
+        "adminForwardingDns": "Admin forwarding DNS TXT",
+        "emailsTable": "public.emails table",
+        "profilesTable": "public.profiles table",
+        "pushSubscriptionsTable": "public.push_subscriptions table",
+        "adminUserExists": "Admin user exists"
+      }
+    },
     "statuses": {
       "valid": "Verified",
       "format_valid": "Format valid",

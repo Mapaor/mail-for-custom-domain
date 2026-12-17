@@ -136,6 +136,16 @@
     "submit": "Comprobar entorno",
     "overallStatus": "Estado general",
     "overall": { "ok": "Correcto", "degraded": "Degradado", "partial": "Verificación parcial" },
+    "sections": { "environmentVariables": "Variables de entorno", "otherChecks": "Otras comprobaciones" },
+    "otherChecks": {
+      "names": {
+        "adminForwardingDns": "TXT de reenvío de admin",
+        "emailsTable": "Tabla public.emails",
+        "profilesTable": "Tabla public.profiles",
+        "pushSubscriptionsTable": "Tabla public.push_subscriptions",
+        "adminUserExists": "Existe un usuario admin"
+      }
+    },
     "statuses": {
       "valid": "Verificado",
       "format_valid": "Formato válido",

@@ -5,7 +5,11 @@ import { useTranslations } from 'next-intl';
 
 type CheckStatus = 'valid' | 'format_valid' | 'configured' | 'invalid' | 'unverified' | 'warning' | 'missing' | 'not_applicable';
 type EnvCheck = { status: CheckStatus; message?: string; atMaxLevel?: boolean };
-type HealthReport = { status: string; checks: Record<string, EnvCheck> };
+type HealthReport = {
+  status: string;
+  checks: Record<string, EnvCheck>;
+  otherChecks?: Record<string, EnvCheck>;
+};
 
 function messageKey(message: string): string {
   switch (message) {
@@ -101,6 +105,22 @@ export default function EnvironmentHealthPage() {
     }
   }
 
+  function renderCheckRows(checks: Record<string, EnvCheck>, otherChecks = false) {
+    return Object.entries(checks).map(([name, check]) => (
+      <li key={name} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+        <span className={otherChecks ? '' : 'font-mono'}>
+          {otherChecks ? t(`otherChecks.names.${name}`) : name}
+        </span>
+        <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${check.status === 'valid' || check.atMaxLevel ? statusStyles.valid : statusStyles[check.status] ?? statusStyles.unverified}`}>
+          {t(`statuses.${check.status}`)}
+        </span>
+        {check.message && (
+          <span className="w-full text-gray-600 dark:text-gray-400">{t(`messages.${messageKey(check.message)}`)}</span>
+        )}
+      </li>
+    ));
+  }
+
   return (
     <main className="min-h-screen bg-gray-50 px-4 py-12 text-gray-900 dark:bg-gray-950 dark:text-gray-100">
       <section className="mx-auto w-full max-w-2xl rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900 sm:p-8">
@@ -145,19 +165,20 @@ export default function EnvironmentHealthPage() {
             <h2 className="text-lg font-semibold">
               {t('overallStatus')}: <span className="capitalize">{t(`overall.${report.status}`)}</span>
             </h2>
-            <ul className="mt-4 divide-y divide-gray-200 dark:divide-gray-800">
-              {Object.entries(report.checks).map(([name, check]) => (
-                <li key={name} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
-                  <span className="font-mono">{name}</span>
-                  <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${check.status === 'valid' || check.atMaxLevel ? statusStyles.valid : statusStyles[check.status] ?? statusStyles.unverified}`}>
-                    {t(`statuses.${check.status}`)}
-                  </span>
-                  {check.message && (
-                    <span className="w-full text-gray-600 dark:text-gray-400">{t(`messages.${messageKey(check.message)}`)}</span>
-                  )}
-                </li>
-              ))}
-            </ul>
+            <div className="mt-5">
+              <h3 className="text-base font-semibold">{t('sections.environmentVariables')}</h3>
+              <ul className="mt-2 divide-y divide-gray-200 dark:divide-gray-800">
+                {renderCheckRows(report.checks)}
+              </ul>
+            </div>
+            {report.otherChecks && Object.keys(report.otherChecks).length > 0 && (
+              <div className="mt-7">
+                <h3 className="text-base font-semibold">{t('sections.otherChecks')}</h3>
+                <ul className="mt-2 divide-y divide-gray-200 dark:divide-gray-800">
+                  {renderCheckRows(report.otherChecks, true)}
+                </ul>
+              </div>
+            )}
           </section>
         )}
       </section>

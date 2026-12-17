@@ -136,6 +136,16 @@
     "submit": "Comprova l'entorn",
     "overallStatus": "Estat general",
     "overall": { "ok": "Correcte", "degraded": "Degradat", "partial": "Verificació parcial" },
+    "sections": { "environmentVariables": "Variables d'entorn", "otherChecks": "Altres comprovacions" },
+    "otherChecks": {
+      "names": {
+        "adminForwardingDns": "TXT de reenviament d'admin",
+        "emailsTable": "Taula public.emails",
+        "profilesTable": "Taula public.profiles",
+        "pushSubscriptionsTable": "Taula public.push_subscriptions",
+        "adminUserExists": "Existeix un usuari admin"
+      }
+    },
     "statuses": {
       "valid": "Verificat",
       "format_valid": "Format vàlid",
