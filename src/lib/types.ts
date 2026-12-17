@@ -35,6 +35,7 @@ export interface SendEmailRequest {
   body?: string; // Optional - required if html_body is not provided
   html_body?: string; // Optional - required if body is not provided
   from?: string; // Optional sender email
+  message_id?: string; // RFC Message-ID to use for the sent message
   in_reply_to?: string; // Message-ID of the email being replied to
   references?: string; // Space-separated list of message IDs in the thread
   attachments?: Array<{

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { sendEmailViaSMTP2GO } from '@/lib/smtp2go';
 import { auth, getAuthToken } from '@/lib/auth/server';
@@ -218,6 +219,12 @@ export async function POST(request: NextRequest) {
       fileblob: Buffer.from(await file.arrayBuffer()).toString('base64'),
     })));
 
+    const senderDomain = profile.email.split('@').at(-1)?.toLowerCase();
+    const messageIdDomain = senderDomain && /^[a-z0-9.-]+$/.test(senderDomain)
+      ? senderDomain
+      : (process.env.NEXT_PUBLIC_APEX_DOMAIN || 'example.com').toLowerCase();
+    const messageId = `<${randomUUID()}@${messageIdDomain}>`;
+
     // Send email via SMTP2GO using user's email as sender
     const emailPayload: {
       to: string | string[];
@@ -227,6 +234,7 @@ export async function POST(request: NextRequest) {
       body?: string;
       html_body?: string;
       from: string;
+      message_id: string;
       in_reply_to?: string;
       references?: string;
       attachments?: Array<{ filename: string; mimetype: string; fileblob: string }>;
@@ -234,6 +242,7 @@ export async function POST(request: NextRequest) {
       to: recipients,
       subject,
       from: profile.email,
+      message_id: messageId,
     };
 
     if (parsedCc.length > 0) {
@@ -276,6 +285,7 @@ export async function POST(request: NextRequest) {
       sent_at: string;
       type: string;
       is_read: boolean;
+      message_id: string;
       in_reply_to?: string;
       references?: string;
       attachments: Array<{ filename: string; content_type: string; size: number }>;
@@ -290,6 +300,7 @@ export async function POST(request: NextRequest) {
       html_body: html_body,
       sent_at: new Date().toISOString(),
       type: 'outgoing',
+      message_id: messageId,
       is_read: true, // Sent emails are considered "read"
       attachments: attachmentMetadata,
     };

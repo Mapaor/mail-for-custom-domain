@@ -43,9 +43,16 @@ export async function sendEmailViaSMTP2GO(email: SendEmailRequest) {
   }
 
   // Add reply headers if provided
-  if (email.in_reply_to || email.references) {
+  if (email.message_id || email.in_reply_to || email.references) {
     payload.custom_headers = [];
-    
+
+    if (email.message_id) {
+      payload.custom_headers.push({
+        header: 'Message-ID',
+        value: email.message_id,
+      });
+    }
+
     if (email.in_reply_to) {
       payload.custom_headers.push({
         header: 'In-Reply-To',
