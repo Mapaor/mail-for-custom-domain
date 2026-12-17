@@ -5,6 +5,9 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { authClient } from '@/lib/auth/client';
 
+const APEX_DOMAIN = (process.env.NEXT_PUBLIC_APEX_DOMAIN || 'example.com').replace(/\.$/, '').toLowerCase();
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export default function ForgotPasswordPage() {
   const t = useTranslations('Auth');
   const [email, setEmail] = useState('');
@@ -15,10 +18,21 @@ export default function ForgotPasswordPage() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setLoading(true);
     setError(null);
+    setSentMessage(null);
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!EMAIL_REGEX.test(normalizedEmail)) {
+      setError(t('invalidEmailAddress'));
+      return;
+    }
+    if (normalizedEmail.split('@').at(-1) !== APEX_DOMAIN) {
+      setError(t('domainEmailRequired', { domain: APEX_DOMAIN }));
+      return;
+    }
+
+    setLoading(true);
     try {
-      const statusResponse = await fetch(`/api/password-recovery-status?email=${encodeURIComponent(email.trim())}`, {
+      const statusResponse = await fetch(`/api/password-recovery-status?email=${encodeURIComponent(normalizedEmail)}`, {
         cache: 'no-store',
       });
       const status = await statusResponse.json() as {
@@ -40,7 +54,7 @@ export default function ForgotPasswordPage() {
       }
 
       const { error: requestError } = await authClient.requestPasswordReset({
-        email: email.trim(),
+        email: normalizedEmail,
         redirectTo: `${window.location.origin}/reset-password`,
       });
       if (requestError) throw requestError;
@@ -64,7 +78,7 @@ export default function ForgotPasswordPage() {
             <Link href="/sign-in" className="inline-block text-blue-600 dark:text-blue-400 hover:underline">{t('goToSignIn')}</Link>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <p className="text-gray-600 dark:text-gray-300">{t('forgotPasswordDescription')}</p>
             <label htmlFor="reset-email" className="block text-sm font-medium text-gray-700 dark:text-gray-300">{t('email')}</label>
             <input id="reset-email" type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white" />
