@@ -54,6 +54,8 @@ The design is also adapted for mobile and you can install the web app as a PWA o
 - Multi-user authentication (up to 180 users)
 - Row Level Security (users only see their own emails)
 - Admin dashboard for user management (delete users and their DNS records)
+- Admin alias management (to make alias forward to several users or external emails)
+- Health page to check the progress of the web app env vars setup
 - Installable Progressive Web App (PWA)
 - Toggable push notifications for new emails
 - Dark mode available
@@ -65,7 +67,7 @@ The design is also adapted for mobile and you can install the web app as a PWA o
 - PostgreSQL with RLS and authentication (managed via Neon and Neon Auth).
 - ForwardEmail for receiving emails (and forwarding them to other mail addressed and webhooks endpoints).
 - SMTP2GO for sending emails manually
-- (Optionally) Mailgun or Resend for sending automated emails.
+- (Optionally) Resend for sending automated emails.
 - Cloudflare dashboard and Cloudflare API for managing DNS
 
 ### Context
