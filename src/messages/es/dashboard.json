@@ -140,6 +140,9 @@
     "otherChecks": {
       "names": {
         "adminForwardingDns": "TXT de reenvío de admin",
+        "resendDkimRecord": "TXT DKIM de Resend",
+        "resendSendRecord": "CNAME send.rs de Resend",
+        "resendReturnPathRecord": "CNAME rsend.rs de Resend",
         "spfRecord": "Registro TXT SPF",
         "dkimRecord": "CNAME DKIM de SMTP2GO",
         "dmarcRecord": "Registro TXT DMARC",

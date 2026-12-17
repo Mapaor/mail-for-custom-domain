@@ -38,11 +38,6 @@ function messageKey(message: string): string {
     case 'Resend key cannot list domains; a sending-only key can be verified with the test email button': return 'resendKeySendingOnly';
     case 'Resend API key verification request failed': return 'resendKeyUnavailable';
     case 'Resend returned an unexpected domains response': return 'resendUnexpectedResponse';
-    case 'Invalid Resend API key format': return 'resendKeyFormatInvalid';
-    case 'Resend rejected the API key': return 'resendKeyRejected';
-    case 'Resend key cannot list domains; a sending-only key can be verified with the test email button': return 'resendKeySendingOnly';
-    case 'Resend API key verification request failed': return 'resendKeyUnavailable';
-    case 'Resend returned an unexpected domains response': return 'resendUnexpectedResponse';
     case 'Required application tables are missing': return 'neonTablesMissing';
     case 'Required application table public.emails is missing': return 'neonEmailsTableMissing';
     case 'Required application table public.profiles is missing': return 'neonProfilesTableMissing';
@@ -83,6 +78,20 @@ function messageKey(message: string): string {
   }
 }
 
+const resendTestErrorKeys: Record<string, string> = {
+  not_configured: 'diagnosticsNotConfigured',
+  unauthorized: 'unauthorized',
+  resend_key_missing: 'keyMissing',
+  resend_key_invalid_format: 'keyInvalidFormat',
+  invalid_apex_domain: 'invalidApexDomain',
+  resend_key_rejected: 'keyRejected',
+  resend_send_denied: 'sendDenied',
+  resend_sender_not_verified: 'senderNotVerified',
+  resend_send_failed: 'sendFailed',
+  resend_unexpected_response: 'unexpectedResponse',
+  resend_unavailable: 'unavailable',
+};
+
 const statusStyles: Record<CheckStatus, string> = {
   valid: 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300',
   format_valid: 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300',
@@ -102,6 +111,7 @@ export default function EnvironmentHealthPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isSendingResendTest, setIsSendingResendTest] = useState(false);
   const [resendTestFeedback, setResendTestFeedback] = useState('');
+  const resendTestRecipient = `admin@${process.env.NEXT_PUBLIC_APEX_DOMAIN || 'yourdomain.com'}`;
 
   async function checkEnvironment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -133,38 +143,47 @@ export default function EnvironmentHealthPage() {
     }
   }
 
+  function updateResendKeyStatus(status: CheckStatus) {
+    setReport((current) => {
+      if (!current) return current;
+      const checks = { ...current.checks, RESEND_API_KEY: { status } };
+      const statuses = [...Object.values(checks), ...Object.values(current.otherChecks ?? {})].map(({ status }) => status);
+      const overall = statuses.includes('missing') || statuses.includes('invalid')
+        ? 'degraded'
+        : statuses.includes('unverified') || statuses.includes('warning')
+          ? 'partial'
+          : 'ok';
+      return { ...current, checks, status: overall };
+    });
+  }
+
   async function sendResendTestEmail() {
     setIsSendingResendTest(true);
     setResendTestFeedback('');
-    const apexDomain = process.env.NEXT_PUBLIC_APEX_DOMAIN || 'yourdomain.com';
-    const recipient = `admin@${apexDomain}`;
-
     try {
       const response = await fetch('/api/health/env/resend-test', {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
         cache: 'no-store',
       });
-      const result = await response.json() as { sent?: boolean; to?: string; error?: string };
+      const result = await response.json() as { sent?: boolean; to?: string; id?: string; error?: string };
       if (!response.ok) {
-        const errorKey = result.error ?? 'sendFailed';
-        setResendTestFeedback(t(`resend.errors.${errorKey}`));
-        if (errorKey === 'resendKeyRejected') {
-          setReport((current) => current ? {
-            ...current,
-            checks: { ...current.checks, RESEND_API_KEY: { status: 'invalid' } },
-          } : current);
+        const errorKey = result.error ?? 'resend_send_failed';
+        const translationKey = resendTestErrorKeys[errorKey] ?? 'sendFailed';
+        setResendTestFeedback(t(`resendTest.errors.${translationKey}`));
+        if (errorKey === 'resend_key_rejected' || errorKey === 'resend_key_invalid_format') {
+          updateResendKeyStatus('invalid');
         }
         return;
       }
 
-      setResendTestFeedback(t('resend.sent', { address: result.to ?? recipient }));
-      setReport((current) => current ? {
-        ...current,
-        checks: { ...current.checks, RESEND_API_KEY: { status: 'valid' } },
-      } : current);
+      setResendTestFeedback(t('resendTest.sent', {
+        address: result.to ?? resendTestRecipient,
+        id: result.id ?? '',
+      }));
+      updateResendKeyStatus('valid');
     } catch {
-      setResendTestFeedback(t('resend.errors.sendFailed'));
+      setResendTestFeedback(t('resendTest.errors.sendFailed'));
     } finally {
       setIsSendingResendTest(false);
     }
@@ -218,6 +237,27 @@ export default function EnvironmentHealthPage() {
             {isLoading ? t('checking') : t('submit')}
           </button>
         </form>
+
+        <div className="mt-5 rounded-lg border border-gray-200 p-4 dark:border-gray-800">
+          <p className="text-sm text-gray-600 dark:text-gray-400">
+            {t('resendTest.note', { address: resendTestRecipient })}
+          </p>
+          <button
+            type="button"
+            disabled={isSendingResendTest || !token}
+            onClick={sendResendTestEmail}
+            className="mt-3 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {isSendingResendTest
+              ? t('resendTest.sending')
+              : t('resendTest.button', { address: resendTestRecipient })}
+          </button>
+          {resendTestFeedback && (
+            <p role="status" aria-live="polite" className="mt-3 text-sm text-gray-700 dark:text-gray-300">
+              {resendTestFeedback}
+            </p>
+          )}
+        </div>
 
         {error && (
           <p role="alert" className="mt-5 rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">
