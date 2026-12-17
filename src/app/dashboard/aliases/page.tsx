@@ -162,6 +162,9 @@ export default function AliasManagementPage() {
         return;
       }
       setInvitationLinks((current) => ({ ...current, [alias]: data.url }));
+      setRules((current) => current.map((rule) => rule.alias === alias
+        ? { ...rule, invitation: { expiresAt: data.expiresAt } }
+        : rule));
       setNotice(t('aliases.invitationCreated', { address: `${alias}@${apexDomain}` }));
       let copyFailed = false;
       if (copyImmediately) {
@@ -173,7 +176,6 @@ export default function AliasManagementPage() {
           copyFailed = true;
         }
       }
-      await fetchRules();
       if (copyFailed) setError(t('aliases.invitationCopyError'));
     } catch (inviteError) {
       console.error('Failed to create or copy alias invitation:', inviteError);
@@ -217,8 +219,11 @@ export default function AliasManagementPage() {
         delete next[alias];
         return next;
       });
+      setCopiedInvitationAlias((current) => current === alias ? null : current);
+      setRules((current) => current.map((rule) => rule.alias === alias
+        ? { ...rule, invitation: null }
+        : rule));
       setNotice(t('aliases.invitationRevoked', { address: `${alias}@${apexDomain}` }));
-      await fetchRules();
     } catch (revokeError) {
       console.error('Failed to revoke alias invitation:', revokeError);
       setError(t('aliases.invitationRevokeError'));
@@ -466,7 +471,7 @@ export default function AliasManagementPage() {
                                   type="button"
                                   onClick={() => void copyInvitation(rule.alias!)}
                                   disabled={isSaving}
-                                  className="inline-flex items-center gap-2 rounded-lg border border-blue-200 px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50 dark:border-blue-900 dark:text-blue-300 dark:hover:bg-blue-950/30"
+                                  className="inline-flex w-44 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-blue-200 px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50 dark:border-blue-900 dark:text-blue-300 dark:hover:bg-blue-950/30"
                                 >
                                   {copiedInvitationAlias === rule.alias
                                     ? <Check className="h-4 w-4" />
