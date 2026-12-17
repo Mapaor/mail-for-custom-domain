@@ -25,6 +25,8 @@ One thing we'll want to setup is an admin alias that forwards to one of your per
 
 Now you can use admin@example.com (or whatever you domain is) to register in different apps.
 
+After we have set up the app (at the end of the guides), we'll manually remove this DNS record and Sing Up using the web app. We'll also remove the general TXT ForwardEmail record of all non defined alias to a single email (if you set it up automatically using ForwardEmail provided DNS records).
+
 #### 3. Setting up SMTP2GO
 SMTP2GO is the email sender, the one that will send emails for you via API. To not loose track of things we can sign up in SMTP2GO using precisely admin@example.com.
 
