@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react';
 import Header from '@/components/Header';
 import { useLocale, useTranslations } from 'next-intl';
-import { Users, Trash2, Shield, User as UserIcon, Mail, Calendar, AlertTriangle } from 'lucide-react';
+import { Users, Trash2, Shield, User as UserIcon, Mail, Calendar, AlertTriangle, KeyRound, Copy } from 'lucide-react';
+import { authClient } from '@/lib/auth/client';
 
 interface UserProfile {
   id: string;
@@ -24,6 +25,9 @@ export default function UserManagementPage() {
   const [error, setError] = useState<string | null>(null);
   const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<string | null>(null);
+  const [resettingUserId, setResettingUserId] = useState<string | null>(null);
+  const [temporaryPasswords, setTemporaryPasswords] = useState<Record<string, string>>({});
+  const [copiedPasswordUserId, setCopiedPasswordUserId] = useState<string | null>(null);
 
   const fetchUsers = async (showRefreshing = false) => {
     if (showRefreshing) setIsRefreshing(true);
@@ -50,6 +54,41 @@ export default function UserManagementPage() {
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);
+    }
+  };
+
+  const handleResetPassword = async (user: UserProfile) => {
+    if (!window.confirm(t('users.temporaryPasswordWarning'))) return;
+    setResettingUserId(user.id);
+    setError(null);
+    try {
+      const randomBytes = new Uint8Array(24);
+      window.crypto.getRandomValues(randomBytes);
+      const temporaryPassword = Array.from(randomBytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+      const { error: resetError } = await authClient.admin.setUserPassword({
+        userId: user.id,
+        newPassword: temporaryPassword,
+      });
+      if (resetError) throw resetError;
+      setTemporaryPasswords((current) => ({ ...current, [user.id]: temporaryPassword }));
+    } catch (resetError) {
+      console.error('Failed to reset user password:', resetError);
+      setError(t('users.passwordResetError'));
+    } finally {
+      setResettingUserId(null);
+    }
+  };
+
+  const handleCopyTemporaryPassword = async (userId: string) => {
+    const password = temporaryPasswords[userId];
+    if (!password) return;
+    try {
+      await navigator.clipboard.writeText(password);
+      setCopiedPasswordUserId(userId);
+      window.setTimeout(() => setCopiedPasswordUserId(null), 2000);
+    } catch (copyError) {
+      console.error('Could not copy temporary password:', copyError);
+      setError(t('users.passwordResetError'));
     }
   };
 
@@ -276,6 +315,14 @@ export default function UserManagementPage() {
                         <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                           {user.role === 'user' && (
                             <>
+                              <button
+                                onClick={() => handleResetPassword(user)}
+                                disabled={resettingUserId !== null || deletingUserId !== null}
+                                className="inline-flex items-center gap-1 px-3 py-1 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded disabled:opacity-50 disabled:cursor-not-allowed"
+                              >
+                                <KeyRound className="w-4 h-4" />
+                                {resettingUserId === user.id ? t('users.resettingPassword') : t('users.resetPassword')}
+                              </button>
                               {showDeleteConfirm === user.id ? (
                                 <button
                                   onClick={() => handleDeleteUser(user.id)}
@@ -294,6 +341,17 @@ export default function UserManagementPage() {
                                   <Trash2 className="w-4 h-4" />
                                   {t('users.delete')}
                                 </button>
+                              )}
+                              {temporaryPasswords[user.id] && (
+                                <div className="mt-2 max-w-sm ml-auto text-left whitespace-normal rounded border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 p-3">
+                                  <p className="text-xs font-semibold text-amber-900 dark:text-amber-300">{t('users.temporaryPassword', { alias: user.alias })}</p>
+                                  <p className="my-2 break-all font-mono text-xs text-gray-900 dark:text-gray-100">{temporaryPasswords[user.id]}</p>
+                                  <p className="mb-2 text-xs text-amber-800 dark:text-amber-400">{t('users.temporaryPasswordWarning')}</p>
+                                  <button onClick={() => handleCopyTemporaryPassword(user.id)} className="inline-flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400 hover:underline">
+                                    <Copy className="w-3 h-3" />
+                                    {copiedPasswordUserId === user.id ? t('users.passwordCopied') : t('users.copyPassword')}
+                                  </button>
+                                </div>
                               )}
                             </>
                           )}
