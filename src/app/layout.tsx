@@ -58,6 +58,7 @@ export async function generateMetadata(): Promise<Metadata> {
     icon: [
       { url: "/pwa-icon.svg", type: "image/svg+xml" },
     ],
+    apple: "/apple-touch-icon.png",
   },
   };
 }
