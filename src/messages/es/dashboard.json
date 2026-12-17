@@ -116,6 +116,7 @@
       "invitationActive": "Invitación activa hasta {expires}.",
       "invitationLink": "Enlace de invitación (cópialo manualmente si hace falta)",
       "copyInvitation": "Copiar enlace",
+      "copiedShort": "¡Copiado!",
       "revokeInvitation": "Revocar enlace",
       "generateInvitation": "Generar enlace nuevo",
       "invitationCopied": "Enlace de invitación copiado.",

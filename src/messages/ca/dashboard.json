@@ -116,6 +116,7 @@
       "invitationActive": "Invitació activa fins al {expires}.",
       "invitationLink": "Enllaç d'invitació (copia'l manualment si cal)",
       "copyInvitation": "Copia l'enllaç",
+      "copiedShort": "Copiat!",
       "revokeInvitation": "Revoca l'enllaç",
       "generateInvitation": "Genera un enllaç nou",
       "invitationCopied": "S'ha copiat l'enllaç d'invitació.",

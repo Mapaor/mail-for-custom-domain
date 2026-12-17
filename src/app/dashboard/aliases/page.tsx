@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { AlertCircle, AtSign, Copy, Plus, RefreshCw, Save, Trash2, UserPlus, X, XCircle } from 'lucide-react';
+import { AlertCircle, AtSign, Check, Copy, Plus, RefreshCw, Save, Trash2, UserPlus, X, XCircle } from 'lucide-react';
 import Header from '@/components/Header';
 import { isSimpleForwardingAlias, MAX_FORWARD_EMAIL_RECIPIENTS } from '@/lib/forward-email-rules';
 
@@ -45,6 +45,7 @@ export default function AliasManagementPage() {
   const [recipientsInput, setRecipientsInput] = useState('');
   const [ruleFilter, setRuleFilter] = useState<RuleFilter>('all');
   const [invitationLinks, setInvitationLinks] = useState<Record<string, string>>({});
+  const [copiedInvitationAlias, setCopiedInvitationAlias] = useState<string | null>(null);
 
   const fetchRules = useCallback(async () => {
     setIsLoading(true);
@@ -138,6 +139,13 @@ export default function AliasManagementPage() {
     }
   };
 
+  const markInvitationCopied = (alias: string) => {
+    setCopiedInvitationAlias(alias);
+    window.setTimeout(() => {
+      setCopiedInvitationAlias((current) => current === alias ? null : current);
+    }, 2000);
+  };
+
   const createInvitation = async (alias: string, copyImmediately = false) => {
     setIsSaving(true);
     setError(null);
@@ -159,6 +167,7 @@ export default function AliasManagementPage() {
       if (copyImmediately) {
         try {
           await navigator.clipboard.writeText(data.url);
+          markInvitationCopied(alias);
           setNotice(t('aliases.invitationCopied'));
         } catch {
           copyFailed = true;
@@ -182,6 +191,7 @@ export default function AliasManagementPage() {
     }
     try {
       await navigator.clipboard.writeText(existingLink);
+      markInvitationCopied(alias);
       setNotice(t('aliases.invitationCopied'));
       setError(null);
     } catch (copyError) {
@@ -458,8 +468,12 @@ export default function AliasManagementPage() {
                                   disabled={isSaving}
                                   className="inline-flex items-center gap-2 rounded-lg border border-blue-200 px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50 dark:border-blue-900 dark:text-blue-300 dark:hover:bg-blue-950/30"
                                 >
-                                  <Copy className="h-4 w-4" />
-                                  {t(invitationLinks[rule.alias!] ? 'aliases.copyInvitation' : 'aliases.generateInvitation')}
+                                  {copiedInvitationAlias === rule.alias
+                                    ? <Check className="h-4 w-4" />
+                                    : <Copy className="h-4 w-4" />}
+                                  {t(copiedInvitationAlias === rule.alias
+                                    ? 'aliases.copiedShort'
+                                    : invitationLinks[rule.alias!] ? 'aliases.copyInvitation' : 'aliases.generateInvitation')}
                                 </button>
                                 <button
                                   type="button"
