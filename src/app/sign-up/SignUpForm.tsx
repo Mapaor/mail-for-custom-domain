@@ -33,6 +33,7 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
   const [invitation, setInvitation] = useState<AliasInvitationData | null>(null);
   const invitationTokenRef = useRef<string | null>(null);
   const [invitationLoading, setInvitationLoading] = useState(invitationMode);
+  const [verificationPending, setVerificationPending] = useState(false);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -332,7 +333,8 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
           const dnsError = await dnsResponse.json();
           console.error('DNS creation failed:', dnsError);
           if (dnsError.verificationRequired || (isDnsPromotion && dnsResponse.status === 401)) {
-            setError(invitationMode ? t('invitationVerificationPending') : t('aliasVerificationPending'));
+            if (invitationMode) setVerificationPending(true);
+            else setError(t('aliasVerificationPending'));
             return;
           }
           if (dnsError.profileCreated !== true) {
@@ -353,7 +355,16 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
       router.refresh();
     } catch (err) {
       console.error('Unexpected error during sign-up:', err);
-      setError(t('unexpectedError'));
+      const errorCode = typeof err === 'object' && err !== null && 'code' in err
+        ? String((err as { code?: unknown }).code).toUpperCase()
+        : '';
+      const errorMessage = err instanceof Error ? err.message : '';
+      setError(
+        errorCode === 'USER_ALREADY_EXISTS'
+          || ['User already exists', 'Email already in use'].includes(errorMessage)
+          ? t('accountAlreadyExists')
+          : t('unexpectedError'),
+      );
     } finally {
       setLoading(false);
     }
@@ -364,6 +375,15 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
       {invitationMode && !invitation ? (
         <div role="status" className="text-center text-sm text-gray-600 dark:text-gray-300">
           {invitationLoading ? t('validatingInvitation') : error || t('invitationInvalid')}
+        </div>
+      ) : verificationPending ? (
+        <div role="status" className="space-y-4 text-center">
+          <p className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200">
+            {t('invitationVerificationPending')}
+          </p>
+          <Link href="/sign-in" className="inline-flex w-full items-center justify-center rounded-lg bg-blue-600 px-4 py-3 font-medium text-white hover:bg-blue-700">
+            {t('signIn')}
+          </Link>
         </div>
       ) : (
       <form onSubmit={handleSignUp} className="space-y-5 sm:space-y-6">
@@ -554,14 +574,14 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
       )}
 
       {/* Sign In Link */}
-      <div className="mt-6 text-center">
+      {!verificationPending && <div className="mt-6 text-center">
         <p className="text-gray-600 dark:text-gray-400">
           {t('alreadyHaveAccount')}{' '}
           <Link href="/sign-in" className="text-blue-600 dark:text-blue-400 font-medium hover:text-blue-700 dark:hover:text-blue-300">
             {t('signIn')}
           </Link>
         </p>
-      </div>
+      </div>}
     </div>
   );
 }
