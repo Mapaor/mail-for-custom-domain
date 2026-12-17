@@ -315,6 +315,16 @@ export default function SettingsPage() {
         )}
       </div>
 
+      {/* Info Box */}
+      <div className="mt-6 p-4 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
+        <h3 className="font-semibold mb-2 text-gray-900 dark:text-white">{t('settings.howItWorks')}</h3>
+        <ul className="list-disc list-inside space-y-1 text-sm text-gray-600 dark:text-gray-400">
+          <li>{t('settings.inboxStored')}</li>
+          <li>{t('settings.copySent')}</li>
+          <li>{t('settings.dnsPropagation')}</li>
+        </ul>
+      </div>
+
       {/* Password Settings */}
       <div className="mt-6 bg-white dark:bg-gray-800 rounded-lg shadow p-6">
         <h2 className="text-xl font-semibold mb-4 text-gray-900 dark:text-white">{t('settings.security')}</h2>
@@ -340,16 +350,6 @@ export default function SettingsPage() {
             {changingPassword ? t('settings.changingPassword') : t('settings.changePassword')}
           </button>
         </form>
-      </div>
-
-      {/* Info Box */}
-      <div className="mt-6 p-4 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
-        <h3 className="font-semibold mb-2 text-gray-900 dark:text-white">{t('settings.howItWorks')}</h3>
-        <ul className="list-disc list-inside space-y-1 text-sm text-gray-600 dark:text-gray-400">
-          <li>{t('settings.inboxStored')}</li>
-          <li>{t('settings.copySent')}</li>
-          <li>{t('settings.dnsPropagation')}</li>
-        </ul>
       </div>
 
       {/* Danger Zone */}
