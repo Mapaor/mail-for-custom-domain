@@ -137,11 +137,18 @@ export async function POST(request: NextRequest) {
         ? (profileInsertError as { code?: unknown }).code
         : undefined;
       console.error('Failed to create signup profile:', profileInsertError);
+      const details = typeof profileInsertError === 'object'
+        && profileInsertError !== null
+        && 'message' in profileInsertError
+        && typeof profileInsertError.message === 'string'
+        ? profileInsertError.message
+        : 'Unknown profile insertion error';
       return NextResponse.json(
         {
           error: code === '23505' ? 'This alias is already in use' : 'Failed to create profile',
+          ...(code === '23505' ? {} : { details }),
           profileCreated: false,
-        },
+        }, 
         { status: code === '23505' ? 409 : 500 },
       );
     }
