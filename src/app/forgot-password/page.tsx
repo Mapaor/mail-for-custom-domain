@@ -10,6 +10,7 @@ export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
+  const [sentMessage, setSentMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -17,11 +18,33 @@ export default function ForgotPasswordPage() {
     setLoading(true);
     setError(null);
     try {
+      const statusResponse = await fetch(`/api/password-recovery-status?email=${encodeURIComponent(email.trim())}`, {
+        cache: 'no-store',
+      });
+      const status = await statusResponse.json() as {
+        accountExists?: boolean;
+        forwardingConfigured?: boolean;
+        error?: string;
+      };
+      if (!statusResponse.ok) throw new Error(status.error || 'Unable to check account status');
+
+      if (!status.accountExists) {
+        setSentMessage(t('passwordAccountNotFound'));
+        setSent(true);
+        return;
+      }
+      if (!status.forwardingConfigured) {
+        setSentMessage(t('passwordResetNoForward'));
+        setSent(true);
+        return;
+      }
+
       const { error: requestError } = await authClient.requestPasswordReset({
         email: email.trim(),
         redirectTo: `${window.location.origin}/reset-password`,
       });
       if (requestError) throw requestError;
+      setSentMessage(t('passwordResetSent'));
       setSent(true);
     } catch (requestError) {
       console.error('Password reset request failed:', requestError);
@@ -37,8 +60,7 @@ export default function ForgotPasswordPage() {
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-3">{t('forgotPasswordTitle')}</h1>
         {sent ? (
           <div className="space-y-4">
-            <p className="text-gray-600 dark:text-gray-300">{t('passwordResetSent')}</p>
-            <p className="text-sm text-gray-500 dark:text-gray-400">{t('passwordResetNoForward')}</p>
+            <p className="text-gray-600 dark:text-gray-300">{sentMessage}</p>
             <Link href="/sign-in" className="inline-block text-blue-600 dark:text-blue-400 hover:underline">{t('goToSignIn')}</Link>
           </div>
         ) : (
