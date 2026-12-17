@@ -257,3 +257,6 @@ from information_schema.routines
 where routine_schema = 'public'
   and routine_name in ('update_updated_at_column', 'alias_exists')
 order by routine_name;
+
+-- Refresh the Neon Data API/PostgREST schema cache after applying DDL.
+NOTIFY pgrst, 'reload schema';
