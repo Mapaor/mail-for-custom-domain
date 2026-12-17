@@ -8,6 +8,39 @@ import { useState } from 'react';
 import { MoreVertical, Paperclip, Reply, Download, Trash2, Mail, Pin } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
+function renderPlainTextWithLinks(text: string) {
+  const urlPattern = /https?:\/\/[^\s<>"']+|www\.[^\s<>"']+/gi;
+  const parts: React.ReactNode[] = [];
+  let lastIndex = 0;
+
+  for (const match of text.matchAll(urlPattern)) {
+    const rawUrl = match[0];
+    const trailingPunctuation = rawUrl.match(/[.,!?;:)]*$/)?.[0] ?? '';
+    const url = rawUrl.slice(0, rawUrl.length - trailingPunctuation.length);
+    const start = match.index ?? 0;
+
+    if (start > lastIndex) parts.push(text.slice(lastIndex, start));
+    if (url) {
+      parts.push(
+        <a
+          key={start}
+          href={url.startsWith('www.') ? `https://${url}` : url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-blue-600 underline hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+        >
+          {url}
+        </a>
+      );
+    }
+    if (trailingPunctuation) parts.push(trailingPunctuation);
+    lastIndex = start + rawUrl.length;
+  }
+
+  if (lastIndex < text.length) parts.push(text.slice(lastIndex));
+  return parts;
+}
+
 interface EmailDetailProps {
   email: Email;
   onClose: () => void;
@@ -253,7 +286,7 @@ export default function EmailDetail({ email, onClose, onDelete, onMarkUnread, on
           />
         ) : (
           <div className="whitespace-pre-wrap text-gray-800 dark:text-gray-200">
-            {email.body}
+            {renderPlainTextWithLinks(email.body ?? '')}
           </div>
         )}
       </div>
