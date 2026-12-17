@@ -33,6 +33,11 @@ function messageKey(message: string): string {
     case 'The DMARC TXT must declare v=DMARC1 and a valid p policy': return 'dmarcInvalid';
     case 'Cloudflare denied access to DNS records required for mail checks': return 'mailDnsReadDenied';
     case 'Cloudflare DNS record check failed': return 'mailDnsCheckFailed';
+    case 'Invalid Resend API key format': return 'resendKeyFormatInvalid';
+    case 'Resend rejected the API key': return 'resendKeyRejected';
+    case 'Resend key cannot list domains; a sending-only key can be verified with the test email button': return 'resendKeySendingOnly';
+    case 'Resend API key verification request failed': return 'resendKeyUnavailable';
+    case 'Resend returned an unexpected domains response': return 'resendUnexpectedResponse';
     case 'Required application tables are missing': return 'neonTablesMissing';
     case 'Required application table public.emails is missing': return 'neonEmailsTableMissing';
     case 'Required application table public.profiles is missing': return 'neonProfilesTableMissing';
@@ -63,6 +68,12 @@ function messageKey(message: string): string {
     case 'Site health endpoint could not be reached': return 'siteHealthUnavailable';
     case 'VAPID public keys do not match': return 'vapidMismatch';
     case 'VAPID key configuration is invalid': return 'vapidInvalid';
+    case 'Resend DKIM TXT record was not found': return 'resendDkimMissing';
+    case 'Resend DKIM TXT record has no public key': return 'resendDkimInvalid';
+    case 'Resend CNAME send.rs was not found': return 'resendSendMissing';
+    case 'Resend CNAME send.rs has an unexpected target or is proxied': return 'resendSendInvalid';
+    case 'Resend CNAME rsend.rs was not found': return 'resendReturnPathMissing';
+    case 'Resend CNAME rsend.rs has an unexpected target or is proxied': return 'resendReturnPathInvalid';
     default: return 'other';
   }
 }
@@ -84,6 +95,8 @@ export default function EnvironmentHealthPage() {
   const [report, setReport] = useState<HealthReport | null>(null);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isSendingResendTest, setIsSendingResendTest] = useState(false);
+  const [resendTestFeedback, setResendTestFeedback] = useState('');
 
   async function checkEnvironment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -112,6 +125,43 @@ export default function EnvironmentHealthPage() {
       setError(t('errors.connection')); 
     } finally {
       setIsLoading(false);
+    }
+  }
+
+  async function sendResendTestEmail() {
+    setIsSendingResendTest(true);
+    setResendTestFeedback('');
+    const apexDomain = process.env.NEXT_PUBLIC_APEX_DOMAIN || 'yourdomain.com';
+    const recipient = `admin@${apexDomain}`;
+
+    try {
+      const response = await fetch('/api/health/env/resend-test', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+      });
+      const result = await response.json() as { sent?: boolean; to?: string; error?: string };
+      if (!response.ok) {
+        const errorKey = result.error ?? 'sendFailed';
+        setResendTestFeedback(t(`resend.errors.${errorKey}`));
+        if (errorKey === 'resendKeyRejected') {
+          setReport((current) => current ? {
+            ...current,
+            checks: { ...current.checks, RESEND_API_KEY: { status: 'invalid' } },
+          } : current);
+        }
+        return;
+      }
+
+      setResendTestFeedback(t('resend.sent', { address: result.to ?? recipient }));
+      setReport((current) => current ? {
+        ...current,
+        checks: { ...current.checks, RESEND_API_KEY: { status: 'valid' } },
+      } : current);
+    } catch {
+      setResendTestFeedback(t('resend.errors.sendFailed'));
+    } finally {
+      setIsSendingResendTest(false);
     }
   }
 

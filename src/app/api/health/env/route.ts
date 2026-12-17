@@ -52,7 +52,17 @@ function isAuthorized(request: NextRequest, expectedPassword: string): boolean {
   return provided.length === expected.length && timingSafeEqual(provided, expected);
 }
 
-async function verifyCloudflare(): Promise<{ token: EnvCheck; zone: EnvCheck; adminDns: EnvCheck; spf: EnvCheck; dkim: EnvCheck; dmarc: EnvCheck }> {
+async function verifyCloudflare(): Promise<{
+  token: EnvCheck;
+  zone: EnvCheck;
+  adminDns: EnvCheck;
+  spf: EnvCheck;
+  dkim: EnvCheck;
+  dmarc: EnvCheck;
+  resendDkim: EnvCheck;
+  resendSend: EnvCheck;
+  resendReturnPath: EnvCheck;
+}> {
   const token = process.env.CLOUDFLARE_API_KEY?.trim();
   const zoneId = process.env.CLOUDFLARE_ZONE_ID?.trim();
   const apexDomain = process.env.NEXT_PUBLIC_APEX_DOMAIN?.trim();
@@ -64,6 +74,9 @@ async function verifyCloudflare(): Promise<{ token: EnvCheck; zone: EnvCheck; ad
       spf: { status: 'not_applicable' },
       dkim: { status: 'not_applicable' },
       dmarc: { status: 'not_applicable' },
+      resendDkim: { status: 'not_applicable' },
+      resendSend: { status: 'not_applicable' },
+      resendReturnPath: { status: 'not_applicable' },
     };
   }
   if (!zoneId) {
@@ -74,6 +87,9 @@ async function verifyCloudflare(): Promise<{ token: EnvCheck; zone: EnvCheck; ad
       spf: { status: 'not_applicable' },
       dkim: { status: 'not_applicable' },
       dmarc: { status: 'not_applicable' },
+      resendDkim: { status: 'not_applicable' },
+      resendSend: { status: 'not_applicable' },
+      resendReturnPath: { status: 'not_applicable' },
     };
   }
 
@@ -103,6 +119,9 @@ async function verifyCloudflare(): Promise<{ token: EnvCheck; zone: EnvCheck; ad
           spf: unavailable,
           dkim: unavailable,
           dmarc: unavailable,
+          resendDkim: unavailable,
+          resendSend: unavailable,
+          resendReturnPath: unavailable,
         };
       }
       if (!apexDomain) {
@@ -114,11 +133,17 @@ async function verifyCloudflare(): Promise<{ token: EnvCheck; zone: EnvCheck; ad
           spf: domainMissing,
           dkim: domainMissing,
           dmarc: domainMissing,
+          resendDkim: domainMissing,
+          resendSend: domainMissing,
+          resendReturnPath: domainMissing,
         };
       }
-      const [dkim, dmarc] = await Promise.all([
+      const [dkim, dmarc, resendDkim, resendSend, resendReturnPath] = await Promise.all([
         verifyDkimDns(token, zoneId, apexDomain),
         verifyDmarcDns(token, zoneId, apexDomain),
+        verifyResendDkimDns(token, zoneId, apexDomain),
+        verifyResendCnameDns(token, zoneId, apexDomain, 'send.rs', (target) => target === 'send.forge.rmta.net'),
+        verifyResendCnameDns(token, zoneId, apexDomain, 'rsend.rs', (target) => target.startsWith('rsend-') && target.endsWith('.forge.rmta.net')),
       ]);
       return {
         token: { status: 'valid' },
@@ -127,6 +152,9 @@ async function verifyCloudflare(): Promise<{ token: EnvCheck; zone: EnvCheck; ad
         spf: checkSpfDns(records, apexDomain),
         dkim,
         dmarc,
+        resendDkim,
+        resendSend,
+        resendReturnPath,
       };
     }
     if (response.status === 401) {
@@ -137,6 +165,9 @@ async function verifyCloudflare(): Promise<{ token: EnvCheck; zone: EnvCheck; ad
         spf: { status: 'unverified' },
         dkim: { status: 'unverified' },
         dmarc: { status: 'unverified' },
+        resendDkim: { status: 'unverified' },
+        resendSend: { status: 'unverified' },
+        resendReturnPath: { status: 'unverified' },
       };
     }
     if (response.status === 403 || response.status === 404 || response.status === 400) {
@@ -147,6 +178,9 @@ async function verifyCloudflare(): Promise<{ token: EnvCheck; zone: EnvCheck; ad
         spf: { status: 'unverified' },
         dkim: { status: 'unverified' },
         dmarc: { status: 'unverified' },
+        resendDkim: { status: 'unverified' },
+        resendSend: { status: 'unverified' },
+        resendReturnPath: { status: 'unverified' },
       };
     }
     return {
@@ -156,10 +190,23 @@ async function verifyCloudflare(): Promise<{ token: EnvCheck; zone: EnvCheck; ad
       spf: { status: 'unverified', message: 'Cloudflare verification request failed' },
       dkim: { status: 'unverified', message: 'Cloudflare verification request failed' },
       dmarc: { status: 'unverified', message: 'Cloudflare verification request failed' },
+      resendDkim: { status: 'unverified', message: 'Cloudflare verification request failed' },
+      resendSend: { status: 'unverified', message: 'Cloudflare verification request failed' },
+      resendReturnPath: { status: 'unverified', message: 'Cloudflare verification request failed' },
     };
   } catch {
     const unavailable = { status: 'unverified' as const, message: 'Cloudflare verification request failed' };
-    return { token: unavailable, zone: unavailable, adminDns: unavailable, spf: unavailable, dkim: unavailable, dmarc: unavailable };
+    return {
+      token: unavailable,
+      zone: unavailable,
+      adminDns: unavailable,
+      spf: unavailable,
+      dkim: unavailable,
+      dmarc: unavailable,
+      resendDkim: unavailable,
+      resendSend: unavailable,
+      resendReturnPath: unavailable,
+    };
   }
 }
 
@@ -324,10 +371,97 @@ async function verifyDmarcDns(token: string, zoneId: string, apexDomain: string)
     : { status: 'invalid', message: 'The DMARC TXT must declare v=DMARC1 and a valid p policy' };
 }
 
+async function verifyResendDkimDns(token: string, zoneId: string, apexDomain: string): Promise<EnvCheck> {
+  const name = `resend._domainkey.rs.${apexDomain}`;
+  const result = await readCloudflareDnsRecords(token, zoneId, 'TXT', name);
+  if ('error' in result) return result.error;
+
+  const normalizedName = normalizeDnsName(name);
+  const matchingRecords = result.records.filter((record) => {
+    if (typeof record !== 'object' || record === null) return false;
+    const dnsRecord = record as { type?: unknown; name?: unknown; content?: unknown };
+    return dnsRecord.type === 'TXT' && typeof dnsRecord.name === 'string' &&
+      normalizeDnsName(dnsRecord.name) === normalizedName && typeof dnsRecord.content === 'string';
+  }) as Array<{ content: string }>;
+  if (matchingRecords.length === 0) return { status: 'missing', message: 'Resend DKIM TXT record was not found' };
+
+  const hasPublicKey = matchingRecords.some(({ content }) => normalizeTxtContent(content)
+    .split(';')
+    .some((tag) => tag.trim().toLowerCase().startsWith('p=') && tag.trim().slice(2).trim().length > 0));
+  return hasPublicKey
+    ? { status: 'valid' }
+    : { status: 'invalid', message: 'Resend DKIM TXT record has no public key' };
+}
+
+async function verifyResendCnameDns(
+  token: string,
+  zoneId: string,
+  apexDomain: string,
+  relativeName: string,
+  targetMatches: (target: string) => boolean,
+): Promise<EnvCheck> {
+  const name = `${relativeName}.${apexDomain}`;
+  const result = await readCloudflareDnsRecords(token, zoneId, 'CNAME', name);
+  if ('error' in result) return result.error;
+
+  const normalizedName = normalizeDnsName(name);
+  const matchingRecords = result.records.filter((record) => {
+    if (typeof record !== 'object' || record === null) return false;
+    const dnsRecord = record as { type?: unknown; name?: unknown };
+    return dnsRecord.type === 'CNAME' && typeof dnsRecord.name === 'string' &&
+      normalizeDnsName(dnsRecord.name) === normalizedName;
+  }) as Array<{ content?: unknown; proxied?: unknown }>;
+  if (matchingRecords.length === 0) {
+    return { status: 'missing', message: `Resend CNAME ${relativeName} was not found` };
+  }
+
+  const correctRecord = matchingRecords.some((record) =>
+    typeof record.content === 'string' && targetMatches(normalizeDnsName(record.content)) && record.proxied !== true,
+  );
+  return correctRecord
+    ? { status: 'valid' }
+    : { status: 'invalid', message: `Resend CNAME ${relativeName} has an unexpected target or is proxied` };
+}
+
 function isCloudflareSuccess(body: unknown): boolean {
   return typeof body === 'object' && body !== null && 'success' in body &&
     (body as { success?: unknown }).success === true;
 }
+
+async function verifyResendApiKey(): Promise<EnvCheck> {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  if (!apiKey) return { status: 'missing' };
+  if (!/^re_[A-Za-z0-9_-]{20,}$/.test(apiKey)) {
+    return { status: 'invalid', message: 'Invalid Resend API key format' };
+  }
+
+  try {
+    const response = await fetch('https://api.resend.com/domains?limit=1', {
+      headers: { Authorization: `Bearer ${apiKey}` },
+      signal: AbortSignal.timeout(8000),
+      cache: 'no-store',
+    });
+    if (response.status === 401) {
+      return { status: 'invalid', message: 'Resend rejected the API key' };
+    }
+    if (response.status === 403) {
+      return {
+        status: 'format_valid',
+        message: 'Resend key cannot list domains; a sending-only key can be verified with the test email button',
+      };
+    }
+    if (!response.ok) return { status: 'unverified', message: 'Resend API key verification request failed' };
+
+    const body: unknown = await response.json();
+    return typeof body === 'object' && body !== null && 'data' in body &&
+      Array.isArray((body as { data?: unknown }).data)
+      ? { status: 'valid' }
+      : { status: 'unverified', message: 'Resend returned an unexpected domains response' };
+  } catch {
+    return { status: 'unverified', message: 'Resend API key verification request failed' };
+  }
+}
+
 
 async function verifySmtp2goApiKey(): Promise<EnvCheck> {
   const apiKey = process.env.SMTP2GO_API_KEY?.trim();
@@ -639,9 +773,10 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const [cloudflare, smtp2go, neonAuth, neonDataApi, neonDatabaseChecks, siteUrl] = await Promise.all([
+  const [cloudflare, smtp2go, resendApiKey, neonAuth, neonDataApi, neonDatabaseChecks, siteUrl] = await Promise.all([
     verifyCloudflare(),
     verifySmtp2goApiKey(),
+    verifyResendApiKey(),
     verifyNeonAuth(),
     verifyNeonDataApi(),
     verifyNeonDatabase(),
@@ -651,6 +786,7 @@ export async function GET(request: NextRequest) {
     NEXT_PUBLIC_APEX_DOMAIN: configuredEnv('NEXT_PUBLIC_APEX_DOMAIN', () => isValidDomain('NEXT_PUBLIC_APEX_DOMAIN')),
     NEXT_PUBLIC_SITE_URL: siteUrl,
     SMTP2GO_API_KEY: smtp2go,
+    RESEND_API_KEY: resendApiKey,
     CLOUDFLARE_API_KEY: cloudflare.token,
     CLOUDFLARE_ZONE_ID: cloudflare.zone,
     NEON_AUTH_BASE_URL: neonAuth.baseUrl,
@@ -673,6 +809,9 @@ export async function GET(request: NextRequest) {
     spfRecord: cloudflare.spf,
     dkimRecord: cloudflare.dkim,
     dmarcRecord: cloudflare.dmarc,
+    resendDkimRecord: cloudflare.resendDkim,
+    resendSendRecord: cloudflare.resendSend,
+    resendReturnPathRecord: cloudflare.resendReturnPath,
     emailsTable: neonDatabaseChecks['public.emails'],
     profilesTable: neonDatabaseChecks['public.profiles'],
     pushSubscriptionsTable: neonDatabaseChecks['public.push_subscriptions'],
