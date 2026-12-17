@@ -3,7 +3,11 @@ import { auth, getAuthToken } from '@/lib/auth/server';
 import { createAuthedClient } from '@/lib/neon/client';
 import { ensureProfileForAuthUser } from '@/lib/neon/profiles';
 import { ensureForwardEmailAlias, ensureForwardEmailMXRecords, listForwardEmailDNS, setUserForwardTo } from '@/lib/cloudflare';
-import { parseForwardEmailRecords } from '@/lib/forward-email-rules';
+import { isEmailForwardingTarget, parseForwardEmailRecords } from '@/lib/forward-email-rules';
+import { ALIAS_INVITATION_COOKIE, consumeAliasInvitation, hashAliasInvitationToken } from '@/lib/alias-invitations';
+import { sql } from '@/lib/neon/server';
+
+const APEX_DOMAIN = (process.env.NEXT_PUBLIC_APEX_DOMAIN || 'example.com').replace(/\.$/, '').toLowerCase();
 
 export async function POST(request: NextRequest) {
   let profileCreated = false;
@@ -40,6 +44,8 @@ export async function POST(request: NextRequest) {
     const profileAlias = emailSeparator > 0
       ? session.user.email.slice(0, emailSeparator).toLowerCase()
       : '';
+    const invitationSignup = body?.invitation === true;
+    const inviteToken = request.cookies.get(ALIAS_INVITATION_COOKIE)?.value || '';
     const { forwardTo: requestedForwardTo } = body ?? {};
     const forwardTo = typeof requestedForwardTo === 'string'
       ? requestedForwardTo.trim() || null
@@ -67,6 +73,9 @@ export async function POST(request: NextRequest) {
     }
 
     const alias = profileAlias;
+    if (invitationSignup && session.user.email.trim().toLowerCase() !== `${alias}@${APEX_DOMAIN}`) {
+      return NextResponse.json({ error: 'Invitation must be accepted with the alias email address', profileCreated: false }, { status: 403 });
+    }
     const dnsResult = await listForwardEmailDNS();
     if (!dnsResult.success || !dnsResult.records) {
       return NextResponse.json(
@@ -75,8 +84,40 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const claimsExistingRule = parseForwardEmailRecords(dnsResult.records)
-      .some((entry) => entry.alias === alias);
+    const aliasEntries = parseForwardEmailRecords(dnsResult.records)
+      .filter((entry) => entry.alias === alias);
+    const claimsExistingRule = aliasEntries.length > 0;
+    const activeInvitations = claimsExistingRule
+      ? await sql`
+        SELECT 1 FROM public.alias_invitations
+        WHERE lower(alias) = ${alias}
+          AND expires_at > NOW()
+          AND revoked_at IS NULL
+          AND used_at IS NULL
+        LIMIT 1
+      `
+      : [];
+    if (activeInvitations.length > 0 && !invitationSignup) {
+      return NextResponse.json({ error: 'This alias requires its invitation link', profileCreated: false }, { status: 403 });
+    }
+    if (invitationSignup) {
+      if (!inviteToken) {
+        return NextResponse.json({ error: 'Invitation is required', profileCreated: false }, { status: 403 });
+      }
+      const invitations = await sql`
+        SELECT alias
+        FROM public.alias_invitations
+        WHERE token_hash = ${hashAliasInvitationToken(inviteToken)}
+          AND lower(alias) = ${alias}
+          AND expires_at > NOW()
+          AND revoked_at IS NULL
+          AND used_at IS NULL
+        LIMIT 1
+      `;
+      if (invitations.length === 0 || !claimsExistingRule) {
+        return NextResponse.json({ error: 'Invitation link is invalid or expired', profileCreated: false }, { status: 403 });
+      }
+    }
     if (claimsExistingRule && session.user.emailVerified !== true) {
       return NextResponse.json(
         {
@@ -105,12 +146,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Keep the profile email in sync with the auth identity before provisioning DNS.
+    const profileForwardTo = invitationSignup
+      ? aliasEntries.find((entry) => isEmailForwardingTarget(entry.recipient))?.recipient ?? null
+      : forwardTo;
+
+    // Keep the profile email in sync without replacing the invited alias's existing DNS destinations.
     const { error: profileUpdateError } = await dbClient
       .from('profiles')
       .update({
         email: session.user.email,
-        forward_to: forwardTo,
+        forward_to: profileForwardTo,
       })
       .eq('id', session.user.id);
 
@@ -123,7 +168,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Reuse a DNS-only alias when a verified user claims it; otherwise provision a new rule.
-    const result = await ensureForwardEmailAlias(alias, forwardTo);
+    const result = await ensureForwardEmailAlias(alias, invitationSignup ? null : forwardTo);
 
     if (!result.success) {
       return NextResponse.json(
@@ -144,7 +189,7 @@ export async function POST(request: NextRequest) {
         .from('profiles')
         .update({
           dns_record_id: result.record.id,
-          forward_to: forwardTo,
+          forward_to: profileForwardTo,
           email: session.user.email,
         })
         .eq('id', session.user.id);
@@ -155,12 +200,32 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    return NextResponse.json({
+    if (invitationSignup) {
+      const consumed = await consumeAliasInvitation(inviteToken, alias, session.user.id);
+      if (!consumed) {
+        return NextResponse.json(
+          { error: 'Invitation link is no longer valid', profileCreated },
+          { status: 409 },
+        );
+      }
+    }
+
+    const response = NextResponse.json({
       success: true,
       record: result.record,
       message: 'DNS record created successfully',
       profileCreated,
     });
+    if (invitationSignup) {
+      response.cookies.set(ALIAS_INVITATION_COOKIE, '', {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        path: '/api',
+        maxAge: 0,
+      });
+    }
+    return response;
   } catch (error) {
     console.error('Error in DNS API:', error);
     return NextResponse.json(

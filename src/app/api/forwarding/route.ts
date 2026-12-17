@@ -4,9 +4,13 @@ import { createAuthedClient } from '@/lib/neon/client';
 import { ensureProfileForAuthUser } from '@/lib/neon/profiles';
 import { ensureForwardEmailAlias, ensureForwardEmailMXRecords, listForwardEmailDNS, setUserForwardTo } from '@/lib/cloudflare';
 import { parseForwardEmailRecords } from '@/lib/forward-email-rules';
+import { ALIAS_INVITATION_COOKIE, consumeAliasInvitation, hashAliasInvitationToken } from '@/lib/alias-invitations';
+import { sql } from '@/lib/neon/server';
+
+const APEX_DOMAIN = (process.env.NEXT_PUBLIC_APEX_DOMAIN || 'example.com').replace(/\.$/, '').toLowerCase();
 
 // GET - Get current forwarding configuration for authenticated user
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     // Get authenticated user
     const { data: session } = await auth.getSession();
@@ -38,9 +42,36 @@ export async function GET() {
     let { data: profile, error: profileError } = await getProfile();
     if (profileError || !profile) {
       const dnsResult = await listForwardEmailDNS();
+      const profileAlias = session.user.email.slice(0, session.user.email.lastIndexOf('@')).toLowerCase();
       const hasExistingRule = dnsResult.success && dnsResult.records
-        ? parseForwardEmailRecords(dnsResult.records).some((entry) => entry.alias === session.user.email!.slice(0, session.user.email!.lastIndexOf('@')).toLowerCase())
+        ? parseForwardEmailRecords(dnsResult.records).some((entry) => entry.alias === profileAlias)
         : false;
+      if (hasExistingRule) {
+        const pendingInvitations = await sql`
+          SELECT token_hash FROM public.alias_invitations
+          WHERE lower(alias) = ${profileAlias}
+            AND expires_at > NOW()
+            AND revoked_at IS NULL
+            AND used_at IS NULL
+          LIMIT 1
+        `;
+        const invitationToken = request.cookies.get(ALIAS_INVITATION_COOKIE)?.value;
+        if (pendingInvitations.length > 0) {
+          if (!invitationToken
+            || hashAliasInvitationToken(invitationToken) !== (pendingInvitations[0] as { token_hash: string }).token_hash) {
+            return NextResponse.json(
+              { error: 'This alias requires its invitation link' },
+              { status: 403 },
+            );
+          }
+          if (session.user.email.trim().toLowerCase() !== `${profileAlias}@${APEX_DOMAIN}`) {
+            return NextResponse.json(
+              { error: 'Invitation must be accepted with the alias email address' },
+              { status: 403 },
+            );
+          }
+        }
+      }
       if (hasExistingRule && session.user.emailVerified !== true) {
         return NextResponse.json(
           { error: 'Email verification is required to claim an existing alias' },
@@ -59,6 +90,7 @@ export async function GET() {
       );
     }
 
+    let inboxProvisioned = !!profile.dns_record_id;
     if (!profile.dns_record_id && session.user.emailVerified === true) {
       const dnsResult = await listForwardEmailDNS();
       const hasExistingRule = dnsResult.success && dnsResult.records
@@ -67,6 +99,7 @@ export async function GET() {
       if (hasExistingRule) {
         const aliasResult = await ensureForwardEmailAlias(profile.alias, profile.forward_to);
         if (aliasResult.success && aliasResult.record?.id) {
+          inboxProvisioned = true;
           await dbClient
             .from('profiles')
             .update({ dns_record_id: aliasResult.record.id })
@@ -88,7 +121,11 @@ export async function GET() {
       }
     }
 
-    return NextResponse.json({
+    const invitationToken = request.cookies.get(ALIAS_INVITATION_COOKIE)?.value;
+    const invitationCompleted = invitationToken && session.user.emailVerified === true && inboxProvisioned
+      ? await consumeAliasInvitation(invitationToken, profile.alias, session.user.id)
+      : false;
+    const response = NextResponse.json({
       success: true,
       alias: profile.alias,
       email: session.user.email,
@@ -96,6 +133,16 @@ export async function GET() {
       role: profile.role,
       forwarding_enabled: !!profile.forward_to,
     });
+    if (invitationCompleted) {
+      response.cookies.set(ALIAS_INVITATION_COOKIE, '', {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        path: '/api',
+        maxAge: 0,
+      });
+    }
+    return response;
   } catch (error) {
     console.error('Get forwarding error:', error);
     return NextResponse.json(

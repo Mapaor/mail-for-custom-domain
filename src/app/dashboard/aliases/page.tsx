@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { AlertCircle, AtSign, Plus, RefreshCw, Save, Trash2, X } from 'lucide-react';
+import { AlertCircle, AtSign, Copy, Plus, RefreshCw, Save, Trash2, UserPlus, X, XCircle } from 'lucide-react';
 import Header from '@/components/Header';
 import { isSimpleForwardingAlias, MAX_FORWARD_EMAIL_RECIPIENTS } from '@/lib/forward-email-rules';
 
@@ -14,6 +14,7 @@ interface AliasRule {
   recordCount: number;
   hasDnsRule: boolean;
   profile: { email: string; forwardTo: string | null; role: string } | null;
+  invitation: { expiresAt: string } | null;
 }
 
 function parseRecipientInput(value: string): string[] {
@@ -43,6 +44,7 @@ export default function AliasManagementPage() {
   const [aliasInput, setAliasInput] = useState('');
   const [recipientsInput, setRecipientsInput] = useState('');
   const [ruleFilter, setRuleFilter] = useState<RuleFilter>('all');
+  const [invitationLinks, setInvitationLinks] = useState<Record<string, string>>({});
 
   const fetchRules = useCallback(async () => {
     setIsLoading(true);
@@ -131,6 +133,85 @@ export default function AliasManagementPage() {
     } catch (saveError) {
       console.error('Failed to save alias rule:', saveError);
       setError(t('aliases.connectionError'));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const createInvitation = async (alias: string, copyImmediately = false) => {
+    setIsSaving(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const response = await fetch('/api/admin/alias-invitations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ alias }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success || typeof data.url !== 'string') {
+        setError(data.error || t('aliases.invitationCreateError'));
+        return;
+      }
+      setInvitationLinks((current) => ({ ...current, [alias]: data.url }));
+      setNotice(t('aliases.invitationCreated', { address: `${alias}@${apexDomain}` }));
+      let copyFailed = false;
+      if (copyImmediately) {
+        try {
+          await navigator.clipboard.writeText(data.url);
+          setNotice(t('aliases.invitationCopied'));
+        } catch {
+          copyFailed = true;
+        }
+      }
+      await fetchRules();
+      if (copyFailed) setError(t('aliases.invitationCopyError'));
+    } catch (inviteError) {
+      console.error('Failed to create or copy alias invitation:', inviteError);
+      setError(t('aliases.invitationCreateError'));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const copyInvitation = async (alias: string) => {
+    const existingLink = invitationLinks[alias];
+    if (!existingLink) {
+      await createInvitation(alias, true);
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(existingLink);
+      setNotice(t('aliases.invitationCopied'));
+      setError(null);
+    } catch (copyError) {
+      console.error('Failed to copy alias invitation link:', copyError);
+      setError(t('aliases.invitationCopyError'));
+    }
+  };
+
+  const revokeInvitation = async (alias: string) => {
+    if (!window.confirm(t('aliases.confirmRevokeInvitation', { address: `${alias}@${apexDomain}` }))) return;
+    setIsSaving(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const response = await fetch(`/api/admin/alias-invitations?alias=${encodeURIComponent(alias)}`, { method: 'DELETE' });
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        setError(data.error || t('aliases.invitationRevokeError'));
+        return;
+      }
+      setInvitationLinks((current) => {
+        const next = { ...current };
+        delete next[alias];
+        return next;
+      });
+      setNotice(t('aliases.invitationRevoked', { address: `${alias}@${apexDomain}` }));
+      await fetchRules();
+    } catch (revokeError) {
+      console.error('Failed to revoke alias invitation:', revokeError);
+      setError(t('aliases.invitationRevokeError'));
     } finally {
       setIsSaving(false);
     }
@@ -301,6 +382,7 @@ export default function AliasManagementPage() {
                             {!rule.hasDnsRule && <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">{t('aliases.missingDns')}</span>}
                           </div>
                           {rule.profile && <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('aliases.userEmail', { email: rule.profile.email })}</p>}
+                          {rule.invitation && !rule.profile && <p className="mt-1 text-xs text-blue-700 dark:text-blue-300">{t('aliases.invitationActive', { expires: new Date(rule.invitation.expiresAt).toLocaleDateString() })}</p>}
                           <div className="mt-3 space-y-2">
                             {rule.emailRecipients.length > 0 ? (
                               <div>
@@ -343,7 +425,53 @@ export default function AliasManagementPage() {
                           </div>
                         </div>
                         {editable && (
-                          <div className="flex shrink-0 gap-2">
+                          <div className="flex min-w-0 shrink-0 flex-wrap gap-2 sm:w-64">
+                            {!rule.profile && rule.invitation && invitationLinks[rule.alias!] && (
+                              <div className="basis-full">
+                                <label htmlFor={`alias-invite-${rule.alias}`} className="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">{t('aliases.invitationLink')}</label>
+                                <input
+                                  id={`alias-invite-${rule.alias}`}
+                                  type="text"
+                                  readOnly
+                                  value={invitationLinks[rule.alias!]}
+                                  onFocus={(event) => event.currentTarget.select()}
+                                  className="w-full rounded-md border border-gray-300 bg-gray-50 px-2 py-1.5 font-mono text-xs text-gray-700 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-300"
+                                />
+                              </div>
+                            )}
+                            {!rule.profile && rule.hasDnsRule && !rule.invitation && (
+                              <button
+                                type="button"
+                                onClick={() => void createInvitation(rule.alias!)}
+                                disabled={isSaving}
+                                className="inline-flex items-center gap-2 rounded-lg border border-blue-200 px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50 dark:border-blue-900 dark:text-blue-300 dark:hover:bg-blue-950/30"
+                              >
+                                <UserPlus className="h-4 w-4" />
+                                {t('aliases.promote')}
+                              </button>
+                            )}
+                            {!rule.profile && rule.invitation && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => void copyInvitation(rule.alias!)}
+                                  disabled={isSaving}
+                                  className="inline-flex items-center gap-2 rounded-lg border border-blue-200 px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50 dark:border-blue-900 dark:text-blue-300 dark:hover:bg-blue-950/30"
+                                >
+                                  <Copy className="h-4 w-4" />
+                                  {t(invitationLinks[rule.alias!] ? 'aliases.copyInvitation' : 'aliases.generateInvitation')}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => void revokeInvitation(rule.alias!)}
+                                  disabled={isSaving}
+                                  className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/30"
+                                >
+                                  <XCircle className="h-4 w-4" />
+                                  {t('aliases.revokeInvitation')}
+                                </button>
+                              </>
+                            )}
                             <button type="button" onClick={() => beginEdit(rule)} className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700">{t('aliases.edit')}</button>
                           </div>
                         )}

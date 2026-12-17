@@ -52,9 +52,10 @@ export async function GET() {
   if (!admin.ok) return admin.response;
 
   try {
-    const [dnsResult, profiles] = await Promise.all([
+    const [dnsResult, profiles, invitations] = await Promise.all([
       listForwardEmailDNS(),
       sql`SELECT id, alias, email, forward_to, role FROM public.profiles ORDER BY alias ASC`,
+      sql`SELECT alias, expires_at FROM public.alias_invitations WHERE used_at IS NULL AND revoked_at IS NULL AND expires_at > NOW()`,
     ]);
 
     if (!dnsResult.success || !dnsResult.records) {
@@ -79,6 +80,11 @@ export async function GET() {
       role: string;
     }>) {
       profileByAlias.set(profile.alias.toLowerCase(), profile);
+    }
+
+    const invitationByAlias = new Map<string, { expiresAt: string }>();
+    for (const invitation of invitations as Array<{ alias: string; expires_at: string }>) {
+      invitationByAlias.set(invitation.alias.toLowerCase(), { expiresAt: invitation.expires_at });
     }
 
     const grouped = new Map<string, {
@@ -133,6 +139,7 @@ export async function GET() {
           profile: profile
             ? { email: profile.email, forwardTo: profile.forward_to, role: profile.role }
             : null,
+          invitation: group.alias ? invitationByAlias.get(group.alias.toLowerCase()) ?? null : null,
         };
       })
       .sort((a, b) => (a.alias ?? '*').localeCompare(b.alias ?? '*'));

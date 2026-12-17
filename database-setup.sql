@@ -56,6 +56,26 @@ CREATE INDEX IF NOT EXISTS idx_profiles_alias ON public.profiles(alias);
 CREATE INDEX IF NOT EXISTS idx_profiles_email ON public.profiles(email);
 CREATE INDEX IF NOT EXISTS idx_profiles_role ON public.profiles(role);
 
+-- =======================
+-- Alias promotion invites
+-- =======================
+
+CREATE TABLE IF NOT EXISTS public.alias_invitations (
+  alias TEXT PRIMARY KEY,
+  token_hash TEXT NOT NULL UNIQUE,
+  created_by UUID REFERENCES neon_auth."user"(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  expires_at TIMESTAMPTZ NOT NULL,
+  revoked_at TIMESTAMPTZ,
+  used_at TIMESTAMPTZ,
+  accepted_user_id UUID REFERENCES neon_auth."user"(id) ON DELETE SET NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_alias_invitations_token_hash
+  ON public.alias_invitations(token_hash);
+ALTER TABLE public.alias_invitations ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.alias_invitations FROM PUBLIC, authenticated;
+
 -- ==============================
 -- Push notifications subscriptions
 -- ==============================
@@ -201,7 +221,8 @@ SELECT 'SELECT * FROM emails LIMIT 5;' AS query2;
 
 SELECT to_regclass('public.emails') AS emails_table,
        to_regclass('public.profiles') AS profiles_table,
-       to_regclass('public.push_subscriptions') AS push_subscriptions_table;
+       to_regclass('public.push_subscriptions') AS push_subscriptions_table,
+       to_regclass('public.alias_invitations') AS alias_invitations_table;
 
 SELECT n.nspname AS schema_name,
        c.relname AS table_name,
