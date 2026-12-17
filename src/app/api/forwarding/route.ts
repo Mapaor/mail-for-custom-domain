@@ -38,14 +38,32 @@ export async function GET(request: NextRequest) {
       .select('alias, email, forward_to, role, dns_record_id')
       .eq('id', session.user.id)
       .single();
+    const invitationToken = request.cookies.get(ALIAS_INVITATION_COOKIE)?.value;
+    const sessionAlias = session.user.email.slice(0, session.user.email.lastIndexOf('@')).toLowerCase();
+    let invitationClaimAuthorized = false;
+    if (invitationToken && session.user.email.trim().toLowerCase() === `${sessionAlias}@${APEX_DOMAIN}`) {
+      const validInvitations = await sql`
+        SELECT 1 FROM public.alias_invitations
+        WHERE token_hash = ${hashAliasInvitationToken(invitationToken)}
+          AND lower(alias) = ${sessionAlias}
+          AND expires_at > NOW()
+          AND revoked_at IS NULL
+          AND (used_at IS NULL OR accepted_user_id = ${session.user.id})
+        LIMIT 1
+      `;
+      invitationClaimAuthorized = validInvitations.length > 0;
+    }
 
     let { data: profile, error: profileError } = await getProfile();
     if (profileError || !profile) {
       const dnsResult = await listForwardEmailDNS();
-      const profileAlias = session.user.email.slice(0, session.user.email.lastIndexOf('@')).toLowerCase();
+      const profileAlias = sessionAlias;
       const hasExistingRule = dnsResult.success && dnsResult.records
         ? parseForwardEmailRecords(dnsResult.records).some((entry) => entry.alias === profileAlias)
         : false;
+      if (invitationClaimAuthorized && !hasExistingRule) {
+        return NextResponse.json({ error: 'The invited alias forwarding rule no longer exists' }, { status: 409 });
+      }
       if (hasExistingRule) {
         const pendingInvitations = await sql`
           SELECT token_hash FROM public.alias_invitations
@@ -55,24 +73,14 @@ export async function GET(request: NextRequest) {
             AND used_at IS NULL
           LIMIT 1
         `;
-        const invitationToken = request.cookies.get(ALIAS_INVITATION_COOKIE)?.value;
-        if (pendingInvitations.length > 0) {
-          if (!invitationToken
-            || hashAliasInvitationToken(invitationToken) !== (pendingInvitations[0] as { token_hash: string }).token_hash) {
-            return NextResponse.json(
-              { error: 'This alias requires its invitation link' },
-              { status: 403 },
-            );
-          }
-          if (session.user.email.trim().toLowerCase() !== `${profileAlias}@${APEX_DOMAIN}`) {
-            return NextResponse.json(
-              { error: 'Invitation must be accepted with the alias email address' },
-              { status: 403 },
-            );
-          }
+        if (pendingInvitations.length > 0 && !invitationClaimAuthorized) {
+          return NextResponse.json(
+            { error: 'This alias requires its invitation link' },
+            { status: 403 },
+          );
         }
       }
-      if (hasExistingRule && session.user.emailVerified !== true) {
+      if (hasExistingRule && session.user.emailVerified !== true && !invitationClaimAuthorized) {
         return NextResponse.json(
           { error: 'Email verification is required to claim an existing alias' },
           { status: 403 }
@@ -91,7 +99,7 @@ export async function GET(request: NextRequest) {
     }
 
     let inboxProvisioned = !!profile.dns_record_id;
-    if (!profile.dns_record_id && session.user.emailVerified === true) {
+    if (!profile.dns_record_id && (session.user.emailVerified === true || invitationClaimAuthorized)) {
       const dnsResult = await listForwardEmailDNS();
       const hasExistingRule = dnsResult.success && dnsResult.records
         ? parseForwardEmailRecords(dnsResult.records).some((entry) => entry.alias === profile.alias.toLowerCase())
@@ -121,8 +129,7 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    const invitationToken = request.cookies.get(ALIAS_INVITATION_COOKIE)?.value;
-    const invitationCompleted = invitationToken && session.user.emailVerified === true && inboxProvisioned
+    const invitationCompleted = invitationToken && invitationClaimAuthorized && inboxProvisioned
       ? await consumeAliasInvitation(invitationToken, profile.alias, session.user.id)
       : false;
     const response = NextResponse.json({

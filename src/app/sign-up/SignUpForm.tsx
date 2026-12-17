@@ -33,7 +33,7 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
   const [invitation, setInvitation] = useState<AliasInvitationData | null>(null);
   const invitationTokenRef = useRef<string | null>(null);
   const [invitationLoading, setInvitationLoading] = useState(invitationMode);
-  const [verificationPending, setVerificationPending] = useState(false);
+  const [invitationSetupPending, setInvitationSetupPending] = useState(false);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -333,7 +333,7 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
           const dnsError = await dnsResponse.json();
           console.error('DNS creation failed:', dnsError);
           if (dnsError.verificationRequired || (isDnsPromotion && dnsResponse.status === 401)) {
-            if (invitationMode) setVerificationPending(true);
+            if (invitationMode) setInvitationSetupPending(true);
             else setError(t('aliasVerificationPending'));
             return;
           }
@@ -376,10 +376,10 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
         <div role="status" className="text-center text-sm text-gray-600 dark:text-gray-300">
           {invitationLoading ? t('validatingInvitation') : error || t('invitationInvalid')}
         </div>
-      ) : verificationPending ? (
+      ) : invitationSetupPending ? (
         <div role="status" className="space-y-4 text-center">
           <p className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200">
-            {t('invitationVerificationPending')}
+            {t('invitationSetupPending')}
           </p>
           <Link href="/sign-in" className="inline-flex w-full items-center justify-center rounded-lg bg-blue-600 px-4 py-3 font-medium text-white hover:bg-blue-700">
             {t('signIn')}
@@ -574,7 +574,7 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
       )}
 
       {/* Sign In Link */}
-      {!verificationPending && <div className="mt-6 text-center">
+      {!invitationSetupPending && <div className="mt-6 text-center">
         <p className="text-gray-600 dark:text-gray-400">
           {t('alreadyHaveAccount')}{' '}
           <Link href="/sign-in" className="text-blue-600 dark:text-blue-400 font-medium hover:text-blue-700 dark:hover:text-blue-300">

@@ -118,7 +118,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: 'Invitation link is invalid or expired', profileCreated: false }, { status: 403 });
       }
     }
-    if (claimsExistingRule && session.user.emailVerified !== true) {
+    if (claimsExistingRule && session.user.emailVerified !== true && !invitationSignup) {
       return NextResponse.json(
         {
           error: 'Email verification is required to claim an existing alias',
