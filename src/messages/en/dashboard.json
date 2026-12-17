@@ -137,6 +137,25 @@
     "overallStatus": "Overall status",
     "overall": { "ok": "OK", "degraded": "Degraded", "partial": "Partially verified" },
     "sections": { "environmentVariables": "Environment variables", "otherChecks": "Other checks" },
+    "resendTest": {
+      "note": "This sends a real test email to {address} through Resend and uses your sending quota.",
+      "button": "Send test email to {address}",
+      "sending": "Sending test email…",
+      "sent": "Resend accepted the test email to {address} (ID: {id}).",
+      "errors": {
+        "diagnosticsNotConfigured": "Health diagnostics are not configured on the server.",
+        "unauthorized": "The diagnostics token was not accepted.",
+        "keyMissing": "RESEND_API_KEY is not configured.",
+        "keyInvalidFormat": "RESEND_API_KEY has an invalid format.",
+        "invalidApexDomain": "NEXT_PUBLIC_APEX_DOMAIN is missing or invalid.",
+        "keyRejected": "Resend rejected RESEND_API_KEY.",
+        "sendDenied": "Resend denied sending with this API key.",
+        "senderNotVerified": "Resend did not accept the rs subdomain as a verified sender. Check the domain status and DNS in Resend.",
+        "sendFailed": "Resend could not send the test email.",
+        "unexpectedResponse": "Resend returned an unexpected response.",
+        "unavailable": "Could not connect to Resend."
+      }
+    },
     "otherChecks": {
       "names": {
         "adminForwardingDns": "Admin forwarding DNS TXT",
@@ -217,6 +236,17 @@
       "siteHealthUnavailable": "Could not reach the configured site's health endpoint.",
       "vapidMismatch": "The public VAPID keys do not match.",
       "vapidInvalid": "The VAPID keys could not be configured by the push library.",
+      "resendKeyFormatInvalid": "RESEND_API_KEY does not have the expected Resend key format.",
+      "resendKeyRejected": "Resend rejected the API key.",
+      "resendKeySendingOnly": "This sending-only key cannot list domains. Use the test email button to verify sending permission.",
+      "resendKeyUnavailable": "Could not contact Resend to check the API key.",
+      "resendUnexpectedResponse": "Resend returned an unexpected domains response.",
+      "resendDkimMissing": "The TXT record resend._domainkey.rs was not found.",
+      "resendDkimInvalid": "The TXT record resend._domainkey.rs must contain a non-empty p= public key.",
+      "resendSendMissing": "The CNAME send.rs was not found.",
+      "resendSendInvalid": "The CNAME send.rs must point to send.forge.rmta.net and be DNS-only.",
+      "resendReturnPathMissing": "The CNAME rsend.rs was not found.",
+      "resendReturnPathInvalid": "The CNAME rsend.rs must point to a Resend forge return-path host and be DNS-only.",
       "other": "Additional details are available."
     }
   }

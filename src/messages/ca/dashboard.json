@@ -137,6 +137,25 @@
     "overallStatus": "Estat general",
     "overall": { "ok": "Correcte", "degraded": "Degradat", "partial": "Verificació parcial" },
     "sections": { "environmentVariables": "Variables d'entorn", "otherChecks": "Altres comprovacions" },
+    "resendTest": {
+      "note": "Això enviarà un correu de prova real a {address} mitjançant Resend i consumirà quota d'enviament.",
+      "button": "Envia un correu de prova a {address}",
+      "sending": "S'està enviant el correu de prova…",
+      "sent": "Resend ha acceptat el correu de prova per a {address} (ID: {id}).",
+      "errors": {
+        "diagnosticsNotConfigured": "El diagnòstic de salut no està configurat al servidor.",
+        "unauthorized": "No s'ha acceptat el token de diagnòstic.",
+        "keyMissing": "RESEND_API_KEY no està configurada.",
+        "keyInvalidFormat": "RESEND_API_KEY té un format no vàlid.",
+        "invalidApexDomain": "Falta NEXT_PUBLIC_APEX_DOMAIN o no és vàlid.",
+        "keyRejected": "Resend ha rebutjat RESEND_API_KEY.",
+        "sendDenied": "Resend ha denegat l'enviament amb aquesta clau d'API.",
+        "senderNotVerified": "Resend no ha acceptat el subdomini rs com a remitent verificat. Comprova l'estat del domini i els registres DNS a Resend.",
+        "sendFailed": "Resend no ha pogut enviar el correu de prova.",
+        "unexpectedResponse": "Resend ha retornat una resposta inesperada.",
+        "unavailable": "No s'ha pogut connectar amb Resend."
+      }
+    },
     "otherChecks": {
       "names": {
         "adminForwardingDns": "TXT de reenviament d'admin",
@@ -217,6 +236,17 @@
       "siteHealthUnavailable": "No s'ha pogut connectar amb l'endpoint de salut del lloc configurat.",
       "vapidMismatch": "Les claus públiques VAPID no coincideixen.",
       "vapidInvalid": "La biblioteca de notificacions no ha pogut configurar les claus VAPID.",
+      "resendKeyFormatInvalid": "RESEND_API_KEY no té el format esperat d'una clau de Resend.",
+      "resendKeyRejected": "Resend ha rebutjat la clau d'API.",
+      "resendKeySendingOnly": "Aquesta clau només permet enviar i no pot consultar dominis. Fes servir el botó de prova per verificar l'enviament.",
+      "resendKeyUnavailable": "No s'ha pogut contactar amb Resend per comprovar la clau d'API.",
+      "resendUnexpectedResponse": "Resend ha retornat una resposta de dominis inesperada.",
+      "resendDkimMissing": "No s'ha trobat el registre TXT resend._domainkey.rs.",
+      "resendDkimInvalid": "El TXT resend._domainkey.rs ha de contenir una clau pública p= no buida.",
+      "resendSendMissing": "No s'ha trobat el CNAME send.rs.",
+      "resendSendInvalid": "El CNAME send.rs ha d'apuntar a send.forge.rmta.net i tenir el proxy DNS desactivat.",
+      "resendReturnPathMissing": "No s'ha trobat el CNAME rsend.rs.",
+      "resendReturnPathInvalid": "El CNAME rsend.rs ha d'apuntar a un host return-path de Resend i tenir el proxy DNS desactivat.",
       "other": "Hi ha més detalls disponibles."
     }
   }

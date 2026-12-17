@@ -137,6 +137,25 @@
     "overallStatus": "Estado general",
     "overall": { "ok": "Correcto", "degraded": "Degradado", "partial": "Verificación parcial" },
     "sections": { "environmentVariables": "Variables de entorno", "otherChecks": "Otras comprobaciones" },
+    "resendTest": {
+      "note": "Esto enviará un correo de prueba real a {address} mediante Resend y consumirá cuota de envío.",
+      "button": "Enviar correo de prueba a {address}",
+      "sending": "Enviando correo de prueba…",
+      "sent": "Resend aceptó el correo de prueba para {address} (ID: {id}).",
+      "errors": {
+        "diagnosticsNotConfigured": "El diagnóstico de salud no está configurado en el servidor.",
+        "unauthorized": "El token de diagnóstico no fue aceptado.",
+        "keyMissing": "RESEND_API_KEY no está configurada.",
+        "keyInvalidFormat": "RESEND_API_KEY tiene un formato no válido.",
+        "invalidApexDomain": "NEXT_PUBLIC_APEX_DOMAIN falta o no es válido.",
+        "keyRejected": "Resend ha rechazado RESEND_API_KEY.",
+        "sendDenied": "Resend ha denegado el envío con esta clave API.",
+        "senderNotVerified": "Resend no aceptó el subdominio rs como remitente verificado. Comprueba el estado del dominio y sus DNS en Resend.",
+        "sendFailed": "Resend no pudo enviar el correo de prueba.",
+        "unexpectedResponse": "Resend devolvió una respuesta inesperada.",
+        "unavailable": "No se pudo conectar con Resend."
+      }
+    },
     "otherChecks": {
       "names": {
         "adminForwardingDns": "TXT de reenvío de admin",
@@ -217,6 +236,17 @@
       "siteHealthUnavailable": "No se pudo conectar con el endpoint de salud del sitio configurado.",
       "vapidMismatch": "Las claves públicas VAPID no coinciden.",
       "vapidInvalid": "La biblioteca de notificaciones no pudo configurar las claves VAPID.",
+      "resendKeyFormatInvalid": "RESEND_API_KEY no tiene el formato esperado de una clave de Resend.",
+      "resendKeyRejected": "Resend ha rechazado la clave API.",
+      "resendKeySendingOnly": "Esta clave solo permite enviar y no puede consultar dominios. Usa el botón de prueba para verificar el envío.",
+      "resendKeyUnavailable": "No se pudo contactar con Resend para comprobar la clave API.",
+      "resendUnexpectedResponse": "Resend devolvió una respuesta de dominios inesperada.",
+      "resendDkimMissing": "No se encontró el registro TXT resend._domainkey.rs.",
+      "resendDkimInvalid": "El TXT resend._domainkey.rs debe contener una clave pública p= no vacía.",
+      "resendSendMissing": "No se encontró el CNAME send.rs.",
+      "resendSendInvalid": "El CNAME send.rs debe apuntar a send.forge.rmta.net y tener el proxy DNS desactivado.",
+      "resendReturnPathMissing": "No se encontró el CNAME rsend.rs.",
+      "resendReturnPathInvalid": "El CNAME rsend.rs debe apuntar a un host return-path de Resend y tener el proxy DNS desactivado.",
       "other": "Hay más detalles disponibles."
     }
   }
