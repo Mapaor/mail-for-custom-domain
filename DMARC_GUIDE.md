@@ -61,7 +61,7 @@ We need now a report mailbox that exists and is able to receive reports. So firs
 Then we'll modiify the DMARC record and add a `rua` parameter. Now the DNS Vale will be:
 
 ```
-v=DMARC1; p=none; adkim=r; aspf=r rua=mailto:dmarc-reports@yourdomain.com;
+v=DMARC1; p=none; adkim=r; aspf=r; rua=mailto:dmarc-reports@yourdomain.com;
 ```
 
 Now in 24-48h you will start recieving aggregate reports from other providers (Gmail, Outlook...) where you send mails to. They will contain a XML (unzip the `.xml.zip` file) with more detailed useful information.
