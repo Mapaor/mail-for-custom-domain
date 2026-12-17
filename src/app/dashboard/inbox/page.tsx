@@ -145,10 +145,7 @@ export default function InboxPage() {
       const data = await response.json();
 
       if (data.success) {
-        const nextEmails = (data.emails as Email[]).filter((email) =>
-          email.type === 'incoming' || email.in_reply_to || email.references
-        );
-        setEmails(nextEmails);
+        setEmails(data.emails as Email[]);
       }
     } catch (error) {
       console.error('Error fetching emails:', error);
@@ -282,7 +279,9 @@ export default function InboxPage() {
     void fetchEmails();
   }, [fetchEmails]);
 
-  const threads = groupEmailsIntoThreads(emails);
+  const threads = groupEmailsIntoThreads(emails).filter((thread) =>
+    thread.some((email) => email.type === 'incoming')
+  );
 
   const handleEmailClick = async (email: Email) => {
     setSelectedEmail(email);
