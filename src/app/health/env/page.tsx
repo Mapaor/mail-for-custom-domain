@@ -38,6 +38,11 @@ function messageKey(message: string): string {
     case 'Resend key cannot list domains; a sending-only key can be verified with the test email button': return 'resendKeySendingOnly';
     case 'Resend API key verification request failed': return 'resendKeyUnavailable';
     case 'Resend returned an unexpected domains response': return 'resendUnexpectedResponse';
+    case 'Invalid Resend API key format': return 'resendKeyFormatInvalid';
+    case 'Resend rejected the API key': return 'resendKeyRejected';
+    case 'Resend key cannot list domains; a sending-only key can be verified with the test email button': return 'resendKeySendingOnly';
+    case 'Resend API key verification request failed': return 'resendKeyUnavailable';
+    case 'Resend returned an unexpected domains response': return 'resendUnexpectedResponse';
     case 'Required application tables are missing': return 'neonTablesMissing';
     case 'Required application table public.emails is missing': return 'neonEmailsTableMissing';
     case 'Required application table public.profiles is missing': return 'neonProfilesTableMissing';
