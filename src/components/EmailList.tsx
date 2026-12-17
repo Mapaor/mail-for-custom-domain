@@ -11,9 +11,10 @@ interface EmailListProps {
   emails: Email[];
   onEmailClick: (email: Email) => void;
   selectedEmailId?: string;
+  threadCounts?: Record<string, number>;
 }
 
-export default function EmailList({ emails, onEmailClick, selectedEmailId }: EmailListProps) {
+export default function EmailList({ emails, onEmailClick, selectedEmailId, threadCounts }: EmailListProps) {
   const t = useTranslations('Mail');
   const [visibleCount, setVisibleCount] = useState(10);
   const locale = useLocale();
@@ -65,6 +66,11 @@ export default function EmailList({ emails, onEmailClick, selectedEmailId }: Ema
                 
                 <div className={`mb-1 flex items-center gap-1 text-sm ${!email.is_read ? 'font-semibold' : ''} text-gray-900 dark:text-white`}>
                   <p className="truncate">{email.subject}</p>
+                  {(threadCounts?.[email.id] ?? 1) > 1 && (
+                    <span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">
+                      {threadCounts?.[email.id]} messages
+                    </span>
+                  )}
                   {email.is_pinned && (
                     <Pin
                       aria-label={t('detail.pinned')}

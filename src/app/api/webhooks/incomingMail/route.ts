@@ -171,6 +171,20 @@ export async function POST(request: NextRequest) {
     const text = body.text || body.textAsHtml || '';
     const html = body.html || body.textAsHtml || '';
     const attachments = body.attachments || [];
+    const headerValue = (name: string): string | null => {
+      const headers = body.headers;
+      if (!headers || typeof headers !== 'object') return null;
+      const value = headers[name] ?? headers[name.toLowerCase()];
+      if (typeof value === 'string') return value;
+      if (Array.isArray(value)) return value.filter((part) => typeof part === 'string').join(' ');
+      return null;
+    };
+    const inReplyTo = typeof body.inReplyTo === 'string'
+      ? body.inReplyTo
+      : typeof body.in_reply_to === 'string' ? body.in_reply_to : headerValue('In-Reply-To');
+    const references = typeof body.references === 'string'
+      ? body.references
+      : headerValue('References');
 
     // Log extracted fields for debugging
     // console.log('Extracted fields:', { fromEmail, toEmail, subject, hasText: !!text, hasHtml: !!html });
@@ -244,6 +258,8 @@ export async function POST(request: NextRequest) {
           type: 'incoming',
           is_read: false,
           message_id: body.messageId || body.message_id || null,
+          in_reply_to: inReplyTo,
+          references,
           attachments: attachments.map((att: { filename?: string; name?: string; contentType?: string; type?: string; size?: number }) => ({
             filename: att.filename || att.name || 'unknown',
             content_type: att.contentType || att.type || 'application/octet-stream',
@@ -289,6 +305,8 @@ export async function POST(request: NextRequest) {
           type,
           is_read,
           message_id,
+          in_reply_to,
+          "references",
           attachments,
           metadata
         ) VALUES (
@@ -302,6 +320,8 @@ export async function POST(request: NextRequest) {
           ${insert.type},
           ${insert.is_read},
           ${insert.message_id},
+          ${insert.in_reply_to},
+          ${insert.references},
           ${JSON.stringify(insert.attachments)}::jsonb,
           ${JSON.stringify(insert.metadata)}::jsonb
         )

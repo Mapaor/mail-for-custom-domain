@@ -44,13 +44,14 @@ function renderPlainTextWithLinks(text: string) {
 
 interface EmailDetailProps {
   email: Email;
+  threadMessages?: Email[];
   onClose: () => void;
   onDelete: (email: Email) => void;
   onMarkUnread: (email: Email) => void;
   onPinChange: (email: Email) => void;
 }
 
-export default function EmailDetail({ email, onClose, onDelete, onMarkUnread, onPinChange }: EmailDetailProps) {
+export default function EmailDetail({ email, threadMessages = [], onClose, onDelete, onMarkUnread, onPinChange }: EmailDetailProps) {
   const router = useRouter();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -280,8 +281,21 @@ export default function EmailDetail({ email, onClose, onDelete, onMarkUnread, on
         <p role="alert" className="px-4 py-2 text-sm text-red-600 dark:text-red-400">{actionError}</p>
       )}
 
-      {/* Body */}
+      {/* Conversation history and selected message */}
       <div className="flex-1 overflow-auto px-4 sm:px-6 py-3 sm:py-4">
+        {threadMessages.filter((message) => message.id !== email.id).map((message) => (
+          <details key={message.id} className="mb-3 rounded-lg border border-gray-200 dark:border-gray-700">
+            <summary className="cursor-pointer px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
+              <span className="font-medium">{message.from_email}</span>
+              <span className="ml-2 text-gray-500 dark:text-gray-400">
+                {format(new Date(message.received_at || message.sent_at || message.created_at), 'PPpp', { locale: dateLocale })}
+              </span>
+            </summary>
+            <div className="whitespace-pre-wrap border-t border-gray-200 px-4 py-3 text-sm text-gray-800 dark:border-gray-700 dark:text-gray-200">
+              {message.body || message.html_body || ''}
+            </div>
+          </details>
+        ))}
         {htmlBodyHasMarkup ? (
           <div
             className="prose prose-sm max-w-none dark:prose-invert dark:text-gray-300!"

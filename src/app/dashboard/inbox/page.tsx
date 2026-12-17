@@ -5,6 +5,7 @@ import Header from '@/components/Header';
 import EmailList from '@/components/EmailList';
 import EmailDetail from '@/components/EmailDetail';
 import { Email } from '@/lib/types';
+import { groupEmailsIntoThreads } from '@/lib/email-threads';
 import { useTranslations } from 'next-intl';
 
 type NotificationPermissionState = 'default' | 'granted' | 'denied' | 'unsupported';
@@ -28,6 +29,7 @@ export default function InboxPage() {
   const t = useTranslations('Mail');
   const [emails, setEmails] = useState<Email[]>([]);
   const [selectedEmail, setSelectedEmail] = useState<Email | null>(null);
+  const [selectedThread, setSelectedThread] = useState<Email[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [showEmailList, setShowEmailList] = useState(true);
@@ -137,14 +139,15 @@ export default function InboxPage() {
     else setIsLoading(true);
 
     try {
-      const response = await fetch('/api/emails?type=incoming', {
+      const response = await fetch('/api/emails?limit=500', {
         cache: 'no-store',
       });
       const data = await response.json();
 
       if (data.success) {
-        const nextEmails = data.emails as Email[];
-
+        const nextEmails = (data.emails as Email[]).filter((email) =>
+          email.type === 'incoming' || email.in_reply_to || email.references
+        );
         setEmails(nextEmails);
       }
     } catch (error) {
@@ -279,8 +282,12 @@ export default function InboxPage() {
     void fetchEmails();
   }, [fetchEmails]);
 
+  const threads = groupEmailsIntoThreads(emails);
+
   const handleEmailClick = async (email: Email) => {
     setSelectedEmail(email);
+    const thread = threads.find((group) => group.some((message) => message.id === email.id)) ?? [email];
+    setSelectedThread(thread);
     setShowEmailList(false); // Hide list on mobile when email is selected
 
     // Mark as read if it's unread
@@ -342,6 +349,7 @@ export default function InboxPage() {
 
   const handleCloseEmail = () => {
     setSelectedEmail(null);
+    setSelectedThread([]);
     setShowEmailList(true); // Show list when closing email on mobile
   };
 
@@ -394,8 +402,9 @@ export default function InboxPage() {
         <div className={`w-full lg:w-96 border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 overflow-y-auto ${
           showEmailList ? 'block' : 'hidden lg:block'
         }`}>
-          <EmailList 
-            emails={emails}
+          <EmailList
+            emails={threads.map((thread) => thread[thread.length - 1])}
+            threadCounts={Object.fromEntries(threads.map((thread) => [thread[thread.length - 1].id, thread.length]))}
             onEmailClick={handleEmailClick}
             selectedEmailId={selectedEmail?.id}
           />
@@ -407,6 +416,7 @@ export default function InboxPage() {
           {selectedEmail ? (
             <EmailDetail 
               email={selectedEmail}
+              threadMessages={selectedThread}
               onClose={handleCloseEmail}
               onDelete={handleDeleteEmail}
               onMarkUnread={handleMarkEmailUnread}
