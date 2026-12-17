@@ -8,25 +8,6 @@ import { useState } from 'react';
 import { MoreVertical, Paperclip, Reply, Download, Trash2, Mail, Pin } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
-function linkifyHtmlText(html: string) {
-  let insideAnchor = false;
-  return html.split(/(<[^>]*>)/g).map((part) => {
-    if (part.startsWith('<')) {
-      if (/^<a\b/i.test(part)) insideAnchor = true;
-      if (/^<\/a\s*>/i.test(part)) insideAnchor = false;
-      return part;
-    }
-    if (insideAnchor) return part;
-
-    return part.replace(/https?:\/\/[^\s<>"']+|www\.[^\s<>"']+/gi, (rawUrl) => {
-      const trailingPunctuation = rawUrl.match(/[.,!?;:)]*$/)?.[0] ?? '';
-      const url = rawUrl.slice(0, rawUrl.length - trailingPunctuation.length);
-      if (!url) return rawUrl;
-      const href = url.startsWith('www.') ? `https://${url}` : url;
-      return `<a href="${href}" target="_blank" rel="noopener noreferrer" class="text-blue-600 underline hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300">${url}</a>${trailingPunctuation}`;
-    });
-  }).join('');
-}
 
 function renderPlainTextWithLinks(text: string) {
   const urlPattern = /https?:\/\/[^\s<>"']+|www\.[^\s<>"']+/gi;
@@ -304,7 +285,7 @@ export default function EmailDetail({ email, onClose, onDelete, onMarkUnread, on
         {htmlBodyHasMarkup ? (
           <div
             className="prose prose-sm max-w-none dark:prose-invert dark:text-gray-300!"
-            dangerouslySetInnerHTML={{ __html: linkifyHtmlText(email.html_body ?? '') }}
+            dangerouslySetInnerHTML={{ __html: email.html_body ?? '' }}
           />
         ) : (
           <div className="whitespace-pre-wrap text-gray-800 dark:text-gray-200">
