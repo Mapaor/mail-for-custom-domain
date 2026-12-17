@@ -3,6 +3,7 @@ export interface Profile {
   alias: string;
   email: string;
   forward_to: string | null;
+  forward_to_recipients?: string[];
   role: 'admin' | 'user';
   created_at: string;
   updated_at: string;

@@ -54,7 +54,7 @@ export async function GET() {
   try {
     const [dnsResult, profiles, invitations] = await Promise.all([
       listForwardEmailDNS(),
-      sql`SELECT id, alias, email, forward_to, role FROM public.profiles ORDER BY alias ASC`,
+      sql`SELECT id, alias, email, forward_to, forward_to_recipients, role FROM public.profiles ORDER BY alias ASC`,
       sql`SELECT alias, expires_at FROM public.alias_invitations WHERE used_at IS NULL AND revoked_at IS NULL AND expires_at > NOW()`,
     ]);
 
@@ -70,6 +70,7 @@ export async function GET() {
       alias: string;
       email: string;
       forward_to: string | null;
+      forward_to_recipients: string[];
       role: string;
     }>();
     for (const profile of profiles as Array<{
@@ -77,6 +78,7 @@ export async function GET() {
       alias: string;
       email: string;
       forward_to: string | null;
+      forward_to_recipients: string[];
       role: string;
     }>) {
       profileByAlias.set(profile.alias.toLowerCase(), profile);
@@ -124,6 +126,20 @@ export async function GET() {
           recordIds: new Set(),
         });
       }
+
+      const recipients = [...(grouped.get(key)?.emailRecipients ?? [])].map((recipient) => recipient.toLowerCase());
+      if (JSON.stringify(profile.forward_to_recipients) !== JSON.stringify(recipients)
+        || profile.forward_to !== (recipients[0] ?? null)) {
+        await sql`
+          UPDATE public.profiles
+          SET forward_to = ${recipients[0] ?? null},
+              forward_to_recipients = ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(recipients)}::jsonb)),
+              updated_at = NOW()
+          WHERE id = ${profile.id}
+        `;
+        profile.forward_to = recipients[0] ?? null;
+        profile.forward_to_recipients = recipients;
+      }
     }
 
     const rules = [...grouped.values()]
@@ -137,7 +153,7 @@ export async function GET() {
           recordCount: group.recordIds.size,
           hasDnsRule: group.recordIds.size > 0,
           profile: profile
-            ? { email: profile.email, forwardTo: profile.forward_to, role: profile.role }
+            ? { email: profile.email, forwardTo: profile.forward_to, forwardToRecipients: profile.forward_to_recipients, role: profile.role }
             : null,
           invitation: group.alias ? invitationByAlias.get(group.alias.toLowerCase()) ?? null : null,
         };
@@ -193,7 +209,7 @@ export async function POST(request: NextRequest) {
     if (profiles.length > 0) {
       await sql`
         UPDATE public.profiles
-        SET forward_to = ${uniqueRecipients[0] ?? null}, updated_at = NOW()
+        SET forward_to = ${uniqueRecipients[0] ?? null}, forward_to_recipients = ARRAY(SELECT jsonb_array_elements_text(${JSON.stringify(uniqueRecipients)}::jsonb)), updated_at = NOW()
         WHERE lower(alias) = ${alias}
       `;
     }
@@ -222,7 +238,7 @@ export async function DELETE(request: NextRequest) {
 
     await sql`
       UPDATE public.profiles
-      SET forward_to = NULL, updated_at = NOW()
+      SET forward_to = NULL, forward_to_recipients = '{}'::TEXT[], updated_at = NOW()
       WHERE lower(alias) = ${alias}
     `;
 

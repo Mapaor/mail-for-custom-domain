@@ -11,6 +11,7 @@ interface UserProfile {
   alias: string;
   email: string;
   forward_to: string | null;
+  forward_to_recipients?: string[];
   role: 'admin' | 'user';
   created_at: string;
   updated_at: string;
@@ -291,7 +292,7 @@ export default function UserManagementPage() {
                           </div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400">
-                          {user.forward_to || (
+                          {(user.forward_to_recipients?.length ? user.forward_to_recipients.join(', ') : user.forward_to) || (
                             <span className="text-gray-400 dark:text-gray-500 italic">{t('users.none')}</span>
                           )}
                         </td>

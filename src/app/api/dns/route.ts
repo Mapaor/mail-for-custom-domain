@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth, getAuthToken } from '@/lib/auth/server';
 import { createAuthedClient } from '@/lib/neon/client';
 import { ensureProfileForAuthUser } from '@/lib/neon/profiles';
-import { ensureForwardEmailAlias, ensureForwardEmailMXRecords, listForwardEmailDNS, setUserForwardTo } from '@/lib/cloudflare';
-import { isEmailForwardingTarget, parseForwardEmailRecords } from '@/lib/forward-email-rules';
+import { ensureForwardEmailAlias, ensureForwardEmailMXRecords, listForwardEmailDNS, setForwardEmailAliasRecipients } from '@/lib/cloudflare';
+import { isEmailForwardingTarget, MAX_FORWARD_EMAIL_RECIPIENTS, parseForwardEmailRecords } from '@/lib/forward-email-rules';
 import { ALIAS_INVITATION_COOKIE, consumeAliasInvitation, hashAliasInvitationToken } from '@/lib/alias-invitations';
 import { sql } from '@/lib/neon/server';
 
@@ -146,9 +146,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const profileForwardTo = invitationSignup
-      ? aliasEntries.find((entry) => isEmailForwardingTarget(entry.recipient))?.recipient ?? null
-      : forwardTo;
+    const profileForwardToRecipients = invitationSignup
+      ? [...new Set(aliasEntries.filter((entry) => isEmailForwardingTarget(entry.recipient)).map((entry) => entry.recipient.toLowerCase()))]
+      : forwardTo ? [forwardTo.toLowerCase()] : [];
+    const profileForwardTo = profileForwardToRecipients[0] ?? null;
 
     // Keep the profile email in sync without replacing the invited alias's existing DNS destinations.
     const { error: profileUpdateError } = await dbClient
@@ -156,6 +157,7 @@ export async function POST(request: NextRequest) {
       .update({
         email: session.user.email,
         forward_to: profileForwardTo,
+        forward_to_recipients: profileForwardToRecipients,
       })
       .eq('id', session.user.id);
 
@@ -190,6 +192,7 @@ export async function POST(request: NextRequest) {
         .update({
           dns_record_id: result.record.id,
           forward_to: profileForwardTo,
+          forward_to_recipients: profileForwardToRecipients,
           email: session.user.email,
         })
         .eq('id', session.user.id);
@@ -267,7 +270,7 @@ export async function PATCH(request: NextRequest) {
     // Get the current user forwarding destination so only that destination is replaced.
     const { data: profile, error: profileError } = await dbClient
       .from('profiles')
-      .select('alias, forward_to')
+      .select('alias, forward_to, forward_to_recipients')
       .eq('id', session.user.id)
       .single();
 
@@ -280,26 +283,25 @@ export async function PATCH(request: NextRequest) {
 
     // Parse request body
     const body = await request.json();
-    const { forwardTo: requestedForwardTo } = body;
-    const forwardTo = typeof requestedForwardTo === 'string'
-      ? requestedForwardTo.trim() || null
-      : requestedForwardTo == null
-        ? null
-        : undefined;
-
-    if (forwardTo === undefined) {
-      return NextResponse.json(
-        { error: 'Forward to email must be a string when provided' },
-        { status: 400 }
-      );
+    let requestedRecipients: string[];
+    if (Array.isArray(body.recipients) && body.recipients.every((value: unknown) => typeof value === 'string')) {
+      requestedRecipients = body.recipients.map((value: string) => value.trim()).filter(Boolean);
+    } else if (typeof body.forwardTo === 'string') {
+      requestedRecipients = body.forwardTo.trim() ? [body.forwardTo.trim()] : [];
+    } else if (body.recipients == null && body.forwardTo == null) {
+      requestedRecipients = [];
+    } else {
+      return NextResponse.json({ error: 'Recipients must be email addresses' }, { status: 400 });
     }
+    const recipients = [...new Set(requestedRecipients.map((recipient) => recipient.toLowerCase()))];
 
-    if (forwardTo && !isValidEmail(forwardTo)) {
-      return NextResponse.json(
-        { error: 'Invalid forward to email address' },
-        { status: 400 }
-      );
+    if (recipients.some((recipient) => !isValidEmail(recipient))) {
+      return NextResponse.json({ error: 'Invalid forwarding email address' }, { status: 400 });
     }
+    if (recipients.length > MAX_FORWARD_EMAIL_RECIPIENTS) {
+      return NextResponse.json({ error: `An alias can forward to at most ${MAX_FORWARD_EMAIL_RECIPIENTS} email addresses` }, { status: 400 });
+    }
+    const forwardTo = recipients[0] ?? null;
 
     // Ensure the app inbox remains connected, then replace only the user's destination.
     const aliasResult = await ensureForwardEmailAlias(profile.alias);
@@ -309,7 +311,7 @@ export async function PATCH(request: NextRequest) {
         { status: 500 }
       );
     }
-    const result = await setUserForwardTo(profile.alias, profile.forward_to, forwardTo);
+    const result = await setForwardEmailAliasRecipients(profile.alias, recipients);
 
     if (!result.success) {
       return NextResponse.json(
@@ -326,14 +328,15 @@ export async function PATCH(request: NextRequest) {
 
     await dbClient
       .from('profiles')
-      .update({ forward_to: forwardTo || null })
+      .update({ forward_to: forwardTo, forward_to_recipients: recipients })
       .eq('id', session.user.id);
 
     return NextResponse.json({
       success: true,
-      message: forwardTo 
-        ? 'DNS record updated with forwarding address' 
+      message: recipients.length
+        ? `DNS record updated with ${recipients.length} forwarding address${recipients.length === 1 ? '' : 'es'}`
         : 'DNS record updated (forwarding removed)',
+      recipients,
     });
   } catch (error) {
     console.error('Error in DNS PATCH:', error);

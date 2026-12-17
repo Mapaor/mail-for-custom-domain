@@ -45,11 +45,21 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   alias TEXT UNIQUE NOT NULL,
   email TEXT NOT NULL,
   forward_to TEXT,
+  forward_to_recipients TEXT[] NOT NULL DEFAULT '{}'::TEXT[],
   dns_record_id TEXT,
   role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('admin', 'user')),
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- Add the multi-recipient field to existing databases and migrate the legacy value.
+ALTER TABLE public.profiles
+  ADD COLUMN IF NOT EXISTS forward_to_recipients TEXT[] NOT NULL DEFAULT '{}'::TEXT[];
+
+UPDATE public.profiles
+SET forward_to_recipients = ARRAY[forward_to]
+WHERE forward_to IS NOT NULL
+  AND cardinality(forward_to_recipients) = 0;
 
 -- Indexes
 CREATE INDEX IF NOT EXISTS idx_profiles_alias ON public.profiles(alias);

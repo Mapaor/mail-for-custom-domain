@@ -37,7 +37,7 @@ export async function GET() {
     }
 
     const profiles = await sql`
-      SELECT id, alias, email, forward_to, role, created_at, updated_at
+      SELECT id, alias, email, forward_to, forward_to_recipients, role, created_at, updated_at
       FROM public.profiles
       ORDER BY created_at DESC
     `;

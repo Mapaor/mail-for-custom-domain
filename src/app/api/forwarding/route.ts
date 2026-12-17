@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth, getAuthToken } from '@/lib/auth/server';
 import { createAuthedClient } from '@/lib/neon/client';
 import { ensureProfileForAuthUser } from '@/lib/neon/profiles';
-import { ensureForwardEmailAlias, ensureForwardEmailMXRecords, listForwardEmailDNS, setUserForwardTo } from '@/lib/cloudflare';
-import { parseForwardEmailRecords } from '@/lib/forward-email-rules';
+import { ensureForwardEmailAlias, ensureForwardEmailMXRecords, listForwardEmailDNS, setForwardEmailAliasRecipients } from '@/lib/cloudflare';
+import { isEmailForwardingTarget, MAX_FORWARD_EMAIL_RECIPIENTS, parseForwardEmailRecords } from '@/lib/forward-email-rules';
 import { ALIAS_INVITATION_COOKIE, consumeAliasInvitation, hashAliasInvitationToken } from '@/lib/alias-invitations';
 import { sql } from '@/lib/neon/server';
 
@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
     const dbClient = createAuthedClient(tokenData.token);
     const getProfile = () => dbClient
       .from('profiles')
-      .select('alias, email, forward_to, role, dns_record_id')
+      .select('alias, email, forward_to, forward_to_recipients, role, dns_record_id')
       .eq('id', session.user.id)
       .single();
     const invitationToken = request.cookies.get(ALIAS_INVITATION_COOKIE)?.value;
@@ -129,6 +129,24 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    const forwardingDns = await listForwardEmailDNS();
+    const forwardToRecipients = forwardingDns.success && forwardingDns.records
+      ? [...new Set(parseForwardEmailRecords(forwardingDns.records)
+        .filter((entry) => entry.alias === profile.alias.toLowerCase() && isEmailForwardingTarget(entry.recipient))
+        .map((entry) => entry.recipient.toLowerCase()))]
+      : profile.forward_to_recipients ?? (profile.forward_to ? [profile.forward_to] : []);
+
+    if (forwardingDns.success && forwardingDns.records && (
+      JSON.stringify(profile.forward_to_recipients ?? []) !== JSON.stringify(forwardToRecipients)
+      || profile.forward_to !== (forwardToRecipients[0] ?? null)
+    )) {
+      const { error: recipientsSyncError } = await dbClient
+        .from('profiles')
+        .update({ forward_to_recipients: forwardToRecipients, forward_to: forwardToRecipients[0] ?? null })
+        .eq('id', session.user.id);
+      if (recipientsSyncError) console.error('Failed to sync forwarding DNS destinations to profile:', recipientsSyncError);
+    }
+
     const invitationCompleted = invitationToken && invitationClaimAuthorized && inboxProvisioned
       ? await consumeAliasInvitation(invitationToken, profile.alias, session.user.id)
       : false;
@@ -137,8 +155,9 @@ export async function GET(request: NextRequest) {
       alias: profile.alias,
       email: session.user.email,
       forward_to: profile.forward_to,
+      forward_to_recipients: forwardToRecipients,
       role: profile.role,
-      forwarding_enabled: !!profile.forward_to,
+      forwarding_enabled: forwardToRecipients.length > 0,
     });
     if (invitationCompleted) {
       response.cookies.set(ALIAS_INVITATION_COOKIE, '', {
@@ -178,27 +197,28 @@ export async function POST(request: NextRequest) {
     const dbClient = createAuthedClient(tokenData.token);
 
     const body = await request.json();
-    const requestedForwardTo = body.forward_to;
-    const forward_to = typeof requestedForwardTo === 'string'
-      ? requestedForwardTo.trim() || null
-      : requestedForwardTo == null
-        ? null
-        : undefined;
-
-    if (forward_to === undefined) {
-      return NextResponse.json(
-        { error: 'Forwarding address must be a string when provided' },
-        { status: 400 }
-      );
+    let requestedRecipients: string[];
+    if (Array.isArray(body.recipients)) {
+      if (body.recipients.some((recipient: unknown) => typeof recipient !== 'string')) {
+        return NextResponse.json({ error: 'Recipients must be email addresses' }, { status: 400 });
+      }
+      requestedRecipients = body.recipients.map((recipient: string) => recipient.trim()).filter(Boolean);
+    } else if (typeof body.forward_to === 'string') {
+      requestedRecipients = body.forward_to.trim() ? [body.forward_to.trim()] : [];
+    } else if (body.forward_to == null && body.recipients == null) {
+      requestedRecipients = [];
+    } else {
+      return NextResponse.json({ error: 'Recipients must be an array of email addresses' }, { status: 400 });
     }
 
-    // Validate forward_to email if provided
-    if (forward_to && !isValidEmail(forward_to)) {
-      return NextResponse.json(
-        { error: 'Invalid email address' },
-        { status: 400 }
-      );
+    const recipients = [...new Set(requestedRecipients.map((recipient) => recipient.toLowerCase()))];
+    if (recipients.some((recipient) => !isEmailForwardingTarget(recipient))) {
+      return NextResponse.json({ error: 'Invalid email address' }, { status: 400 });
     }
+    if (recipients.length > MAX_FORWARD_EMAIL_RECIPIENTS) {
+      return NextResponse.json({ error: `An alias can forward to at most ${MAX_FORWARD_EMAIL_RECIPIENTS} email addresses` }, { status: 400 });
+    }
+    const forward_to = recipients[0] ?? null;
 
     // Get user's profile
     const { data: profile, error: profileError } = await dbClient
@@ -221,65 +241,38 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Update profile with new forward_to value
+    const aliasResult = await ensureForwardEmailAlias(profile.alias);
+    if (!aliasResult.success) {
+      return NextResponse.json({ error: aliasResult.error || 'Failed to ensure alias forwarding rule' }, { status: 502 });
+    }
+
+    const dnsResult = await setForwardEmailAliasRecipients(profile.alias, recipients);
+    if (!dnsResult.success) {
+      return NextResponse.json({ error: dnsResult.error || 'Failed to update alias forwarding destinations' }, { status: 502 });
+    }
+
+    const mxResult = await ensureForwardEmailMXRecords();
+    if (!mxResult.success) console.warn('ForwardEmail MX provisioning skipped or failed:', mxResult.error);
+
     const { error: updateError } = await dbClient
       .from('profiles')
-      .update({
-        forward_to: forward_to || null,
-        email: session.user.email,
-      })
+      .update({ forward_to, forward_to_recipients: recipients, email: session.user.email })
       .eq('id', session.user.id);
 
     if (updateError) {
-      console.error('Failed to update profile:', updateError);
-      return NextResponse.json(
-        { error: 'Failed to update forwarding', details: updateError.message },
-        { status: 500 }
-      );
-    }
-
-    // If Cloudflare credentials are configured, update DNS
-    const cloudflareApiKey = process.env.CLOUDFLARE_API_KEY;
-    const cloudflareZoneId = process.env.CLOUDFLARE_ZONE_ID;
-
-    if (cloudflareApiKey && cloudflareZoneId) {
-      try {
-        const aliasResult = await ensureForwardEmailAlias(profile.alias);
-        if (!aliasResult.success) {
-          throw new Error(aliasResult.error || 'Failed to ensure alias forwarding rule');
-        }
-
-        const dnsResult = await setUserForwardTo(profile.alias, profile.forward_to, forward_to);
-        if (!dnsResult.success) {
-          throw new Error(dnsResult.error || 'Failed to update alias forwarding destination');
-        }
-
-        const mxResult = await ensureForwardEmailMXRecords();
-
-        if (!mxResult.success) {
-          console.warn('ForwardEmail MX provisioning skipped or failed:', mxResult.error);
-        }
-      } catch (cloudflareError) {
-        console.error('Cloudflare DNS update failed:', cloudflareError);
-        // Don't fail the request, just log the error
-        return NextResponse.json({
-          success: true,
-          warning: 'Forwarding updated in database, but Cloudflare DNS update failed',
-          details: (cloudflareError as Error).message,
-        });
-      }
-    } else {
-      console.warn('Cloudflare credentials not configured - skipping DNS update');
+      console.error('Forwarding DNS updated, but profile destination could not be synced:', updateError);
+      return NextResponse.json({ error: 'Forwarding was updated, but the profile could not be synced' }, { status: 500 });
     }
 
     return NextResponse.json({
       success: true,
-      message: forward_to 
-        ? `Forwarding enabled: ${session.user.email} → ${forward_to}` 
+      message: recipients.length
+        ? `Forwarding enabled for ${recipients.length} destination${recipients.length === 1 ? '' : 's'}`
         : 'Forwarding disabled',
       alias: profile.alias,
       email: session.user.email,
-      forward_to: forward_to || null,
+      forward_to: forward_to,
+      recipients,
     });
   } catch (error) {
     console.error('Update forwarding error:', error);
@@ -288,10 +281,4 @@ export async function POST(request: NextRequest) {
       { status: 500 }
     );
   }
-}
-
-// Helper function to validate email
-function isValidEmail(email: string): boolean {
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  return emailRegex.test(email);
 }

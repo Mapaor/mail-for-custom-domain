@@ -5,13 +5,15 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { authClient } from '@/lib/auth/client';
 import Header from '@/components/Header';
-
+import { MAX_FORWARD_EMAIL_RECIPIENTS } from '@/lib/forward-email-rules';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const isValidEmail = (email: string): boolean => {
-  return EMAIL_REGEX.test(email);
-};
+const isValidEmail = (email: string): boolean => EMAIL_REGEX.test(email);
+
+const parseForwardRecipients = (value: string): string[] => [...new Set(
+  value.split(/[\n,]+/).map((recipient) => recipient.trim().toLowerCase()).filter(Boolean),
+)];
 
 const parseJsonResponse = async <T,>(response: Response): Promise<T | null> => {
   const responseText = await response.text();
@@ -30,7 +32,7 @@ const parseJsonResponse = async <T,>(response: Response): Promise<T | null> => {
 export default function SettingsPage() {
   const router = useRouter();
   const t = useTranslations('Dashboard');
-  const [profile, setProfile] = useState<{ alias: string; email: string; forward_to: string | null } | null>(null);
+  const [profile, setProfile] = useState<{ alias: string; email: string; forward_to: string | null; forward_to_recipients: string[] } | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [forwardTo, setForwardTo] = useState('');
   const [loading, setLoading] = useState(true);
@@ -75,6 +77,7 @@ export default function SettingsPage() {
         alias?: string;
         email?: string;
         forward_to?: string | null;
+        forward_to_recipients?: string[];
       }>(response);
 
       if (response.ok && data?.success) {
@@ -82,8 +85,9 @@ export default function SettingsPage() {
           alias: data.alias ?? '',
           email: data.email ?? '',
           forward_to: data.forward_to ?? null,
+          forward_to_recipients: data.forward_to_recipients ?? (data.forward_to ? [data.forward_to] : []),
         });
-        setForwardTo(data.forward_to || '');
+        setForwardTo((data.forward_to_recipients ?? (data.forward_to ? [data.forward_to] : [])).join('\n'));
       } else {
         console.error('Failed to load profile:', data?.error);
         setMessage({ type: 'error', text: forwardingError(data?.error, t('settings.loadError')) });
@@ -99,10 +103,14 @@ export default function SettingsPage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    const normalizedForwardTo = forwardTo.trim();
+    const recipients = parseForwardRecipients(forwardTo);
 
-    if (normalizedForwardTo && !isValidEmail(normalizedForwardTo)) {
+    if (recipients.some((recipient) => !isValidEmail(recipient))) {
       setMessage({ type: 'error', text: t('settings.invalidEmail') });
+      return;
+    }
+    if (recipients.length > MAX_FORWARD_EMAIL_RECIPIENTS) {
+      setMessage({ type: 'error', text: t('settings.tooManyRecipients', { count: MAX_FORWARD_EMAIL_RECIPIENTS }) });
       return;
     }
 
@@ -113,7 +121,7 @@ export default function SettingsPage() {
       const response = await fetch('/api/forwarding', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ forward_to: normalizedForwardTo }),
+        body: JSON.stringify({ recipients }),
       });
 
       const data = await parseJsonResponse<{
@@ -129,12 +137,12 @@ export default function SettingsPage() {
           type: 'success',
           text: data.warning
             ? t('settings.dnsUpdateWarning')
-            : normalizedForwardTo
-              ? t('settings.forwardingEnabled', { address: profile?.email ?? '', forwardTo: normalizedForwardTo })
+            : recipients.length
+              ? t('settings.forwardingEnabled', { address: profile?.email ?? '', forwardTo: recipients.join(', ') })
               : t('settings.forwardingDisabled'),
         });
-        setForwardTo(normalizedForwardTo);
-        setProfile(prev => prev ? { ...prev, forward_to: normalizedForwardTo || null } : null);
+        setForwardTo(recipients.join('\n'));
+        setProfile(prev => prev ? { ...prev, forward_to: recipients[0] ?? null, forward_to_recipients: recipients } : null);
       } else {
         console.error('Failed to update forwarding:', data?.error);
         setMessage({ type: 'error', text: forwardingError(data?.error, t('settings.updateError')) });
@@ -267,12 +275,12 @@ export default function SettingsPage() {
             <label htmlFor="forward_to" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               {t('settings.forwardTo')}
             </label>
-            <input
-              type="email"
+            <textarea
               id="forward_to"
               value={forwardTo}
-              onChange={(e) => setForwardTo(e.target.value)}
+              onChange={(event) => setForwardTo(event.target.value)}
               placeholder={t('settings.emailPlaceholder')}
+              rows={3}
               className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400"
             />
           </div>
@@ -292,7 +300,7 @@ export default function SettingsPage() {
           <div className="flex flex-col sm:flex-row gap-3">
             <button
               type="submit"
-              disabled={saving || (!!forwardTo.trim() && !isValidEmail(forwardTo.trim()))}
+              disabled={saving}
               className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {saving ? t('settings.saving') : t('settings.saveChanges')}
@@ -300,7 +308,7 @@ export default function SettingsPage() {
           </div>
         </form>
 
-        {profile?.forward_to && (
+        {profile && profile.forward_to_recipients.length > 0 && (
           <div className="mt-6 p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
             <p className="text-sm text-blue-800 dark:text-blue-400">
               {t.rich('settings.activeForwarding', {
@@ -308,7 +316,7 @@ export default function SettingsPage() {
                 email: (chunks) => <span className="font-mono">{chunks}</span>,
                 destination: (chunks) => <span className="font-mono">{chunks}</span>,
                 address: profile.email,
-                forwardTo: profile.forward_to,
+                forwardTo: profile.forward_to_recipients.join(', '),
               })}
             </p>
           </div>
