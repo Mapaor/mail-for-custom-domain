@@ -142,6 +142,7 @@
       "configured": "Configurado",
       "invalid": "No válido",
       "unverified": "Sin verificar",
+      "warning": "Aviso",
       "missing": "Falta",
       "not_applicable": "No aplicable"
     },
@@ -160,6 +161,10 @@
       "cloudflareReadOnlyVerified": "El token de API puede leer los registros DNS de esta zona. No se probó el permiso de edición para evitar cambiar el DNS.",
       "neonGrantsVerified": "Verificados la conexión, las tablas, las políticas RLS y los permisos INSERT/UPDATE. No se escribieron datos.",
       "neonTablesMissing": "Falta la tabla de aplicación profiles o emails.",
+      "neonEmailsTableMissing": "Falta la tabla public.emails.",
+      "neonProfilesTableMissing": "Falta la tabla public.profiles.",
+      "neonPushSubscriptionsTableMissing": "Falta la tabla public.push_subscriptions.",
+      "adminUserMissing": "Ningún usuario tiene actualmente el rol admin.",
       "neonNotEditable": "El rol de base de datos no tiene permisos INSERT o UPDATE en profiles o emails.",
       "neonRlsDisabled": "RLS está desactivado en profiles o emails. Vuelve a ejecutar database-setup.sql en esta base de datos.",
       "neonPoliciesMissing": "Falta una o más políticas RLS requeridas. Vuelve a ejecutar database-setup.sql o restaura las políticas esperadas.",

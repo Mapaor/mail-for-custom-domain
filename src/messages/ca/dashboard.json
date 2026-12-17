@@ -142,6 +142,7 @@
       "configured": "Configurat",
       "invalid": "No vàlid",
       "unverified": "Sense verificar",
+      "warning": "Avís",
       "missing": "Falta",
       "not_applicable": "No aplicable"
     },
@@ -160,6 +161,10 @@
       "cloudflareReadOnlyVerified": "El token d'API pot llegir els registres DNS d'aquesta zona. No s'ha provat el permís d'edició per evitar canviar el DNS.",
       "neonGrantsVerified": "Verificades la connexió, les taules, les polítiques RLS i els permisos INSERT/UPDATE. No s'han escrit dades.",
       "neonTablesMissing": "Falta la taula d'aplicació profiles o emails.",
+      "neonEmailsTableMissing": "Falta la taula public.emails.",
+      "neonProfilesTableMissing": "Falta la taula public.profiles.",
+      "neonPushSubscriptionsTableMissing": "Falta la taula public.push_subscriptions.",
+      "adminUserMissing": "Actualment cap usuari té el rol admin.",
       "neonNotEditable": "El rol de base de dades no té permisos INSERT o UPDATE a profiles o emails.",
       "neonRlsDisabled": "RLS està desactivat a profiles o emails. Torna a executar database-setup.sql en aquesta base de dades.",
       "neonPoliciesMissing": "Falta una o més polítiques RLS requerides. Torna a executar database-setup.sql o restaura les polítiques esperades.",

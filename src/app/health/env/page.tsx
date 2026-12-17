@@ -3,7 +3,7 @@
 import { FormEvent, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
-type CheckStatus = 'valid' | 'format_valid' | 'configured' | 'invalid' | 'unverified' | 'missing' | 'not_applicable';
+type CheckStatus = 'valid' | 'format_valid' | 'configured' | 'invalid' | 'unverified' | 'warning' | 'missing' | 'not_applicable';
 type EnvCheck = { status: CheckStatus; message?: string; atMaxLevel?: boolean };
 type HealthReport = { status: string; checks: Record<string, EnvCheck> };
 
@@ -15,6 +15,10 @@ function messageKey(message: string): string {
     case 'Cloudflare verification request failed': return 'cloudflareVerificationUnavailable';
     case 'Cloudflare denied DNS read access or the zone ID is incorrect': return 'cloudflareZoneAccessFailed';
     case 'Required application tables are missing': return 'neonTablesMissing';
+    case 'Required application table public.emails is missing': return 'neonEmailsTableMissing';
+    case 'Required application table public.profiles is missing': return 'neonProfilesTableMissing';
+    case 'Required application table public.push_subscriptions is missing': return 'neonPushSubscriptionsTableMissing';
+    case 'No user with the admin role exists': return 'adminUserMissing';
     case 'Database role cannot insert and update application data': return 'neonNotEditable';
     case 'Row-level security is not enabled on profiles and emails': return 'neonRlsDisabled';
 
@@ -51,6 +55,7 @@ const statusStyles: Record<CheckStatus, string> = {
   invalid: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300',
   missing: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300',
   unverified: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300',
+  warning: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300',
   not_applicable: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300',
 };
 

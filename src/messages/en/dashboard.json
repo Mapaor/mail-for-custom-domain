@@ -142,6 +142,7 @@
       "configured": "Configured",
       "invalid": "Invalid",
       "unverified": "Unverified",
+      "warning": "Warning",
       "missing": "Missing",
       "not_applicable": "Not applicable"
     },
@@ -160,6 +161,10 @@
       "cloudflareReadOnlyVerified": "The API token can read DNS records in this zone. DNS edit permission was not tested to avoid changing DNS.",
       "neonGrantsVerified": "Database connection, tables, RLS policies, and INSERT/UPDATE grants verified. No data was written.",
       "neonTablesMissing": "The profiles or emails application table is missing.",
+      "neonEmailsTableMissing": "The public.emails table is missing.",
+      "neonProfilesTableMissing": "The public.profiles table is missing.",
+      "neonPushSubscriptionsTableMissing": "The public.push_subscriptions table is missing.",
+      "adminUserMissing": "No user currently has the admin role.",
       "neonNotEditable": "The database role lacks INSERT or UPDATE permission on profiles or emails.",
       "neonRlsDisabled": "RLS is disabled on profiles or emails. Re-run database-setup.sql in this database.",
       "neonPoliciesMissing": "One or more required RLS policies are missing. Re-run database-setup.sql or restore the expected policies.",

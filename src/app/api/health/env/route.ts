@@ -9,7 +9,7 @@ export const runtime = 'nodejs';
 const noStore = { 'Cache-Control': 'no-store' };
 const cloudflareApiBase = 'https://api.cloudflare.com/client/v4';
 
-type CheckStatus = 'valid' | 'format_valid' | 'configured' | 'invalid' | 'unverified' | 'missing' | 'not_applicable';
+type CheckStatus = 'valid' | 'format_valid' | 'configured' | 'invalid' | 'unverified' | 'warning' | 'missing' | 'not_applicable';
 type EnvCheck = {
   status: CheckStatus;
   message?: string;
@@ -300,26 +300,57 @@ async function verifySiteUrl(): Promise<EnvCheck> {
   }
 }
 
-async function verifyNeonWriteAccess(): Promise<EnvCheck> {
+async function verifyNeonDatabase(): Promise<Record<string, EnvCheck>> {
   const databaseUrl = (process.env.NEON_DATABASE_URL || process.env.DATABASE_URL)?.trim();
-  if (!databaseUrl) return { status: 'missing' };
+  const notChecked = { status: 'not_applicable' as const };
+  const emptyChecks = {
+    'public.emails': notChecked,
+    'public.profiles': notChecked,
+    'public.push_subscriptions': notChecked,
+    ADMIN_USER_EXISTS: notChecked,
+  };
+  if (!databaseUrl) return { NEON_DATABASE_URL: { status: 'missing' }, ...emptyChecks };
+
   try {
     const parsedUrl = new URL(databaseUrl);
     if (!['postgres:', 'postgresql:'].includes(parsedUrl.protocol) || !parsedUrl.hostname) {
-      return { status: 'invalid', message: 'Invalid format' };
+      return { NEON_DATABASE_URL: { status: 'invalid', message: 'Invalid format' }, ...emptyChecks };
     }
   } catch {
-    return { status: 'invalid', message: 'Invalid format' };
+    return { NEON_DATABASE_URL: { status: 'invalid', message: 'Invalid format' }, ...emptyChecks };
   }
 
   try {
     const sql = neon(databaseUrl);
-    const rows = await sql`SELECT
-      to_regclass('public.profiles') IS NOT NULL AS profiles_exists,
+    const tableRows = await sql`SELECT
       to_regclass('public.emails') IS NOT NULL AS emails_exists,
+      to_regclass('public.profiles') IS NOT NULL AS profiles_exists,
+      to_regclass('public.push_subscriptions') IS NOT NULL AS push_subscriptions_exists`;
+    const tables = tableRows[0] as Record<string, boolean> | undefined;
+    const tableChecks: Record<string, EnvCheck> = {
+      'public.emails': tables?.emails_exists
+        ? { status: 'valid' }
+        : { status: 'missing', message: 'Required application table public.emails is missing' },
+      'public.profiles': tables?.profiles_exists
+        ? { status: 'valid' }
+        : { status: 'missing', message: 'Required application table public.profiles is missing' },
+      'public.push_subscriptions': tables?.push_subscriptions_exists
+        ? { status: 'valid' }
+        : { status: 'missing', message: 'Required application table public.push_subscriptions is missing' },
+      ADMIN_USER_EXISTS: notChecked,
+    };
+
+    if (!tables?.profiles_exists || !tables.emails_exists || !tables.push_subscriptions_exists) {
+      return {
+        NEON_DATABASE_URL: { status: 'invalid', message: 'Required application tables are missing' },
+        ...tableChecks,
+      };
+    }
+
+    const rows = await sql`SELECT
       COALESCE((SELECT relrowsecurity FROM pg_class WHERE oid = to_regclass('public.profiles')), false) AS profiles_rls_enabled,
       COALESCE((SELECT relrowsecurity FROM pg_class WHERE oid = to_regclass('public.emails')), false) AS emails_rls_enabled,
-
+      EXISTS (SELECT 1 FROM public.profiles WHERE role = 'admin') AS admin_exists,
       EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'profiles' AND policyname = 'Users can read own profile' AND cmd = 'SELECT') AS profiles_select_policy_exists,
       EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'profiles' AND policyname = 'Users can update own profile' AND cmd = 'UPDATE') AS profiles_update_policy_exists,
       EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'profiles' AND policyname = 'Users can insert own profile' AND cmd = 'INSERT') AS profiles_insert_policy_exists,
@@ -330,33 +361,42 @@ async function verifyNeonWriteAccess(): Promise<EnvCheck> {
       EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'emails' AND policyname = 'Users can read own emails' AND cmd = 'SELECT') AS emails_select_policy_exists,
       EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'emails' AND policyname = 'Users can insert own emails' AND cmd = 'INSERT') AS emails_insert_policy_exists,
       EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'emails' AND policyname = 'Users can update own emails' AND cmd = 'UPDATE') AS emails_update_policy_exists,
-      CASE WHEN to_regclass('public.profiles') IS NOT NULL
-        THEN has_table_privilege(current_user, 'public.profiles', 'INSERT,UPDATE') ELSE false END AS profiles_editable,
-      CASE WHEN to_regclass('public.emails') IS NOT NULL
-        THEN has_table_privilege(current_user, 'public.emails', 'INSERT,UPDATE') ELSE false END AS emails_editable`;
+      has_table_privilege(current_user, 'public.profiles', 'INSERT,UPDATE') AS profiles_editable,
+      has_table_privilege(current_user, 'public.emails', 'INSERT,UPDATE') AS emails_editable`;
     const result = rows[0] as Record<string, boolean> | undefined;
-    if (!result?.profiles_exists || !result.emails_exists) {
-      return { status: 'invalid', message: 'Required application tables are missing' };
-    }
-    if (!result.profiles_rls_enabled || !result.emails_rls_enabled) {
-      return { status: 'invalid', message: 'Row-level security is not enabled on profiles and emails' };
-    }
+    const adminCheck: EnvCheck = result?.admin_exists
+      ? { status: 'valid' }
+      : { status: 'warning', message: 'No user with the admin role exists' };
+    const checkedTables = { ...tableChecks, ADMIN_USER_EXISTS: adminCheck };
 
+    if (!result?.profiles_rls_enabled || !result.emails_rls_enabled) {
+      return { NEON_DATABASE_URL: { status: 'invalid', message: 'Row-level security is not enabled on profiles and emails' }, ...checkedTables };
+    }
     if (
       !result.profiles_select_policy_exists || !result.profiles_update_policy_exists ||
-      !result.profiles_insert_policy_exists || !result.emails_select_policy_exists || !result.emails_insert_policy_exists ||
-      !result.emails_update_policy_exists
+      !result.profiles_insert_policy_exists || !result.emails_select_policy_exists ||
+      !result.emails_insert_policy_exists || !result.emails_update_policy_exists
     ) {
-      return { status: 'invalid', message: 'Required row-level security policies are missing' };
+      return { NEON_DATABASE_URL: { status: 'invalid', message: 'Required row-level security policies are missing' }, ...checkedTables };
     }
     if (!result.authenticated_profiles_access || !result.authenticated_emails_access) {
-      return { status: 'invalid', message: 'The authenticated Data API role lacks required table grants' };
+      return { NEON_DATABASE_URL: { status: 'invalid', message: 'The authenticated Data API role lacks required table grants' }, ...checkedTables };
     }
-    return result.profiles_editable && result.emails_editable
-      ? { status: 'valid', message: 'Database connection, schema, RLS, and INSERT/UPDATE grants verified; no write was attempted' }
-      : { status: 'invalid', message: 'Database role cannot insert and update application data' };
+    return {
+      NEON_DATABASE_URL: result.profiles_editable && result.emails_editable
+        ? { status: 'valid', message: 'Database connection, schema, RLS, and INSERT/UPDATE grants verified; no write was attempted' }
+        : { status: 'invalid', message: 'Database role cannot insert and update application data' },
+      ...checkedTables,
+    };
   } catch {
-    return { status: 'unverified', message: 'Neon database verification request failed' };
+    const unavailable = { status: 'unverified' as const, message: 'Neon database verification request failed' };
+    return {
+      NEON_DATABASE_URL: unavailable,
+      'public.emails': unavailable,
+      'public.profiles': unavailable,
+      'public.push_subscriptions': unavailable,
+      ADMIN_USER_EXISTS: unavailable,
+    };
   }
 }
 
@@ -376,12 +416,12 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const [cloudflare, smtp2go, neonAuth, neonDataApi, neonDatabase, siteUrl] = await Promise.all([
+  const [cloudflare, smtp2go, neonAuth, neonDataApi, neonDatabaseChecks, siteUrl] = await Promise.all([
     verifyCloudflare(),
     verifySmtp2goApiKey(),
     verifyNeonAuth(),
     verifyNeonDataApi(),
-    verifyNeonWriteAccess(),
+    verifyNeonDatabase(),
     verifySiteUrl(),
   ]);
   const checks: Record<string, EnvCheck> = {
@@ -393,7 +433,7 @@ export async function GET(request: NextRequest) {
     NEON_AUTH_BASE_URL: neonAuth.baseUrl,
     NEON_JWKS_URL: neonAuth.jwksUrl,
     NEON_DATA_API_URL: neonDataApi,
-    NEON_DATABASE_URL: neonDatabase,
+    ...neonDatabaseChecks,
     NEON_AUTH_COOKIE_SECRET: configuredEnv('NEON_AUTH_COOKIE_SECRET', isValidCookieSecret),
     ...verifyVapidConfiguration(),
     SUPPORT_EMAIL: configuredEnv('SUPPORT_EMAIL', () => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(process.env.SUPPORT_EMAIL!.trim())),
@@ -409,7 +449,7 @@ export async function GET(request: NextRequest) {
   const statuses = Object.values(checks).map(({ status }) => status);
   const overall = statuses.includes('missing') || statuses.includes('invalid')
     ? 'degraded'
-    : statuses.includes('unverified')
+    : statuses.includes('unverified') || statuses.includes('warning')
       ? 'partial'
       : 'ok';
 
