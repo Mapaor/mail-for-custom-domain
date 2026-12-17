@@ -224,7 +224,11 @@ export default function EnvironmentHealthPage() {
               autoComplete="off"
               required
               value={token}
-              onChange={(event) => setToken(event.target.value)}
+              onChange={(event) => {
+                setToken(event.target.value);
+                setReport(null);
+                setResendTestFeedback('');
+              }}
               className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-950"
               placeholder={t('tokenPlaceholder')}
             />
@@ -238,28 +242,6 @@ export default function EnvironmentHealthPage() {
           </button>
         </form>
 
-        {token.trim() && (
-          <div className="mt-5 rounded-lg border border-gray-200 p-4 dark:border-gray-800">
-            <p className="text-sm text-gray-600 dark:text-gray-400">
-              {t('resendTest.note', { address: resendTestRecipient })}
-            </p>
-            <button
-              type="button"
-              disabled={isSendingResendTest}
-              onClick={sendResendTestEmail}
-              className="mt-3 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {isSendingResendTest
-                ? t('resendTest.sending')
-                : t('resendTest.button', { address: resendTestRecipient })}
-            </button>
-            {resendTestFeedback && (
-              <p role="status" aria-live="polite" className="mt-3 text-sm text-gray-700 dark:text-gray-300">
-                {resendTestFeedback}
-              </p>
-            )}
-          </div>
-        )}
 
         {error && (
           <p role="alert" className="mt-5 rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">
@@ -287,6 +269,29 @@ export default function EnvironmentHealthPage() {
               </div>
             )}
           </section>
+        )}
+
+        {report && token.trim() && (
+          <div className="mt-7 rounded-lg border border-gray-200 p-4 dark:border-gray-800">
+            <p className="text-sm text-gray-600 dark:text-gray-400">
+              {t('resendTest.note', { address: resendTestRecipient })}
+            </p>
+            <button
+              type="button"
+              disabled={isSendingResendTest}
+              onClick={sendResendTestEmail}
+              className="mt-3 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {isSendingResendTest
+                ? t('resendTest.sending')
+                : t('resendTest.button', { address: resendTestRecipient })}
+            </button>
+            {resendTestFeedback && (
+              <p role="status" aria-live="polite" className="mt-3 text-sm text-gray-700 dark:text-gray-300">
+                {resendTestFeedback}
+              </p>
+            )}
+          </div>
         )}
       </section>
     </main>
