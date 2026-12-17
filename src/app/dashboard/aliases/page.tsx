@@ -393,7 +393,7 @@ export default function AliasManagementPage() {
                                   ))}
                                 </ul>
                               </div>
-                            ) : <p className="text-sm text-gray-500 dark:text-gray-400">{t('aliases.noEmailDestinations')}</p>}
+                            ) : null}
                             {rule.otherTargets.filter(isWebhookTarget).length > 0 && (
                               <div>
                                 <p className="mb-1 text-xs font-medium text-gray-600 dark:text-gray-400">{t('aliases.webhookEnabled')}</p>
