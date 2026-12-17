@@ -281,10 +281,20 @@ export default function EmailDetail({ email, threadMessages = [], onClose, onDel
         <p role="alert" className="px-4 py-2 text-sm text-red-600 dark:text-red-400">{actionError}</p>
       )}
 
-      {/* Conversation history and selected message */}
+      {/* Selected message followed by earlier conversation messages */}
       <div className="flex-1 overflow-auto px-4 sm:px-6 py-3 sm:py-4">
+        {htmlBodyHasMarkup ? (
+          <div
+            className="prose prose-sm max-w-none dark:prose-invert dark:text-gray-300!"
+            dangerouslySetInnerHTML={{ __html: email.html_body ?? '' }}
+          />
+        ) : (
+          <div className="whitespace-pre-wrap text-gray-800 dark:text-gray-200">
+            {renderPlainTextWithLinks(plainTextBody ?? '')}
+          </div>
+        )}
         {threadMessages.filter((message) => message.id !== email.id).map((message) => (
-          <details key={message.id} className="mb-3 rounded-lg border border-gray-200 dark:border-gray-700">
+          <details key={message.id} className="mt-3 rounded-lg border border-gray-200 dark:border-gray-700">
             <summary className="cursor-pointer px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
               <span className="font-medium">{message.from_email}</span>
               <span className="ml-2 text-gray-500 dark:text-gray-400">
@@ -296,16 +306,6 @@ export default function EmailDetail({ email, threadMessages = [], onClose, onDel
             </div>
           </details>
         ))}
-        {htmlBodyHasMarkup ? (
-          <div
-            className="prose prose-sm max-w-none dark:prose-invert dark:text-gray-300!"
-            dangerouslySetInnerHTML={{ __html: email.html_body ?? '' }}
-          />
-        ) : (
-          <div className="whitespace-pre-wrap text-gray-800 dark:text-gray-200">
-            {renderPlainTextWithLinks(plainTextBody ?? '')}
-          </div>
-        )}
       </div>
     </div>
   );
