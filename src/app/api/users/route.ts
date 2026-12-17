@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth, getAuthToken } from '@/lib/auth/server';
 import { createAuthedClient } from '@/lib/neon/client';
 import { sql } from '@/lib/neon/server';
-import { deleteForwardEmailDNS, listForwardEmailDNS } from '@/lib/cloudflare';
+import { removeForwardEmailAppWebhook } from '@/lib/cloudflare';
 
 // GET - List all users (admin only)
 export async function GET() {
@@ -132,41 +132,17 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    // Find and delete the Cloudflare DNS record for this user
+    // Remove only the app inbox webhook; keep destinations so this can become DNS-only.
     let dnsDeleted = false;
     let dnsError = null;
 
     try {
-      const dnsListResult = await listForwardEmailDNS();
-      
-      if (dnsListResult.success && dnsListResult.records) {
-        // Find the DNS record that contains this user's alias
-        // The content might be like: "forward-email=alias:email@domain.com,alias:webhook"
-        // We need to match alias: in the content (with or without quotes)
-        const userRecord = dnsListResult.records.find((record) => {
-          const content = record.content.replace(/^"(.*)"$/, '$1'); // Remove surrounding quotes if present
-          const pattern = new RegExp(`forward-email=.*\\b${targetProfile.alias}:`);
-          return pattern.test(content);
-        });
-
-        if (userRecord?.id) {
-          console.log(`Deleting DNS record for ${targetProfile.alias} (ID: ${userRecord.id})`);
-          const deleteResult = await deleteForwardEmailDNS(userRecord.id);
-          
-          if (deleteResult.success) {
-            dnsDeleted = true;
-            console.log(`DNS record deleted successfully`);
-          } else {
-            dnsError = deleteResult.error;
-            console.error(`Failed to delete DNS record:`, deleteResult.error);
-          }
-        } else {
-          console.log(`No DNS record found for ${targetProfile.alias}`);
-        }
-      }
+      const cleanupResult = await removeForwardEmailAppWebhook(targetProfile.alias);
+      dnsDeleted = cleanupResult.success;
+      dnsError = cleanupResult.error || null;
     } catch (error) {
       dnsError = error instanceof Error ? error.message : 'Unknown error';
-      console.error('Error deleting DNS record:', error);
+      console.error('Error removing app webhook from DNS:', error);
     }
 
     try {

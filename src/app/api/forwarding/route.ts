@@ -2,12 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth, getAuthToken } from '@/lib/auth/server';
 import { createAuthedClient } from '@/lib/neon/client';
 import { ensureProfileForAuthUser } from '@/lib/neon/profiles';
-import { buildForwardEmailDNS, ensureForwardEmailMXRecords } from '@/lib/cloudflare';
-
-const APEX_DOMAIN = process.env.NEXT_PUBLIC_APEX_DOMAIN || 'example.com';
-
-// Cloudflare API Configuration
-const CLOUDFLARE_API_BASE = 'https://api.cloudflare.com/client/v4';
+import { ensureForwardEmailAlias, ensureForwardEmailMXRecords, listForwardEmailDNS, setUserForwardTo } from '@/lib/cloudflare';
+import { parseForwardEmailRecords } from '@/lib/forward-email-rules';
 
 // GET - Get current forwarding configuration for authenticated user
 export async function GET() {
@@ -35,12 +31,23 @@ export async function GET() {
     const dbClient = createAuthedClient(tokenData.token);
     const getProfile = () => dbClient
       .from('profiles')
-      .select('alias, email, forward_to, role')
+      .select('alias, email, forward_to, role, dns_record_id')
       .eq('id', session.user.id)
       .single();
 
     let { data: profile, error: profileError } = await getProfile();
     if (profileError || !profile) {
+      const dnsResult = await listForwardEmailDNS();
+      const hasExistingRule = dnsResult.success && dnsResult.records
+        ? parseForwardEmailRecords(dnsResult.records).some((entry) => entry.alias === session.user.email!.slice(0, session.user.email!.lastIndexOf('@')).toLowerCase())
+        : false;
+      if (hasExistingRule && session.user.emailVerified !== true) {
+        return NextResponse.json(
+          { error: 'Email verification is required to claim an existing alias' },
+          { status: 403 }
+        );
+      }
+
       await ensureProfileForAuthUser(tokenData.token, session.user.id, session.user.email);
       ({ data: profile, error: profileError } = await getProfile());
     }
@@ -50,6 +57,24 @@ export async function GET() {
         { error: 'Profile could not be loaded' },
         { status: 500 }
       );
+    }
+
+    if (!profile.dns_record_id && session.user.emailVerified === true) {
+      const dnsResult = await listForwardEmailDNS();
+      const hasExistingRule = dnsResult.success && dnsResult.records
+        ? parseForwardEmailRecords(dnsResult.records).some((entry) => entry.alias === profile.alias.toLowerCase())
+        : false;
+      if (hasExistingRule) {
+        const aliasResult = await ensureForwardEmailAlias(profile.alias, profile.forward_to);
+        if (aliasResult.success && aliasResult.record?.id) {
+          await dbClient
+            .from('profiles')
+            .update({ dns_record_id: aliasResult.record.id })
+            .eq('id', session.user.id);
+        } else if (!aliasResult.success) {
+          console.error('Could not finish connecting the existing DNS alias to the app inbox:', aliasResult.error);
+        }
+      }
     }
 
     if (profile.email !== session.user.email) {
@@ -124,7 +149,7 @@ export async function POST(request: NextRequest) {
     // Get user's profile
     const { data: profile, error: profileError } = await dbClient
       .from('profiles')
-      .select('alias, email')
+      .select('alias, email, forward_to')
       .eq('id', session.user.id)
       .single();
 
@@ -165,12 +190,15 @@ export async function POST(request: NextRequest) {
 
     if (cloudflareApiKey && cloudflareZoneId) {
       try {
-        await updateCloudflareDNS(
-          profile.alias,
-          forward_to,
-          cloudflareApiKey,
-          cloudflareZoneId
-        );
+        const aliasResult = await ensureForwardEmailAlias(profile.alias);
+        if (!aliasResult.success) {
+          throw new Error(aliasResult.error || 'Failed to ensure alias forwarding rule');
+        }
+
+        const dnsResult = await setUserForwardTo(profile.alias, profile.forward_to, forward_to);
+        if (!dnsResult.success) {
+          throw new Error(dnsResult.error || 'Failed to update alias forwarding destination');
+        }
 
         const mxResult = await ensureForwardEmailMXRecords();
 
@@ -212,77 +240,4 @@ export async function POST(request: NextRequest) {
 function isValidEmail(email: string): boolean {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   return emailRegex.test(email);
-}
-
-// Helper function to update Cloudflare DNS TXT record
-async function updateCloudflareDNS(
-  alias: string,
-  forwardTo: string | null,
-  apiKey: string,
-  zoneId: string
-): Promise<void> {
-  const headers = {
-    'Authorization': `Bearer ${apiKey}`,
-    'Content-Type': 'application/json',
-  };
-
-  // List existing TXT records for forward-email
-  const listResponse = await fetch(
-    `${CLOUDFLARE_API_BASE}/zones/${zoneId}/dns_records?type=TXT&name=${APEX_DOMAIN}`,
-    { headers }
-  );
-
-  if (!listResponse.ok) {
-    const errorData = await listResponse.json();
-    throw new Error(`Cloudflare API error: ${errorData.errors?.[0]?.message || 'Unknown error'}`);
-  }
-
-  const listData = await listResponse.json();
-  
-  // Find existing forward-email record for this alias
-  // The record should contain the alias in the forward-email configuration
-  const existingRecord = listData.result.find((record: { content: string; id: string }) => {
-    // Check if this is a forward-email record that includes this alias
-    // The content could be with or without surrounding quotes
-    const content = record.content;
-    
-    // Extract the forward-email configuration (handle with or without quotes)
-    const match = content.match(/forward-email=([^"]+)/);
-    
-    if (match) {
-      const rules = match[1].split(',');
-      return rules.some(rule => rule.trim().startsWith(`${alias}:`));
-    }
-    return false;
-  });
-
-  if (!existingRecord) {
-    console.error('No DNS record found for alias:', alias);
-    throw new Error(`No DNS record found for alias: ${alias}. Please contact support.`);
-  }
-
-  // Build the new DNS content using the helper function from cloudflare.ts
-  const newContent = buildForwardEmailDNS(alias, forwardTo || undefined);
-
-  // Update existing record with PATCH
-  const updateResponse = await fetch(
-    `${CLOUDFLARE_API_BASE}/zones/${zoneId}/dns_records/${existingRecord.id}`,
-    {
-      method: 'PATCH',
-      headers,
-        body: JSON.stringify({
-          content: newContent,
-          ttl: 600, // 10 min
-        }),
-    }
-  );
-
-  if (!updateResponse.ok) {
-    const errorData = await updateResponse.json();
-    console.error('Cloudflare DNS update failed:', errorData);
-    throw new Error(`Failed to update DNS record: ${errorData.errors?.[0]?.message || 'Unknown error'}`);
-  }
-
-  const updateData = await updateResponse.json();
-  console.log('DNS record updated successfully:', updateData.result.id);
 }

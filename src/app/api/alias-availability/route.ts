@@ -1,18 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { listForwardEmailDNS } from '@/lib/cloudflare';
+import { isSimpleForwardingAlias, parseForwardEmailRecords } from '@/lib/forward-email-rules';
 import { sql } from '@/lib/neon/server';
 
 function sanitizeAlias(value: string) {
-  return value.toLowerCase().replace(/[^a-z0-9.-]/g, '');
+  return value.trim().toLowerCase();
 }
 
 export async function GET(request: NextRequest) {
   try {
-    const alias = request.nextUrl.searchParams.get('alias')?.trim() || '';
-    const sanitizedAlias = sanitizeAlias(alias);
+    const alias = sanitizeAlias(request.nextUrl.searchParams.get('alias') || '');
 
-    if (!sanitizedAlias || sanitizedAlias.length < 2) {
+    if (alias.length < 2 || !isSimpleForwardingAlias(alias)) {
       return NextResponse.json(
-        { available: false, error: 'Alias must be at least 2 characters' },
+        { available: false, eligible: false, error: 'Alias must be at least 2 characters and use letters, numbers, dots, or hyphens' },
         { status: 400 }
       );
     }
@@ -20,21 +21,41 @@ export async function GET(request: NextRequest) {
     const existingProfiles = await sql`
       SELECT 1
       FROM public.profiles
-      WHERE alias = ${sanitizedAlias}
+      WHERE lower(alias) = ${alias}
       LIMIT 1
     `;
+    const profileExists = existingProfiles.length > 0;
 
-    const available = existingProfiles.length === 0;
+    const dnsResult = await listForwardEmailDNS();
+    if (!dnsResult.success || !dnsResult.records) {
+      return NextResponse.json(
+        { available: false, eligible: false, error: dnsResult.error || 'Unable to check DNS alias availability' },
+        { status: 503 }
+      );
+    }
+
+    const dnsConfigured = parseForwardEmailRecords(dnsResult.records)
+      .some((entry) => entry.alias === alias);
+    const eligible = !profileExists;
+    const promotable = eligible && dnsConfigured;
+    const available = eligible && !dnsConfigured;
 
     return NextResponse.json({
       available,
-      alias: sanitizedAlias,
-      message: available ? 'Alias is available' : 'Alias is already taken',
+      eligible,
+      configured: dnsConfigured,
+      promotable,
+      alias,
+      message: profileExists
+        ? 'Alias is already in use by an account'
+        : dnsConfigured
+          ? 'Alias already has forwarding rules and can be connected to an app inbox'
+          : 'Alias is available',
     });
   } catch (error) {
     console.error('Alias availability check failed:', error);
     return NextResponse.json(
-      { available: false, error: 'Unable to check alias availability' },
+      { available: false, eligible: false, error: 'Unable to check alias availability' },
       { status: 500 }
     );
   }

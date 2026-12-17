@@ -2,19 +2,28 @@
  * Cloudflare API integration for managing DNS records
  */
 
+import {
+  isEmailForwardingTarget,
+  parseForwardEmailRecord,
+  parseForwardEmailRecords,
+  unwrapDnsContent,
+  type ForwardEmailDnsRecord,
+} from '@/lib/forward-email-rules';
+
 const CLOUDFLARE_API_KEY = process.env.CLOUDFLARE_API_KEY;
 const CLOUDFLARE_ZONE_ID = process.env.CLOUDFLARE_ZONE_ID;
 const CLOUDFLARE_API_URL = 'https://api.cloudflare.com/client/v4';
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://mail.example.com';
+const APEX_DOMAIN = (process.env.NEXT_PUBLIC_APEX_DOMAIN || 'example.com').replace(/\.$/, '').toLowerCase();
 
-interface CloudflareDNSRecord {
-  id?: string;
-  type: string;
-  name: string;
-  content: string;
-  ttl: number;
-  proxied?: boolean;
-  priority?: number;
+type CloudflareDNSRecord = ForwardEmailDnsRecord;
+
+export function getForwardEmailWebhookUrl(): string {
+  return `${SITE_URL.replace(/\/$/, '')}/api/webhooks/incomingMail`;
+}
+
+function normalizeRecipientKey(recipient: string): string {
+  return recipient.trim().toLowerCase().replace(/\/{2,}api\/webhooks\/incomingmail\/?$/, '/api/webhooks/incomingmail');
 }
 
 /**
@@ -28,7 +37,7 @@ export function isAutoRegisterEnabled(): boolean {
  * Build ForwardEmail DNS record content
  */
 export function buildForwardEmailDNS(alias: string, forwardTo?: string): string {
-  const webhookUrl = `${SITE_URL}/api/webhooks/incomingMail`;
+  const webhookUrl = getForwardEmailWebhookUrl();
   
   if (forwardTo) {
     return `"forward-email=${alias}:${forwardTo},${alias}:${webhookUrl}"`;
@@ -183,7 +192,7 @@ export async function createForwardEmailDNS(
 }
 
 /**
- * List all DNS TXT records for the domain
+ * List all Forward Email TXT records in the Cloudflare zone, following pagination.
  */
 export async function listForwardEmailDNS(): Promise<{
   success: boolean;
@@ -191,43 +200,46 @@ export async function listForwardEmailDNS(): Promise<{
   error?: string;
 }> {
   if (!CLOUDFLARE_API_KEY || !CLOUDFLARE_ZONE_ID) {
-    return {
-      success: false,
-      error: 'Cloudflare API not configured',
-    };
+    return { success: false, error: 'Cloudflare API not configured' };
   }
 
   try {
-    // Get all TXT records without filtering by name first
-    const response = await fetch(
-      `${CLOUDFLARE_API_URL}/zones/${CLOUDFLARE_ZONE_ID}/dns_records?type=TXT`,
-      {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${CLOUDFLARE_API_KEY}`,
-          'Content-Type': 'application/json',
-        },
+    const records: CloudflareDNSRecord[] = [];
+    let page = 1;
+    let totalPages = 1;
+
+    do {
+      const response = await fetch(
+        `${CLOUDFLARE_API_URL}/zones/${CLOUDFLARE_ZONE_ID}/dns_records?type=TXT&per_page=100&page=${page}`,
+        {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${CLOUDFLARE_API_KEY}`,
+            'Content-Type': 'application/json',
+          },
+        }
+      );
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        return {
+          success: false,
+          error: data.errors?.[0]?.message || 'Failed to list DNS records',
+        };
       }
-    );
 
-    const data = await response.json();
-
-    if (!response.ok || !data.success) {
-      return {
-        success: false,
-        error: data.errors?.[0]?.message || 'Failed to list DNS records',
-      };
-    }
-
-    // Filter only forward-email records (content might be wrapped in quotes)
-    const forwardEmailRecords = data.result.filter((record: CloudflareDNSRecord) => {
-      const content = record.content || '';
-      return content.includes('forward-email=');
-    });
+      records.push(...((data.result || []) as CloudflareDNSRecord[]));
+      totalPages = Number(data.result_info?.total_pages) || 1;
+      page += 1;
+    } while (page <= totalPages);
 
     return {
       success: true,
-      records: forwardEmailRecords,
+      records: records.filter((record) => {
+        const recordName = record.name.replace(/\.$/, '').toLowerCase();
+        return (recordName === APEX_DOMAIN || recordName === '@')
+          && unwrapDnsContent(record.content || '').toLowerCase().includes('forward-email=');
+      }),
     };
   } catch (error) {
     return {
@@ -235,6 +247,148 @@ export async function listForwardEmailDNS(): Promise<{
       error: error instanceof Error ? error.message : 'Unknown error',
     };
   }
+}
+
+async function updateForwardEmailRecords(
+  alias: string,
+  shouldRemove: (recipient: string) => boolean,
+  recipientsToAdd: string[] = [],
+): Promise<{ success: boolean; error?: string; records?: CloudflareDNSRecord[] }> {
+  const listed = await listForwardEmailDNS();
+  if (!listed.success || !listed.records) {
+    return { success: false, error: listed.error || 'Failed to list DNS records' };
+  }
+
+  const records = listed.records;
+  const aliasKey = alias.toLowerCase();
+  const added = new Set(parseForwardEmailRecords(records)
+    .filter((entry) => entry.alias === aliasKey && !shouldRemove(entry.recipient))
+    .map((entry) => normalizeRecipientKey(entry.recipient)));
+  const newRecipients = recipientsToAdd.filter((recipient) => {
+    const key = normalizeRecipientKey(recipient);
+    if (added.has(key)) return false;
+    added.add(key);
+    return true;
+  });
+
+  for (const record of records) {
+    const entries = parseForwardEmailRecord(record);
+    const matchingEntries = entries.filter((entry) => entry.alias === aliasKey && shouldRemove(entry.recipient));
+    if (matchingEntries.length === 0) continue;
+
+    const remainingEntries = entries.filter((entry) => !(entry.alias === aliasKey && shouldRemove(entry.recipient)));
+    if (remainingEntries.length === 0) {
+      if (!record.id) return { success: false, error: 'Cloudflare record ID is missing' };
+      const result = await deleteForwardEmailDNS(record.id);
+      if (!result.success) return { success: false, error: result.error || 'Failed to delete DNS record' };
+      continue;
+    }
+
+    if (!record.id) return { success: false, error: 'Cloudflare record ID is missing' };
+    const wasQuoted = record.content.trim().startsWith('"') && record.content.trim().endsWith('"');
+    const content = `forward-email=${remainingEntries.map((entry) => entry.raw).join(',')}`;
+    const response = await fetch(`${CLOUDFLARE_API_URL}/zones/${CLOUDFLARE_ZONE_ID}/dns_records/${record.id}`, {
+      method: 'PATCH',
+      headers: {
+        'Authorization': `Bearer ${CLOUDFLARE_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ content: wasQuoted ? `"${content}"` : content }),
+    });
+    const data = await response.json();
+    if (!response.ok || !data.success) {
+      return { success: false, error: data.errors?.[0]?.message || 'Failed to update DNS record' };
+    }
+  }
+
+  if (newRecipients.length > 0) {
+    if (!CLOUDFLARE_API_KEY || !CLOUDFLARE_ZONE_ID) {
+      return { success: false, error: 'Cloudflare API not configured' };
+    }
+
+    const prefix = 'forward-email=';
+    const maxContentLength = 255;
+    const newRecords: string[] = [];
+    let current = prefix;
+    for (const recipient of newRecipients) {
+      const entry = `${alias}:${recipient}`;
+      const addition = `${current === prefix ? '' : ','}${entry}`;
+      if (current.length + addition.length + 2 > maxContentLength && current !== prefix) {
+        newRecords.push(current);
+        current = `${prefix}${entry}`;
+      } else {
+        current += addition;
+      }
+      if (current.length + 2 > maxContentLength) {
+        return { success: false, error: 'A forwarding rule exceeds the DNS TXT record length limit' };
+      }
+    }
+    if (current !== prefix) newRecords.push(current);
+
+    for (const content of newRecords) {
+      const response = await fetch(`${CLOUDFLARE_API_URL}/zones/${CLOUDFLARE_ZONE_ID}/dns_records`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${CLOUDFLARE_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ type: 'TXT', name: '@', content: `"${content}"`, ttl: 3600, proxied: false }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        return { success: false, error: data.errors?.[0]?.message || 'Failed to create DNS record' };
+      }
+    }
+  }
+
+  return { success: true };
+}
+
+export async function setForwardEmailAliasRecipients(
+  alias: string,
+  recipients: string[],
+): Promise<{ success: boolean; error?: string }> {
+  const normalizedRecipients = [...new Set(recipients.map((recipient) => recipient.trim()).filter(Boolean))];
+  return updateForwardEmailRecords(alias, isEmailForwardingTarget, normalizedRecipients);
+}
+
+export async function setUserForwardTo(
+  alias: string,
+  previousRecipient: string | null | undefined,
+  nextRecipient: string | null,
+): Promise<{ success: boolean; error?: string }> {
+  const previous = previousRecipient?.trim().toLowerCase();
+  const next = nextRecipient?.trim();
+  return updateForwardEmailRecords(
+    alias,
+    (recipient) => isEmailForwardingTarget(recipient) && !!previous && recipient.toLowerCase() === previous && previous !== next?.toLowerCase(),
+    next ? [next] : [],
+  );
+}
+
+export async function ensureForwardEmailAlias(
+  alias: string,
+  forwardTo?: string | null,
+): Promise<{ success: boolean; error?: string; record?: CloudflareDNSRecord }> {
+  const listed = await listForwardEmailDNS();
+  if (!listed.success || !listed.records) {
+    return { success: false, error: listed.error || 'Failed to list DNS records' };
+  }
+
+  const additions = [forwardTo, getForwardEmailWebhookUrl()].filter((value): value is string => !!value);
+  const result = await updateForwardEmailRecords(alias, () => false, additions);
+  if (!result.success) return result;
+  const record = listed.records.find((candidate) => parseForwardEmailRecord(candidate).some((entry) => entry.alias === alias.toLowerCase()));
+  return { success: true, record };
+}
+
+export async function removeForwardEmailAppWebhook(alias: string): Promise<{ success: boolean; error?: string }> {
+  const webhook = normalizeRecipientKey(getForwardEmailWebhookUrl());
+  const result = await updateForwardEmailRecords(
+    alias,
+    (recipient) => normalizeRecipientKey(recipient) === webhook,
+  );
+  return { success: result.success, error: result.error };
 }
 
 /**
@@ -269,58 +423,6 @@ export async function deleteForwardEmailDNS(recordId: string): Promise<{
       return {
         success: false,
         error: data.errors?.[0]?.message || 'Failed to delete DNS record',
-      };
-    }
-
-    return {
-      success: true,
-    };
-  } catch (error) {
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : 'Unknown error',
-    };
-  }
-}
-
-/**
- * Update an existing DNS record
- */
-export async function updateForwardEmailDNS(
-  recordId: string,
-  alias: string,
-  forwardTo?: string
-): Promise<{ success: boolean; error?: string }> {
-  if (!CLOUDFLARE_API_KEY || !CLOUDFLARE_ZONE_ID) {
-    return {
-      success: false,
-      error: 'Cloudflare API not configured',
-    };
-  }
-
-  const content = buildForwardEmailDNS(alias, forwardTo);
-
-  try {
-    const response = await fetch(
-      `${CLOUDFLARE_API_URL}/zones/${CLOUDFLARE_ZONE_ID}/dns_records/${recordId}`,
-      {
-        method: 'PATCH',
-        headers: {
-          'Authorization': `Bearer ${CLOUDFLARE_API_KEY}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          content,
-        }),
-      }
-    );
-
-    const data = await response.json();
-
-    if (!response.ok || !data.success) {
-      return {
-        success: false,
-        error: data.errors?.[0]?.message || 'Failed to update DNS record',
       };
     }
 

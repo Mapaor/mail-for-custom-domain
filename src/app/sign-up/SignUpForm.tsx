@@ -30,7 +30,7 @@ export default function SignUpForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dnsWarning, setDnsWarning] = useState<string | null>(null);
-  const [aliasStatus, setAliasStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'error'>('idle');
+  const [aliasStatus, setAliasStatus] = useState<'idle' | 'checking' | 'available' | 'configured' | 'taken' | 'error'>('idle');
   const [aliasMessage, setAliasMessage] = useState<string | null>(null);
   const router = useRouter();
 
@@ -57,8 +57,16 @@ export default function SignUpForm() {
     }
 
     return {
-      status: data.available ? ('available' as const) : ('taken' as const),
-      message: data.available ? t('aliasAvailable') : t('aliasTaken'),
+      status: data.promotable
+        ? ('configured' as const)
+        : data.available
+          ? ('available' as const)
+          : ('taken' as const),
+      message: data.promotable
+        ? t('aliasConfigured')
+        : data.available
+          ? t('aliasAvailable')
+          : t('aliasTaken'),
     };
   }, [t]);
 
@@ -179,8 +187,10 @@ export default function SignUpForm() {
       return;
     }
 
+    let isDnsPromotion = false;
     try {
       const aliasCheck = await checkAliasAvailability(alias);
+      isDnsPromotion = aliasCheck.status === 'configured';
 
       if (aliasCheck.status === 'taken') {
         setError(t('aliasAlreadyTaken'));
@@ -264,6 +274,10 @@ export default function SignUpForm() {
         if (!dnsResponse.ok) {
           const dnsError = await dnsResponse.json();
           console.error('DNS creation failed:', dnsError);
+          if (dnsError.verificationRequired || (isDnsPromotion && dnsResponse.status === 401)) {
+            setError(t('aliasVerificationPending'));
+            return;
+          }
           if (dnsError.profileCreated !== true) {
             setError(t('signUpFailed'));
             return;
@@ -320,9 +334,11 @@ export default function SignUpForm() {
               className={`text-sm mt-1 ${
                 aliasStatus === 'available'
                   ? 'text-green-600 dark:text-green-400'
-                  : aliasStatus === 'taken' || aliasStatus === 'error'
-                    ? 'text-red-600 dark:text-red-400'
-                    : 'text-gray-500 dark:text-gray-400'
+                  : aliasStatus === 'configured'
+                    ? 'text-blue-600 dark:text-blue-400'
+                    : aliasStatus === 'taken' || aliasStatus === 'error'
+                      ? 'text-red-600 dark:text-red-400'
+                      : 'text-gray-500 dark:text-gray-400'
               }`}
             >
               {aliasMessage}

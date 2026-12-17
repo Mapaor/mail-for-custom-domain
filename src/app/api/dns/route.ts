@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth, getAuthToken } from '@/lib/auth/server';
 import { createAuthedClient } from '@/lib/neon/client';
 import { ensureProfileForAuthUser } from '@/lib/neon/profiles';
-import { createForwardEmailDNS, updateForwardEmailDNS, listForwardEmailDNS, ensureForwardEmailMXRecords } from '@/lib/cloudflare';
+import { ensureForwardEmailAlias, ensureForwardEmailMXRecords, listForwardEmailDNS, setUserForwardTo } from '@/lib/cloudflare';
+import { parseForwardEmailRecords } from '@/lib/forward-email-rules';
 
 export async function POST(request: NextRequest) {
   let profileCreated = false;
@@ -66,6 +67,27 @@ export async function POST(request: NextRequest) {
     }
 
     const alias = profileAlias;
+    const dnsResult = await listForwardEmailDNS();
+    if (!dnsResult.success || !dnsResult.records) {
+      return NextResponse.json(
+        { error: dnsResult.error || 'Unable to check existing DNS forwarding rules', profileCreated: false },
+        { status: 502 }
+      );
+    }
+
+    const claimsExistingRule = parseForwardEmailRecords(dnsResult.records)
+      .some((entry) => entry.alias === alias);
+    if (claimsExistingRule && session.user.emailVerified !== true) {
+      return NextResponse.json(
+        {
+          error: 'Email verification is required to claim an existing alias',
+          verificationRequired: true,
+          profileCreated: false,
+        },
+        { status: 403 }
+      );
+    }
+
     try {
       await ensureProfileForAuthUser(tokenData.token, session.user.id, session.user.email);
       profileCreated = true;
@@ -100,8 +122,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Create DNS record via Cloudflare API
-    const result = await createForwardEmailDNS(alias, forwardTo || undefined);
+    // Reuse a DNS-only alias when a verified user claims it; otherwise provision a new rule.
+    const result = await ensureForwardEmailAlias(alias, forwardTo);
 
     if (!result.success) {
       return NextResponse.json(
@@ -177,10 +199,10 @@ export async function PATCH(request: NextRequest) {
 
     const dbClient = createAuthedClient(tokenData.token);
 
-    // Get user's profile with dns_record_id
+    // Get the current user forwarding destination so only that destination is replaced.
     const { data: profile, error: profileError } = await dbClient
       .from('profiles')
-      .select('alias, dns_record_id')
+      .select('alias, forward_to')
       .eq('id', session.user.id)
       .single();
 
@@ -214,38 +236,15 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    // If no dns_record_id, try to find it
-    let recordId = profile.dns_record_id;
-    
-    if (!recordId) {
-      console.log('No dns_record_id stored, searching for existing record...');
-      const listResult = await listForwardEmailDNS();
-      
-      if (listResult.success && listResult.records) {
-        const existingRecord = listResult.records.find(
-          (record) => record.content.includes(`forward-email=${profile.alias}:`)
-        );
-        
-        if (existingRecord?.id) {
-          recordId = existingRecord.id;
-          // Store it for future use
-          await dbClient
-            .from('profiles')
-            .update({ dns_record_id: recordId })
-            .eq('id', session.user.id);
-        }
-      }
-    }
-
-    if (!recordId) {
+    // Ensure the app inbox remains connected, then replace only the user's destination.
+    const aliasResult = await ensureForwardEmailAlias(profile.alias);
+    if (!aliasResult.success) {
       return NextResponse.json(
-        { error: 'No DNS record found. Please contact administrator.' },
-        { status: 404 }
+        { error: aliasResult.error || 'Failed to ensure DNS forwarding rule' },
+        { status: 500 }
       );
     }
-
-    // Update DNS record via Cloudflare API
-    const result = await updateForwardEmailDNS(recordId, profile.alias, forwardTo || undefined);
+    const result = await setUserForwardTo(profile.alias, profile.forward_to, forwardTo);
 
     if (!result.success) {
       return NextResponse.json(

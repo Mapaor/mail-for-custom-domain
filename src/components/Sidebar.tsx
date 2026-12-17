@@ -4,7 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Inbox, Send, Mail, Activity, LogOut, Settings, Users, Menu, X } from 'lucide-react';
+import { Inbox, Send, Mail, Activity, LogOut, Settings, Users, Menu, X, AtSign } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { authClient } from '@/lib/auth/client';
 import type { Profile } from '@/lib/types/auth';
@@ -83,6 +83,7 @@ export default function Sidebar() {
   ];
 
   const adminNavItems = [
+    { href: '/dashboard/aliases', icon: AtSign, label: t('aliases.title'), adminOnly: true },
     { href: '/dashboard/users', icon: Users, label: t('users.title'), adminOnly: true },
     { href: '/dashboard/monitor', icon: Activity, label: t('monitor.title'), adminOnly: true },
   ];
