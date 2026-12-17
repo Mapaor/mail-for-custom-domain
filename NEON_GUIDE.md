@@ -15,3 +15,4 @@
 8. Now open the SQL Editor, and paste there the contents of [`database-setup.sql`](./database-setup.sql) and then press the Run button. Don't worry if there's warnings of 'Already exists' it's normal, the sql query is designed to be idempotent (can be rerun without breaking anything).
     ![](public/screenshots/neon-sql-run.png)
 9. Finally open a terminal on your computer, and run `openssl rand -base64 32`, copy the locally generated HMAC-SHA256 44-character string, paste it in the env file as `NEON_AUTH_COOKIE_SECRET`.
+10. Now after finishing `CLOUDFLARE_GUIDE.md`, go to the `health/env` page of your deployed site (https://mail.yourdomain.com/health/env) and check if Neon is properly configured.
