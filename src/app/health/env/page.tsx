@@ -23,6 +23,16 @@ function messageKey(message: string): string {
     case 'Multiple admin ForwardEmail TXT records exist; remove the old manual record after app signup': return 'adminTxtDuplicate';
     case 'The admin TXT webhook URL does not match the configured site URL': return 'adminTxtWebhookMismatch';
     case 'The admin TXT only contains the manual forward; it has no app webhook': return 'adminTxtWebhookMissing';
+    case 'No SPF record exists at the apex domain': return 'spfMissing';
+    case 'Multiple SPF TXT records exist at the apex domain': return 'spfMultiple';
+    case 'The SPF record must include SMTP2GO and end with -all': return 'spfInvalid';
+    case 'No SMTP2GO DKIM CNAME record was found': return 'dkimMissing';
+    case 'The DKIM CNAME must point to dkim.smtp2go.net and be DNS-only': return 'dkimInvalid';
+    case 'No DMARC TXT record was found at _dmarc': return 'dmarcMissing';
+    case 'Multiple DMARC TXT records exist at _dmarc': return 'dmarcMultiple';
+    case 'The DMARC TXT must declare v=DMARC1 and a valid p policy': return 'dmarcInvalid';
+    case 'Cloudflare denied access to DNS records required for mail checks': return 'mailDnsReadDenied';
+    case 'Cloudflare DNS record check failed': return 'mailDnsCheckFailed';
     case 'Required application tables are missing': return 'neonTablesMissing';
     case 'Required application table public.emails is missing': return 'neonEmailsTableMissing';
     case 'Required application table public.profiles is missing': return 'neonProfilesTableMissing';
