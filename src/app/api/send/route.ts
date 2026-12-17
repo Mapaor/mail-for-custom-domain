@@ -287,7 +287,7 @@ export async function POST(request: NextRequest) {
       ...(parsedBcc.length > 0 ? { bcc_email: parsedBcc.join(', ') } : {}),
       subject: subject,
       body: emailBody || html_body || '', // Store whichever was provided
-      html_body: html_body || (emailBody ? emailBody.replace(/\n/g, '<br>') : ''),
+      html_body: html_body,
       sent_at: new Date().toISOString(),
       type: 'outgoing',
       is_read: true, // Sent emails are considered "read"

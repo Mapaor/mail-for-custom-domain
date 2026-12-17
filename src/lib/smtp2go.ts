@@ -21,16 +21,14 @@ export async function sendEmailViaSMTP2GO(email: SendEmailRequest) {
     bcc?: string[];
     sender: string;
     subject: string;
-    text_body: string;
-    html_body: string;
+    text_body?: string;
+    html_body?: string;
     custom_headers?: Array<{ header: string; value: string }>;
     attachments?: SendEmailRequest['attachments'];
   } = {
     to: recipients,
     sender: senderEmail,
     subject: email.subject,
-    text_body: '',
-    html_body: '',
   };
 
   if (email.cc?.length) {
@@ -63,18 +61,16 @@ export async function sendEmailViaSMTP2GO(email: SendEmailRequest) {
     }
   }
 
-  // Handle different scenarios:
-  // 1. If both body and html_body provided, use both
-  // 2. If only body provided, use it for text and convert to HTML
-  // 3. If only html_body provided, use it for HTML and strip tags for text
-  
   if (email.body) {
     payload.text_body = email.body;
-    payload.html_body = email.html_body || email.body.replace(/\n/g, '<br>');
-  } else if (email.html_body) {
+  }
+
+  if (email.html_body) {
     payload.html_body = email.html_body;
-    // Strip HTML tags for plain text version
-    payload.text_body = email.html_body.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ');
+    if (!email.body) {
+      // Provide a plain-text alternative for HTML-only messages.
+      payload.text_body = email.html_body.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ');
+    }
   }
 
   const response = await fetch(SMTP2GO_API_URL, {
