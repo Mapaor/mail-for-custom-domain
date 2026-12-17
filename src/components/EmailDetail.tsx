@@ -62,6 +62,8 @@ export default function EmailDetail({ email, onClose, onDelete, onMarkUnread, on
   const sizeFormatter = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const dateStr = email.received_at || email.sent_at || email.created_at;
   const hasAttachments = email.attachments && email.attachments.length > 0;
+  const htmlBodyHasMarkup = Boolean(email.html_body && /<\/?[a-z][^>]*>/i.test(email.html_body));
+  const plainTextBody = !htmlBodyHasMarkup && email.html_body ? email.html_body : email.body;
 
   const handleDelete = async () => {
     setIsDeleting(true);
@@ -279,14 +281,14 @@ export default function EmailDetail({ email, onClose, onDelete, onMarkUnread, on
 
       {/* Body */}
       <div className="flex-1 overflow-auto px-4 sm:px-6 py-3 sm:py-4">
-        {email.html_body ? (
+        {htmlBodyHasMarkup ? (
           <div
             className="prose prose-sm max-w-none dark:prose-invert dark:text-gray-300!"
             dangerouslySetInnerHTML={{ __html: email.html_body }}
           />
         ) : (
           <div className="whitespace-pre-wrap text-gray-800 dark:text-gray-200">
-            {renderPlainTextWithLinks(email.body ?? '')}
+            {renderPlainTextWithLinks(plainTextBody ?? '')}
           </div>
         )}
       </div>
