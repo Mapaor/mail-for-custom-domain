@@ -14,6 +14,11 @@ function messageKey(message: string): string {
     case 'Cloudflare rejected the API token': return 'cloudflareTokenInvalid';
     case 'Cloudflare verification request failed': return 'cloudflareVerificationUnavailable';
     case 'Cloudflare denied DNS read access or the zone ID is incorrect': return 'cloudflareZoneAccessFailed';
+    case 'Apex domain is missing': return 'apexDomainMissing';
+    case 'No admin ForwardEmail TXT record exists at the apex domain': return 'adminTxtMissing';
+    case 'Multiple admin ForwardEmail TXT records exist; remove the old manual record after app signup': return 'adminTxtDuplicate';
+    case 'The admin TXT webhook URL does not match the configured site URL': return 'adminTxtWebhookMismatch';
+    case 'The admin TXT only contains the manual forward; it has no app webhook': return 'adminTxtWebhookMissing';
     case 'Required application tables are missing': return 'neonTablesMissing';
     case 'Required application table public.emails is missing': return 'neonEmailsTableMissing';
     case 'Required application table public.profiles is missing': return 'neonProfilesTableMissing';

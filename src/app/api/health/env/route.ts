@@ -52,53 +52,122 @@ function isAuthorized(request: NextRequest, expectedPassword: string): boolean {
   return provided.length === expected.length && timingSafeEqual(provided, expected);
 }
 
-async function verifyCloudflare(): Promise<{ token: EnvCheck; zone: EnvCheck }> {
+async function verifyCloudflare(): Promise<{ token: EnvCheck; zone: EnvCheck; adminDns: EnvCheck }> {
   const token = process.env.CLOUDFLARE_API_KEY?.trim();
   const zoneId = process.env.CLOUDFLARE_ZONE_ID?.trim();
-  if (!token) return { token: { status: 'missing' }, zone: { status: 'not_applicable' } };
+  const apexDomain = process.env.NEXT_PUBLIC_APEX_DOMAIN?.trim();
+  if (!token) {
+    return {
+      token: { status: 'missing' },
+      zone: { status: 'not_applicable' },
+      adminDns: { status: 'not_applicable' },
+    };
+  }
   if (!zoneId) {
     return {
       token: { status: 'unverified', message: 'Cloudflare zone ID is missing' },
       zone: { status: 'missing', message: 'Cloudflare zone ID is missing' },
+      adminDns: { status: 'not_applicable' },
     };
   }
 
   try {
-    const response = await fetch(
-      `${cloudflareApiBase}/zones/${encodeURIComponent(zoneId)}/dns_records?per_page=1`,
-      {
-        headers: { Authorization: `Bearer ${token}` },
-        signal: AbortSignal.timeout(10000),
-        cache: 'no-store',
-      },
-    );
+    const url = new URL(`${cloudflareApiBase}/zones/${encodeURIComponent(zoneId)}/dns_records`);
+    url.searchParams.set('type', 'TXT');
+    url.searchParams.set('per_page', '100');
+    if (apexDomain) url.searchParams.set('name', apexDomain);
+
+    const response = await fetch(url, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(10000),
+      cache: 'no-store',
+    });
     const body: unknown = await response.json();
     if (response.ok && isCloudflareSuccess(body)) {
+      const records = typeof body === 'object' && body !== null && 'result' in body &&
+        Array.isArray((body as { result?: unknown }).result)
+        ? (body as { result: unknown[] }).result
+        : null;
       return {
         token: { status: 'valid' },
         zone: { status: 'valid', message: 'Cloudflare token can read DNS records in this zone; DNS edit permission was not tested' },
+        adminDns: !apexDomain
+          ? { status: 'missing', message: 'Apex domain is missing' }
+          : records
+            ? checkAdminForwardEmailDns(records, apexDomain)
+            : { status: 'unverified', message: 'Cloudflare returned an unexpected DNS records response' },
       };
     }
     if (response.status === 401) {
       return {
         token: { status: 'invalid', message: 'Cloudflare rejected the API token' },
         zone: { status: 'unverified' },
+        adminDns: { status: 'unverified' },
       };
     }
     if (response.status === 403 || response.status === 404 || response.status === 400) {
       return {
         token: { status: 'unverified' },
         zone: { status: 'invalid', message: 'Cloudflare denied DNS read access or the zone ID is incorrect' },
+        adminDns: { status: 'unverified' },
       };
     }
     return {
       token: { status: 'unverified', message: 'Cloudflare verification request failed' },
       zone: { status: 'unverified', message: 'Cloudflare verification request failed' },
+      adminDns: { status: 'unverified', message: 'Cloudflare verification request failed' },
     };
   } catch {
     const unavailable = { status: 'unverified' as const, message: 'Cloudflare verification request failed' };
-    return { token: unavailable, zone: unavailable };
+    return { token: unavailable, zone: unavailable, adminDns: unavailable };
   }
+}
+
+function checkAdminForwardEmailDns(records: unknown[], apexDomain: string): EnvCheck {
+  const normalizedApex = (apexDomain.endsWith('.') ? apexDomain.slice(0, -1) : apexDomain).toLowerCase();
+  const adminRecords: string[][] = [];
+
+  for (const record of records) {
+    if (typeof record !== 'object' || record === null) continue;
+    const dnsRecord = record as { type?: unknown; name?: unknown; content?: unknown };
+    if (dnsRecord.type !== 'TXT' || typeof dnsRecord.name !== 'string' || typeof dnsRecord.content !== 'string') continue;
+    const recordName = dnsRecord.name.endsWith('.') ? dnsRecord.name.slice(0, -1) : dnsRecord.name;
+    if (recordName.toLowerCase() !== normalizedApex) continue;
+
+    let content = dnsRecord.content.trim();
+    if ((content.startsWith('"') && content.endsWith('"')) || (content.startsWith("'") && content.endsWith("'"))) {
+      content = content.slice(1, -1);
+    }
+    const prefix = 'forward-email=';
+    const prefixIndex = content.toLowerCase().indexOf(prefix);
+    if (prefixIndex < 0) continue;
+
+    const rules = content.slice(prefixIndex + prefix.length).split(',');
+    const targets = rules.flatMap((rule) => {
+      const separator = rule.indexOf(':');
+      return separator > 0 && rule.slice(0, separator).trim().toLowerCase() === 'admin'
+        ? [rule.slice(separator + 1).trim()]
+        : [];
+    });
+    if (targets.length > 0) adminRecords.push(targets);
+  }
+
+  if (adminRecords.length === 0) {
+    return { status: 'missing', message: 'No admin ForwardEmail TXT record exists at the apex domain' };
+  }
+  if (adminRecords.length > 1) {
+    return { status: 'warning', message: 'Multiple admin ForwardEmail TXT records exist; remove the old manual record after app signup' };
+  }
+
+  const expectedWebhook = `${process.env.NEXT_PUBLIC_SITE_URL || 'https://mail.example.com'}/api/webhooks/incomingMail`;
+  if (adminRecords[0].includes(expectedWebhook)) return { status: 'valid' };
+  if (adminRecords[0].some((target) => {
+    const normalizedTarget = target.toLowerCase();
+    return normalizedTarget.startsWith('https://') || normalizedTarget.startsWith('http://');
+  })) {
+    return { status: 'warning', message: 'The admin TXT webhook URL does not match the configured site URL' };
+  }
+  return { status: 'warning', message: 'The admin TXT only contains the manual forward; it has no app webhook' };
 }
 
 function isCloudflareSuccess(body: unknown): boolean {
@@ -430,6 +499,7 @@ export async function GET(request: NextRequest) {
     SMTP2GO_API_KEY: smtp2go,
     CLOUDFLARE_API_KEY: cloudflare.token,
     CLOUDFLARE_ZONE_ID: cloudflare.zone,
+    ADMIN_FORWARDING_DNS: cloudflare.adminDns,
     NEON_AUTH_BASE_URL: neonAuth.baseUrl,
     NEON_JWKS_URL: neonAuth.jwksUrl,
     NEON_DATA_API_URL: neonDataApi,
