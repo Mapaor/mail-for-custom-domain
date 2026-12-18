@@ -4,7 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Inbox, Send, Mail, Activity, LogOut, Settings, Users, Menu, X, AtSign } from 'lucide-react';
+import { Inbox, Send, Mail, Activity, LogOut, Settings, Users, Menu, X, AtSign, Archive, Trash2, ChevronDown } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { authClient } from '@/lib/auth/client';
 import type { Profile } from '@/lib/types/auth';
@@ -33,6 +33,7 @@ export default function Sidebar() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [otherInboxesOpen, setOtherInboxesOpen] = useState(false);
 
   useEffect(() => {
     async function loadProfile() {
@@ -88,9 +89,7 @@ export default function Sidebar() {
     { href: '/dashboard/monitor', icon: Activity, label: t('monitor.title'), adminOnly: true },
   ];
 
-  const navItems = isAdmin
-    ? [...baseNavItems, ...adminNavItems]
-    : baseNavItems;
+  const navItems = baseNavItems;
 
   return (
     <>
@@ -164,6 +163,27 @@ export default function Sidebar() {
                 </Link>
               </li>
             );
+          })}
+          <li>
+            <button type="button" onClick={() => setOtherInboxesOpen((open) => !open)} aria-expanded={otherInboxesOpen} className="flex w-full items-center justify-between gap-3 px-4 py-3 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
+              <span className="font-medium">{t('sidebar.otherInboxes')}</span>
+              <ChevronDown className={`h-4 w-4 transition-transform ${otherInboxesOpen ? 'rotate-180' : ''}`} />
+            </button>
+            {otherInboxesOpen && <ul className="mt-1 space-y-1 pl-3">
+              {[
+                { href: '/dashboard/trash', icon: Trash2, label: t('sidebar.trash') },
+                { href: '/dashboard/archived', icon: Archive, label: t('sidebar.archived') },
+              ].map((item) => {
+                const Icon = item.icon;
+                const active = pathname === item.href;
+                return <li key={item.href}><Link href={item.href} onClick={closeMobileMenu} className={`flex items-center gap-3 px-4 py-3 rounded-lg ${active ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'}`}><Icon className="h-5 w-5" /><span className="font-medium">{item.label}</span></Link></li>;
+              })}
+            </ul>}
+          </li>
+          {isAdmin && adminNavItems.map((item) => {
+            const Icon = item.icon;
+            const active = pathname === item.href;
+            return <li key={item.href}><Link href={item.href} onClick={closeMobileMenu} className={`flex items-center gap-3 px-4 py-3 rounded-lg ${active ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'}`}><Icon className="h-5 w-5" /><span className="font-medium">{item.label}</span></Link></li>;
           })}
         </ul>
       </nav>

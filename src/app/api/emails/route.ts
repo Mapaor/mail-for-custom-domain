@@ -32,6 +32,8 @@ export async function GET(request: NextRequest) {
 
     const { searchParams } = new URL(request.url);
     const type = searchParams.get('type'); // 'incoming', 'outgoing', or null for all
+    const requestedFolder = searchParams.get('folder') || 'inbox';
+    const folder = ['inbox', 'trash', 'archived'].includes(requestedFolder) ? requestedFolder : 'inbox';
     const limit = parseInt(searchParams.get('limit') || '50');
     const offset = parseInt(searchParams.get('offset') || '0');
 
@@ -40,6 +42,7 @@ export async function GET(request: NextRequest) {
       .from('emails')
       .select('*', { count: 'exact' })
       .eq('user_id', session.user.id)
+      .eq('folder', folder)
       .order('created_at', { ascending: false })
       .range(offset, offset + limit - 1);
 
@@ -91,7 +94,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// DELETE endpoint to remove an email owned by the authenticated user
+// Permanent deletion is restricted to emails already in Trash.
 export async function DELETE(request: NextRequest) {
   try {
     const { data: session, error: authError } = await auth.getSession();
@@ -102,6 +105,9 @@ export async function DELETE(request: NextRequest) {
 
     const body = await request.json();
     const id = body?.id;
+    if (body?.permanent !== true) {
+      return NextResponse.json({ error: 'Permanent deletion must be explicitly requested' }, { status: 400 });
+    }
     if (typeof id !== 'string' || !id) {
       return NextResponse.json({ error: 'Missing required field: id' }, { status: 400 });
     }
@@ -110,6 +116,7 @@ export async function DELETE(request: NextRequest) {
       DELETE FROM public.emails
       WHERE id = ${id}
         AND user_id = ${session.user.id}
+        AND folder = 'trash'
       RETURNING id
     `;
 
@@ -146,16 +153,24 @@ export async function PATCH(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { id, is_read, is_pinned } = body;
+    const { id, is_read, is_pinned, folder } = body;
 
-    if (typeof id !== 'string' || !id || (typeof is_read !== 'boolean' && typeof is_pinned !== 'boolean')) {
+    if (typeof id !== 'string' || !id || (typeof is_read !== 'boolean' && typeof is_pinned !== 'boolean' && !['inbox', 'trash', 'archived'].includes(folder))) {
       return NextResponse.json(
         { error: 'Missing required fields: id and either is_read or is_pinned (boolean)' },
         { status: 400 }
       );
     }
 
-    const updatedRows = typeof is_read === 'boolean'
+    const updatedRows = folder === 'inbox' || folder === 'trash' || folder === 'archived'
+      ? await sql`
+          UPDATE public.emails
+          SET folder = ${folder}
+          WHERE id = ${id}
+            AND user_id = ${session.user.id}
+          RETURNING *
+        `
+      : typeof is_read === 'boolean'
       ? await sql`
           UPDATE public.emails
           SET is_read = ${is_read}

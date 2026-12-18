@@ -14,6 +14,8 @@
     "sent": {
       "title": "Sent"
     },
+    "trash": { "title": "Trash" },
+    "archived": { "title": "Archived" },
     "notifications": {
       "verifyServerError": "Could not verify notification settings with the server.",
       "verifyError": "Could not verify notification settings. Check your connection and try again.",
@@ -70,9 +72,13 @@
       "reply": "Reply",
       "close": "Close email",
       "actions": "Email actions",
-      "delete": "Delete email",
-      "deleting": "Deleting...",
-      "deleteError": "Failed to delete email",
+      "sendToTrash": "Send to trash",
+      "deletePermanently": "Delete permanently",
+      "confirmDeletePermanently": "Permanently delete this email? This cannot be undone.",
+      "archive": "Archive",
+      "restore": "Restore to inbox",
+      "deleting": "Updating...",
+      "deleteError": "Failed to update email",
       "markUnread": "Mark as unread",
       "markingUnread": "Marking as unread...",
       "markUnreadError": "Failed to mark email as unread",

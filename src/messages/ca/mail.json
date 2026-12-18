@@ -14,6 +14,8 @@
     "sent": {
       "title": "Enviats"
     },
+    "trash": { "title": "Paperera" },
+    "archived": { "title": "Arxivats" },
     "notifications": {
       "verifyServerError": "No s'ha pogut verificar la configuració de les notificacions amb el servidor.",
       "verifyError": "No s'ha pogut verificar la configuració de les notificacions. Comprova la connexió i torna-ho a provar.",
@@ -70,9 +72,13 @@
       "reply": "Respondre",
       "close": "Tancar el correu",
       "actions": "Accions del correu",
-      "delete": "Suprimeix el correu",
-      "deleting": "S'està suprimint...",
-      "deleteError": "No s'ha pogut suprimir el correu",
+      "sendToTrash": "Mou a la paperera",
+      "deletePermanently": "Suprimeix definitivament",
+      "confirmDeletePermanently": "Vols suprimir aquest correu definitivament? Aquesta acció no es pot desfer.",
+      "archive": "Arxiva",
+      "restore": "Restaura a la safata d'entrada",
+      "deleting": "S'està actualitzant...",
+      "deleteError": "No s'ha pogut actualitzar el correu",
       "markUnread": "Marca com a no llegit",
       "markingUnread": "S'està marcant com a no llegit...",
       "markUnreadError": "No s'ha pogut marcar el correu com a no llegit",

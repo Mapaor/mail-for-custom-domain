@@ -5,7 +5,7 @@ import { format } from 'date-fns';
 import { ca, enUS, es } from 'date-fns/locale';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { MoreVertical, Paperclip, Reply, Download, Trash2, Mail, Pin } from 'lucide-react';
+import { MoreVertical, Paperclip, Reply, Download, Trash2, Mail, Pin, Archive, RotateCcw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 
@@ -49,9 +49,10 @@ interface EmailDetailProps {
   onDelete: (email: Email) => void;
   onMarkUnread: (email: Email) => void;
   onPinChange: (email: Email) => void;
+  folder?: 'inbox' | 'trash' | 'archived';
 }
 
-export default function EmailDetail({ email, threadMessages = [], onClose, onDelete, onMarkUnread, onPinChange }: EmailDetailProps) {
+export default function EmailDetail({ email, threadMessages = [], onClose, onDelete, onMarkUnread, onPinChange, folder = 'inbox' }: EmailDetailProps) {
   const router = useRouter();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -96,21 +97,41 @@ export default function EmailDetail({ email, threadMessages = [], onClose, onDel
   const replyEmail = [...threadMessages].reverse().find((message) => message.type === 'incoming')
     ?? (email.type === 'incoming' ? email : null);
 
-  const handleDelete = async () => {
+  const handleMove = async (destination: 'inbox' | 'trash' | 'archived') => {
     setIsDeleting(true);
     setActionError('');
 
     try {
       const response = await fetch('/api/emails', {
-        method: 'DELETE',
+        method: 'PATCH',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: email.id }),
+        body: JSON.stringify({ id: email.id, folder: destination }),
       });
       const data = await response.json();
       if (!response.ok) {
         throw new Error(data.error || t('detail.deleteError'));
       }
+      onDelete(email);
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : t('detail.deleteError'));
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleDeletePermanently = async () => {
+    if (!window.confirm(t('detail.confirmDeletePermanently'))) return;
+    setIsDeleting(true);
+    setActionError('');
+    try {
+      const response = await fetch('/api/emails', {
+        method: 'DELETE', credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: email.id, permanent: true }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || t('detail.deleteError'));
       onDelete(email);
     } catch (error) {
       setActionError(error instanceof Error ? error.message : t('detail.deleteError'));
@@ -262,13 +283,23 @@ export default function EmailDetail({ email, threadMessages = [], onClose, onDel
                   </button>
                   <button
                     type="button"
-                    onClick={handleDelete}
+                    onClick={() => folder === 'trash' ? handleDeletePermanently() : handleMove('trash')}
                     disabled={isDeleting || isMarkingUnread || isUpdatingPin}
                     className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 disabled:opacity-50 dark:text-red-400 dark:hover:bg-red-900/20"
                   >
                     <Trash2 className="h-4 w-4" />
-                    {isDeleting ? t('detail.deleting') : t('detail.delete')}
+                    {isDeleting ? t('detail.deleting') : folder === 'trash' ? t('detail.deletePermanently') : t('detail.sendToTrash')}
                   </button>
+                  {folder === 'inbox' && (
+                    <button type="button" onClick={() => handleMove('archived')} disabled={isDeleting} className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 disabled:opacity-50 dark:text-gray-200 dark:hover:bg-gray-700">
+                      <Archive className="h-4 w-4" />{t('detail.archive')}
+                    </button>
+                  )}
+                  {(folder === 'trash' || folder === 'archived') && (
+                    <button type="button" onClick={() => handleMove('inbox')} disabled={isDeleting} className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 disabled:opacity-50 dark:text-gray-200 dark:hover:bg-gray-700">
+                      <RotateCcw className="h-4 w-4" />{t('detail.restore')}
+                    </button>
+                  )}
                 </div>
               )}
             </div>

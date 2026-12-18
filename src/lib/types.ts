@@ -12,6 +12,7 @@ export interface Email {
   created_at: string;
   is_read: boolean;
   is_pinned: boolean;
+  folder?: 'inbox' | 'trash' | 'archived';
   type: 'incoming' | 'outgoing';
   message_id?: string;
   in_reply_to?: string;

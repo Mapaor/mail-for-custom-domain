@@ -14,6 +14,8 @@
     "sent": {
       "title": "Enviados"
     },
+    "trash": { "title": "Papelera" },
+    "archived": { "title": "Archivados" },
     "notifications": {
       "verifyServerError": "No se pudo verificar la configuración de las notificaciones con el servidor.",
       "verifyError": "No se pudo verificar la configuración de las notificaciones. Comprueba tu conexión e inténtalo de nuevo.",
@@ -70,9 +72,13 @@
       "reply": "Responder",
       "close": "Cerrar correo",
       "actions": "Acciones del correo",
-      "delete": "Eliminar correo",
-      "deleting": "Eliminando...",
-      "deleteError": "No se pudo eliminar el correo",
+      "sendToTrash": "Enviar a la papelera",
+      "deletePermanently": "Eliminar permanentemente",
+      "confirmDeletePermanently": "¿Eliminar este correo permanentemente? Esta acción no se puede deshacer.",
+      "archive": "Archivar",
+      "restore": "Restaurar a la bandeja de entrada",
+      "deleting": "Actualizando...",
+      "deleteError": "No se pudo actualizar el correo",
       "markUnread": "Marcar como no leído",
       "markingUnread": "Marcando como no leído...",
       "markUnreadError": "No se pudo marcar el correo como no leído",

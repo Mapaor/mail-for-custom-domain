@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS public.emails (
   created_at TIMESTAMPTZ DEFAULT NOW(),
   is_read BOOLEAN DEFAULT FALSE,
   is_pinned BOOLEAN NOT NULL DEFAULT FALSE,
+  folder TEXT NOT NULL DEFAULT 'inbox' CHECK (folder IN ('inbox', 'trash', 'archived')),
   type TEXT CHECK (type IN ('incoming', 'outgoing')) NOT NULL,
   attachments JSONB DEFAULT '[]'::jsonb,
   message_id TEXT,
@@ -116,8 +117,23 @@ ALTER TABLE public.emails
   ADD COLUMN IF NOT EXISTS cc_email TEXT,
   ADD COLUMN IF NOT EXISTS bcc_email TEXT,
   ADD COLUMN IF NOT EXISTS is_pinned BOOLEAN NOT NULL DEFAULT FALSE,
+  ADD COLUMN IF NOT EXISTS folder TEXT NOT NULL DEFAULT 'inbox',
   ADD COLUMN IF NOT EXISTS in_reply_to TEXT,
   ADD COLUMN IF NOT EXISTS "references" TEXT;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.emails'::regclass
+      AND conname = 'emails_folder_check'
+  ) THEN
+    ALTER TABLE public.emails
+      ADD CONSTRAINT emails_folder_check
+      CHECK (folder IN ('inbox', 'trash', 'archived'));
+  END IF;
+END;
+$$;
 
 DO $$
 BEGIN
@@ -135,6 +151,8 @@ END;
 $$;
 
 CREATE INDEX IF NOT EXISTS idx_emails_user_id ON public.emails(user_id);
+CREATE INDEX IF NOT EXISTS idx_emails_user_folder_created_at
+  ON public.emails(user_id, folder, created_at DESC);
 
 -- =======================
 -- Triggers & functions
