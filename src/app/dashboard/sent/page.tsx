@@ -6,6 +6,7 @@ import EmailList from '@/components/EmailList';
 import EmailDetail from '@/components/EmailDetail';
 import { Email } from '@/lib/types';
 import { groupEmailsIntoThreads } from '@/lib/email-threads';
+import { useEmailDetailHistory } from '@/lib/use-email-detail-history';
 import { useTranslations } from 'next-intl';
 
 export default function SentPage() {
@@ -54,6 +55,7 @@ export default function SentPage() {
   });
 
   const handleEmailClick = (rowEmail: Email) => {
+    openEmailDetail();
     const thread = threads.find((group) => group.some((email) => email.id === rowEmail.id)) ?? [rowEmail];
     setSelectedConversationId(rowEmail.id);
     setSelectedThread(thread);
@@ -67,6 +69,7 @@ export default function SentPage() {
     setSelectedConversationId(null);
     setShowEmailList(true); // Show list when closing email on mobile
   };
+  const { openDetail: openEmailDetail, closeDetail: closeEmailDetail } = useEmailDetailHistory(handleCloseEmail);
 
   const handleDeleteEmail = (email: Email) => {
     setEmails((currentEmails) => currentEmails.filter((currentEmail) => currentEmail.id !== email.id));
@@ -130,7 +133,7 @@ export default function SentPage() {
             <EmailDetail 
               email={selectedEmail}
               threadMessages={selectedThread}
-              onClose={handleCloseEmail}
+              onClose={closeEmailDetail}
               onDelete={handleDeleteEmail}
               onMarkUnread={handleMarkEmailUnread}
               onPinChange={handlePinChange}

@@ -6,6 +6,7 @@ import EmailList from '@/components/EmailList';
 import EmailDetail from '@/components/EmailDetail';
 import { Email } from '@/lib/types';
 import { groupEmailsIntoThreads } from '@/lib/email-threads';
+import { useEmailDetailHistory } from '@/lib/use-email-detail-history';
 import { useTranslations } from 'next-intl';
 
 type NotificationPermissionState = 'default' | 'granted' | 'denied' | 'unsupported';
@@ -284,6 +285,7 @@ export default function InboxPage() {
   );
 
   const handleEmailClick = async (email: Email) => {
+    openEmailDetail();
     setSelectedEmail(email);
     const thread = threads.find((group) => group.some((message) => message.id === email.id)) ?? [email];
     setSelectedThread(thread);
@@ -351,6 +353,7 @@ export default function InboxPage() {
     setSelectedThread([]);
     setShowEmailList(true); // Show list when closing email on mobile
   };
+  const { openDetail: openEmailDetail, closeDetail: closeEmailDetail } = useEmailDetailHistory(handleCloseEmail);
 
   const handleDeleteEmail = (email: Email) => {
     setEmails((currentEmails) => currentEmails.filter((currentEmail) => currentEmail.id !== email.id));
@@ -416,7 +419,7 @@ export default function InboxPage() {
             <EmailDetail 
               email={selectedEmail}
               threadMessages={selectedThread}
-              onClose={handleCloseEmail}
+              onClose={closeEmailDetail}
               onDelete={handleDeleteEmail}
               onMarkUnread={handleMarkEmailUnread}
               onPinChange={handlePinChange}
