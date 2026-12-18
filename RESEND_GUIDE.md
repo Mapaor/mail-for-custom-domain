@@ -23,7 +23,7 @@ Then automated emails will be sent from alias@rs.yourdomain.com instead of alias
     - Host: `smtp.resend.com`
     - SMTP User Name: `resend` 
     - SMTP User Password: The API key itself
-    - Ports: 587, () or ()
+    - Ports: `25`, `465`, `587`, `2465`, or `2587`. 587 is the standard for STARTTLS.
     
     See [Resend Docs](https://resend.com/docs/send-with-smtp#smtp-settings) for more information.
 
