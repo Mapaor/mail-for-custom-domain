@@ -197,6 +197,9 @@ Core features:
   - [X] Mark as unread
   - [X] Pin
   - [X] Delete
+  - [X] Archive
+  - [X] Trash
+  - [ ] Star
 - [ ] Advanced actions for emails
   - [ ] Reply All feature
   - [ ] Forward feature
