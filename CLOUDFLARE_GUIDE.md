@@ -36,17 +36,7 @@ Once verified, we obtain an API key (in Sending > API Keys) and use it as enviro
 
 ![](public/general-guide/smtp2go-api-key.jpg)
 
-#### Extra: Setting up Resend (not related to this repo)
-If you wanna use SMTP2GO for your apex domain, you don't want it mixed up with mails you'll send as automations (for example mails sent via SMTP in popular services like NextCloud, Immich, etc.). 
-
-So you need to clearly separate between automated emails (on some subdomain) and manual emails (which you can keep on apex domain) that is to avoid your automated emails reputation impact your manual emails reputation (all domains and email servers have a constantly being evaluated reputation). Common services for doing that are Mailgun and Resend. Mailgun recently removed the most elemental features of the free plan so I recommend to use Resend instead. 
-
-Then automated emails will be sent from alias@rs.yourdomain.com instead of alias@yourdomain.com, so if people ignore your automated emails (lowering your reputation), the emails you still write manually (to a client for example) will be based on the apex reputation, not the subdomain one.
-
-Check Resend docs for learning how to set up an SMTP or sending via API key.
-
-
-## Cloudflare setup guide
+## 4. Cloudflare setup guide
 
 Okay, now our mail DNS setup is finished. The only thing we need is to be able to add a new forwarding for each new registered user. To do so we'll need to be able to create and edit DNS of our site example.com, that is done via Cloudflare API.
 

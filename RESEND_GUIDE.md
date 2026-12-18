@@ -1,5 +1,13 @@
-## What is this for?
-To allow some of your apps allowing automated email sending, you'll need to set up an automated email sending service like Resend. It will work  from a subdomain as not to alter the reputation of the apex domain.
+
+# Extra: Setting up Resend (not related to this repo)
+
+## Previous context
+If you wanna use SMTP2GO for your apex domain, you don't want it mixed up with mails you'll send as automations (for example mails sent via SMTP in popular services like NextCloud, Immich, etc.). 
+
+So you need to clearly separate between automated emails (on some subdomain) and manual emails (which you can keep on apex domain) that is to avoid your automated emails reputation impact your manual emails reputation (all domains and email servers have a constantly being evaluated reputation). Common services for doing that are Mailgun and Resend. Mailgun recently removed the most elemental features of the free plan so I recommend using Resend instead. 
+
+Then automated emails will be sent from alias@rs.yourdomain.com instead of alias@yourdomain.com, so if people ignore your automated emails (lowering your reputation), the emails you still write manually (to a client for example) will be based on the apex domain reputation, not the subdomain reputation.
+
 
 ## Resend Setup
 1. Sing Up on Resend using `admin@yourdomain.com`.
@@ -11,4 +19,13 @@ To allow some of your apps allowing automated email sending, you'll need to set 
     ![](public/screenshots/resend-dns-verification.png)
 6. Now create a sending API key (Sidebar 'Api Keys' > '+Create API Key')
 7. Copy it and store it somewhere safe.
-8. You can use this API key for simple sending or for SMTP sending (the host is always `smtp.resend.com`, the username `resend` and the password is the  API key). See [Resend Docs](https://resend.com/docs/send-with-smtp#smtp-settings) for more information.
+8. You can use this API key for simple sending or for SMTP sending. If you want to use it as SMTP the details are the following:
+    - Host: `smtp.resend.com`
+    - SMTP User Name: `resend` 
+    - SMTP User Password: The API key itself
+    - Ports: 587, () or ()
+    
+    See [Resend Docs](https://resend.com/docs/send-with-smtp#smtp-settings) for more information.
+
+## Note
+The automated emails of the password forgotten feature are sent by Neon (Neon email servers), it's not related to Resend, is a built-in feature of Neon Better Auth.
