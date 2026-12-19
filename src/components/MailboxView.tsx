@@ -331,9 +331,9 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
                     {!isExpanded && <span className="mt-2 block truncate text-sm text-gray-600 dark:text-gray-400">{message.body || t('conversation.noPreview')}</span>}
                   </button>
                   <div className="flex shrink-0 items-center gap-0.5">
-                    <a className="rounded-lg p-2 text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/20" href={replyHref} title={t('conversation.reply')} aria-label={t('conversation.reply')}><Reply className="h-5 w-5" /></a>
+                    <a className="rounded-lg p-2 text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/20" href={replyHref} title={t('conversation.reply')} aria-label={t('conversation.reply')}><Reply className="h-[18px] w-[18px]" /></a>
                     <div className="relative" data-mail-menu>
-                      <button type="button" className={iconButton} onClick={() => toggleMenu(message.id)} title={t('detail.actions')} aria-label={t('detail.actions')} aria-expanded={openMenu === message.id}><MoreVertical className="h-5 w-5" /></button>
+                      <button type="button" className={iconButton} onClick={() => toggleMenu(message.id)} title={t('detail.actions')} aria-label={t('detail.actions')} aria-expanded={openMenu === message.id}><MoreVertical className="h-[18px] w-[18px]" /></button>
                       {openMenu === message.id && <div className={`${menuClass} ${index >= 2 && index >= detail.messages.length - 2 ? 'bottom-full mb-1' : 'top-full mt-1'}`}>
                         <a className={menuItem} href={replyHref}><Reply className="h-4 w-4" />{t('conversation.reply')}</a>
                         <button type="button" className={menuItem} disabled={busy} onClick={() => run(() => void mutate('pin', !detail.conversation.is_pinned))}><Pin className="h-4 w-4" />{t(detail.conversation.is_pinned ? 'detail.unpin' : 'detail.pin')}</button>
