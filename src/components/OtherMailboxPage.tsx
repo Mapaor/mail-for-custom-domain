@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { format, formatDistanceToNow } from 'date-fns';
 import { ca, enUS, es } from 'date-fns/locale';
-import { Archive, ArrowLeft, ChevronDown, ChevronUp, Download, Forward, Mail, MailOpen, MoreVertical, Paperclip, Pin, Reply, ReplyAll, RotateCcw, Trash2 } from 'lucide-react';
+import { Archive, ArrowLeft, Download, Forward, Mail, MailOpen, Maximize2, Minimize2, MoreVertical, Paperclip, Pin, Reply, ReplyAll, RotateCcw, Trash2 } from 'lucide-react';
 
 import Header from '@/components/Header';
 import MailHtmlFrame from '@/components/MailHtmlFrame';
@@ -327,11 +327,11 @@ export default function OtherMailboxPage({ folder, headerProps }: { folder: Fold
                     {!isExpanded && <span className="mt-2 block truncate text-sm text-gray-600 dark:text-gray-400">{message.body || t('conversation.noPreview')}</span>}
                   </button>
                   <div className="flex shrink-0 items-center gap-0.5">
-                    <span className="hidden text-xs text-gray-500 dark:text-gray-400 sm:inline" title={format(new Date(message.original_date || message.received_at || message.sent_at || message.created_at), 'PPpp', { locale: dateLocale })}>{format(new Date(message.original_date || message.received_at || message.sent_at || message.created_at), 'PP', { locale: dateLocale })}</span>
                     <a className="rounded-lg p-2 text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/20" href={replyHref} title={t('conversation.reply')} aria-label={t('conversation.reply')}><Reply className="h-5 w-5" /></a>
                     <div className="relative" data-mail-menu>
                       <button type="button" className={iconButton} onClick={() => toggleMenu(message.id)} title={t('detail.actions')} aria-label={t('detail.actions')} aria-expanded={openMenu === message.id}><MoreVertical className="h-5 w-5" /></button>
                       {openMenu === message.id && <div className={`${menuClass} ${index >= 2 && index >= detail.messages.length - 2 ? 'bottom-full mb-1' : 'top-full mt-1'}`}>
+                        <a className={menuItem} href={replyHref}><Reply className="h-4 w-4" />{t('conversation.reply')}</a>
                         <button type="button" className={menuItem} disabled={busy} onClick={() => run(() => void mutate('pin', !detail.conversation.is_pinned))}><Pin className="h-4 w-4" />{t(detail.conversation.is_pinned ? 'detail.unpin' : 'detail.pin')}</button>
                         {ownEmail ? <a className={menuItem} href={composeLink('reply-all', message,
                           unique([...addresses(message.recipients?.from), ...addresses(message.recipients?.to)], [ownEmail]).join(', '),
@@ -346,7 +346,7 @@ export default function OtherMailboxPage({ folder, headerProps }: { folder: Fold
                         {message.folder === 'trash' && <button type="button" className={dangerItem} disabled={busy} onClick={() => run(() => void changeMessage(message))}><Trash2 className="h-4 w-4" />{t('conversation.deleteMessage')}</button>}
                       </div>}
                     </div>
-                    <button type="button" className={iconButton} onClick={() => setExpanded(old => { const next = new Set(old); if (next.has(message.id)) next.delete(message.id); else next.add(message.id); return next; })} aria-label={isExpanded ? t('detail.close') : t('conversation.messageNumber', { count: index + 1 })} aria-expanded={isExpanded}>{isExpanded ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}</button>
+                    <button type="button" className={iconButton} onClick={() => setExpanded(old => { const next = new Set(old); if (next.has(message.id)) next.delete(message.id); else next.add(message.id); return next; })} aria-label={isExpanded ? t('detail.close') : t('conversation.messageNumber', { count: index + 1 })} aria-expanded={isExpanded}>{isExpanded ? <Minimize2 className="h-5 w-5" /> : <Maximize2 className="h-5 w-5" />}</button>
                   </div>
                 </div>
                 {isExpanded && <div className="border-t border-gray-200 px-4 py-4 dark:border-gray-700 sm:px-6">
