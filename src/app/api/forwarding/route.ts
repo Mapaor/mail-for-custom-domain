@@ -298,7 +298,6 @@ export async function POST(request: NextRequest) {
         forward_to,
         forward_to_recipients: recipients,
         forwarding_reconciled_at: new Date().toISOString(),
-        email: session.user.email,
       })
       .eq('id', session.user.id);
 
