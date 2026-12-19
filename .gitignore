@@ -41,5 +41,10 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# other
+# Neon CLI
 .neon
+
+# Internal guides
+MAIL_PIPELINE_GUIDE.md
+CONVERSATIONS_HANDOFF.md
+MAIL_PIPELINE_GUIDE.md

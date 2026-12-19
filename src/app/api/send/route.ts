@@ -1,350 +1,192 @@
-import { randomUUID } from 'node:crypto';
-import { NextRequest, NextResponse } from 'next/server';
+import { createHash, randomUUID } from 'node:crypto';
+import { auth } from '@/lib/auth/server';
+import { sql } from '@/lib/neon/server';
 import { sendEmailViaSMTP2GO } from '@/lib/smtp2go';
-import { auth, getAuthToken } from '@/lib/auth/server';
-import { createAuthedClient } from '@/lib/neon/client';
-import {
-  MAX_MESSAGE_BODY_WITH_ATTACHMENTS_BYTES,
-  validateEmailAttachments,
-} from '@/lib/email-attachments';
+import { loadAttachments, resolveAttachmentMetadata } from '@/lib/mail/attachments';
+import { normalizeMessageIds, parseAddresses, parseOutgoingAddresses, type MailAddress } from '@/lib/mail/parsing';
+import { MailError, mailErrorResponse, readMailJson, retryTransaction, uuid } from '@/lib/mail/service';
 
 export const runtime = 'nodejs';
+export const maxDuration = 120;
+export const dynamic = 'force-dynamic';
 
-function safeAttachmentFilename(filename: string, index: number): string {
-  return filename
-    .replace(/[\u0000-\u001f\u007f/\\]/g, '_')
-    .slice(0, 255) || `attachment-${index + 1}`;
+type Attempt = { id: string; status: string; email_id: string | null; message_id: string;
+  payload_hash: string; payload: Record<string, unknown>; provider_result: unknown; created_at: string; updated_at: string };
+const headers = { 'Cache-Control': 'private, no-store' };
+function summary(attempt: Attempt) {
+  return { id: attempt.id, status: attempt.status, email_id: attempt.email_id, created_at: attempt.created_at,
+    updated_at: attempt.updated_at, subject: attempt.payload.subject ?? '', provider_result: attempt.provider_result };
 }
-
-function safeMimeType(mimeType: string): string {
-  const normalized = mimeType.split(';', 1)[0].trim();
-  return /^[a-z\d!#$&^_.+-]+\/[a-z\d!#$&^_.+-]+$/i.test(normalized)
-    ? normalized
-    : 'application/octet-stream';
+function result(attempt: Attempt) {
+  return Response.json({ success: attempt.status === 'accepted', attempt: summary(attempt),
+    code: attempt.status.toUpperCase().replaceAll('-', '_') },
+  { status: ['prepared', 'submitting', 'submission-unknown'].includes(attempt.status) ? 202 : 200, headers });
 }
-
-export async function POST(request: NextRequest) {
+async function lookup(owner: string, id: string): Promise<Attempt | undefined> {
+  const rows = await sql`SELECT * FROM public.mail_send_attempts WHERE user_id = ${owner}::uuid AND id = ${id}::uuid`;
+  return rows[0] as Attempt | undefined;
+}
+async function markStale(owner: string) {
+  await retryTransaction(() => sql.transaction([
+    sql`SELECT public.mail_lock(${owner}::uuid)`,
+    sql`UPDATE public.mail_send_attempts SET status = 'submission-unknown', updated_at = now(),
+      provider_result = jsonb_build_object('status','submission-unknown','reason','interrupted-submission')
+      WHERE user_id = ${owner}::uuid AND status = 'submitting' AND updated_at < now() - interval '5 minutes'`,
+  ]));
+}
+export async function GET(request: Request) {
   try {
-    // Check environment variables
-    const neonAuthUrl = process.env.NEON_AUTH_BASE_URL;
-    const neonDataApiUrl = process.env.NEON_DATA_API_URL;
-
-    if (!neonAuthUrl || !neonDataApiUrl) {
-      console.error('Missing Neon environment variables');
-      return NextResponse.json(
-        { 
-          error: 'Server configuration error',
-          details: 'Neon credentials not configured',
-          has_auth_url: !!neonAuthUrl,
-          has_data_api_url: !!neonDataApiUrl
-        },
-        { status: 500 }
-      );
+    const { data: session } = await auth.getSession();
+    if (!session?.user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    const owner = session.user.id;
+    await markStale(owner);
+    const id = new URL(request.url).searchParams.get('attempt_id');
+    if (id) {
+      if (!uuid(id)) throw new MailError('Invalid attempt ID');
+      const attempt = await lookup(owner, id);
+      if (!attempt) throw new MailError('Attempt not found', 404);
+      return result(attempt);
     }
-
-    // Get authenticated user
-    const { data: session, error: authError } = await auth.getSession();
-
-    if (authError) {
-      console.error('Auth error:', authError);
-      return NextResponse.json(
-        { error: 'Authentication error', details: authError.message },
-        { status: 401 }
-      );
-    }
-
-    if (!session?.user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const { data: tokenData, error: tokenError } = await getAuthToken();
-
-    if (typeof tokenData?.token !== 'string' || tokenError) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const dbClient = createAuthedClient(tokenData.token);
-
-    console.log('User authenticated:', session.user.id, session.user.email);
-
-    // Get user's profile to determine sender email
-    const { data: profile, error: profileError } = await dbClient
-      .from('profiles')
-      .select('email')
-      .eq('id', session.user.id)
-      .single();
-
-    if (profileError) {
-      console.error('Profile query error:', {
-        code: profileError.code,
-        message: profileError.message,
-        details: profileError.details,
-        hint: profileError.hint,
-        user_id: session.user.id
-      });
-      return NextResponse.json(
-        { 
-          error: 'Failed to load user profile',
-          details: profileError.message,
-          code: profileError.code,
-          user_id: session.user.id
-        },
-        { status: 500 }
-      );
-    }
-
-    if (!profile) {
-      console.error('Profile not found for user:', session.user.id);
-      return NextResponse.json(
-        { 
-          error: 'User profile not found',
-          details: 'No profile exists for this user in the database',
-          user_id: session.user.id
-        },
-        { status: 404 }
-      );
-    }
-
-    console.log('Profile found:', profile.email);
-
-    let requestBody: Record<string, unknown>;
-    let uploadedFiles: File[] = [];
-
-    if (request.headers.get('content-type')?.includes('multipart/form-data')) {
-      const formData = await request.formData();
-      const getString = (key: string) => {
-        const value = formData.get(key);
-        return typeof value === 'string' ? value : undefined;
-      };
-      const fileParts = formData.getAll('attachments');
-
-      if (fileParts.some((part) => typeof part === 'string')) {
-        return NextResponse.json({ error: 'Invalid attachment upload' }, { status: 400 });
-      }
-
-      uploadedFiles = fileParts as File[];
-      requestBody = {
-        to: getString('to'),
-        cc: getString('cc'),
-        bcc: getString('bcc'),
-        subject: getString('subject'),
-        body: getString('body'),
-        html_body: getString('html_body'),
-        in_reply_to: getString('in_reply_to'),
-        references: getString('references'),
-      };
-    } else {
-      const parsedBody: unknown = await request.json();
-      if (!parsedBody || typeof parsedBody !== 'object' || Array.isArray(parsedBody)) {
-        return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
-      }
-      requestBody = parsedBody as Record<string, unknown>;
-    }
-
-    const to = requestBody.to;
-    const cc = requestBody.cc;
-    const bcc = requestBody.bcc;
-    const subject = typeof requestBody.subject === 'string' ? requestBody.subject : '';
-    const emailBody = typeof requestBody.body === 'string' ? requestBody.body : '';
-    const html_body = typeof requestBody.html_body === 'string' ? requestBody.html_body : '';
-    const in_reply_to = typeof requestBody.in_reply_to === 'string' ? requestBody.in_reply_to : undefined;
-    const references = typeof requestBody.references === 'string' ? requestBody.references : undefined;
-    const isRecipientInput = (value: unknown) => value === undefined || typeof value === 'string' ||
-      (Array.isArray(value) && value.every((recipient) => typeof recipient === 'string'));
-    const validTo = typeof to === 'string' ||
-      (Array.isArray(to) && to.every((recipient) => typeof recipient === 'string'));
-
-    // Validate required fields - need either body or html_body
-    if (!validTo || !isRecipientInput(cc) || !isRecipientInput(bcc) || !subject || (!emailBody && !html_body)) {
-      return NextResponse.json(
-        { error: 'Missing required fields: to, subject, and (body or html_body)' },
-        { status: 400 }
-      );
-    }
-
-    const attachmentError = validateEmailAttachments(uploadedFiles);
-    if (attachmentError === 'too-many') {
-      return NextResponse.json(
-        { error: 'Too many attachments', code: 'TOO_MANY_ATTACHMENTS' },
-        { status: 400 }
-      );
-    }
-    if (attachmentError === 'too-large') {
-      return NextResponse.json(
-        { error: 'Attachments exceed the combined size limit', code: 'ATTACHMENTS_TOO_LARGE' },
-        { status: 413 }
-      );
-    }
-    const messageBody = html_body || emailBody;
-    if (
-      uploadedFiles.length > 0 &&
-      new TextEncoder().encode(messageBody).byteLength > MAX_MESSAGE_BODY_WITH_ATTACHMENTS_BYTES
-    ) {
-      return NextResponse.json(
-        { error: 'Message body is too large when sending attachments', code: 'MESSAGE_TOO_LARGE' },
-        { status: 413 }
-      );
-    }
-
-    // Parse recipients from compose fields or JSON arrays.
-    const parseRecipients = (value: string | string[] | undefined) =>
-      (Array.isArray(value) ? value : value?.split(/[,;]/) ?? [])
-        .map((email) => email.trim())
-        .filter((email) => email.length > 0);
-    const parsedRecipients = parseRecipients(to as string | string[]);
-    const parsedCc = parseRecipients(cc as string | string[] | undefined);
-    const parsedBcc = parseRecipients(bcc as string | string[] | undefined);
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    const invalidEmails = [...parsedRecipients, ...parsedCc, ...parsedBcc]
-      .filter((email) => !emailRegex.test(email));
-
-    if (parsedRecipients.length === 0 || invalidEmails.length > 0) {
-      return NextResponse.json(
-        { error: 'Invalid email address(es)', details: invalidEmails.join(', ') },
-        { status: 400 }
-      );
-    }
-
-    const recipients: string | string[] =
-      parsedRecipients.length > 1 ? parsedRecipients : parsedRecipients[0];
-
-    const attachmentMetadata = uploadedFiles.map((file, index) => ({
-      filename: safeAttachmentFilename(file.name, index),
-      content_type: safeMimeType(file.type),
-      size: file.size,
-    }));
-    const smtpAttachments = await Promise.all(uploadedFiles.map(async (file, index) => ({
-      filename: attachmentMetadata[index].filename,
-      mimetype: attachmentMetadata[index].content_type,
-      fileblob: Buffer.from(await file.arrayBuffer()).toString('base64'),
-    })));
-
-    const senderDomain = profile.email.split('@').at(-1)?.toLowerCase();
-    const messageIdDomain = senderDomain && /^[a-z0-9.-]+$/.test(senderDomain)
-      ? senderDomain
-      : (process.env.NEXT_PUBLIC_APEX_DOMAIN || 'example.com').toLowerCase();
-    const messageId = `<${randomUUID()}@${messageIdDomain}>`;
-
-    // Send email via SMTP2GO using user's email as sender
-    const emailPayload: {
-      to: string | string[];
-      cc?: string[];
-      bcc?: string[];
-      subject: string;
-      body?: string;
-      html_body?: string;
-      from: string;
-      message_id: string;
-      in_reply_to?: string;
-      references?: string;
-      attachments?: Array<{ filename: string; mimetype: string; fileblob: string }>;
-    } = {
-      to: recipients,
-      subject,
-      from: profile.email,
-      message_id: messageId,
-    };
-
-    if (parsedCc.length > 0) {
-      emailPayload.cc = parsedCc;
-    }
-    if (parsedBcc.length > 0) {
-      emailPayload.bcc = parsedBcc;
-    }
-
-    // Include either body or html_body based on what was provided
-    if (html_body) {
-      emailPayload.html_body = html_body;
-    } else if (emailBody) {
-      emailPayload.body = emailBody;
-    }
-
-    // Include reply headers if this is a reply
-    if (in_reply_to) {
-      emailPayload.in_reply_to = in_reply_to;
-    }
-    if (references) {
-      emailPayload.references = references;
-    }
-    if (smtpAttachments.length > 0) {
-      emailPayload.attachments = smtpAttachments;
-    }
-
-    const smtp2goResponse = await sendEmailViaSMTP2GO(emailPayload);
-
-    // Store the sent email in Supabase
-    const emailRecord: {
-      user_id: string;
-      from_email: string;
-      to_email: string;
-      cc_email?: string;
-      bcc_email?: string;
-      subject: string;
-      body: string;
-      html_body: string;
-      sent_at: string;
-      type: string;
-      is_read: boolean;
-      message_id: string;
-      in_reply_to?: string;
-      references?: string;
-      attachments: Array<{ filename: string; content_type: string; size: number }>;
-    } = {
-      user_id: session.user.id,
-      from_email: profile.email,
-      to_email: Array.isArray(recipients) ? recipients.join(', ') : recipients,
-      ...(parsedCc.length > 0 ? { cc_email: parsedCc.join(', ') } : {}),
-      ...(parsedBcc.length > 0 ? { bcc_email: parsedBcc.join(', ') } : {}),
-      subject: subject,
-      body: emailBody || html_body || '', // Store whichever was provided
-      html_body: html_body,
-      sent_at: new Date().toISOString(),
-      type: 'outgoing',
-      message_id: messageId,
-      is_read: true, // Sent emails are considered "read"
-      attachments: attachmentMetadata,
-    };
-
-    // Include reply headers in the stored email if present
-    if (in_reply_to) {
-      emailRecord.in_reply_to = in_reply_to;
-    }
-    if (references) {
-      emailRecord.references = references;
-    }
-
-    const { data, error } = await dbClient
-      .from('emails')
-      .insert(emailRecord)
-      .select()
-      .single();
-
-    if (error) {
-      console.error('Neon error:', error);
-      // Email was sent but not stored - log this
-      return NextResponse.json(
-        { 
-          success: true, 
-          warning: 'Email sent but not stored in database',
-          smtp2go_response: smtp2goResponse 
-        },
-        { status: 200 }
-      );
-    }
-
-    return NextResponse.json(
-      { 
-        success: true, 
-        email_id: data.id,
-        smtp2go_response: smtp2goResponse 
-      },
-      { status: 200 }
-    );
-  } catch (error) {
-    console.error('Send email error:', error);
-    return NextResponse.json(
-      { error: 'Failed to send email', details: (error as Error).message },
-      { status: 500 }
-    );
+    const rows = await sql`SELECT * FROM public.mail_send_attempts WHERE user_id = ${owner}::uuid ORDER BY created_at DESC LIMIT 50`;
+    return Response.json({ attempts: (rows as Attempt[]).map(summary) }, { headers });
+  } catch (error) { return mailErrorResponse(error); }
+}
+// Manual provider-console reconciliation; this never submits another SMTP request.
+export async function PATCH(request: Request) {
+  try {
+    const { data: session } = await auth.getSession();
+    if (!session?.user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    const admins = await sql`SELECT role FROM public.profiles WHERE id = ${session.user.id}::uuid`;
+    if (admins[0]?.role !== 'admin') throw new MailError('Forbidden', 403);
+    const input = await readMailJson(request);
+    const owner = input.owner_id ?? session.user.id;
+    if (!uuid(owner) || !uuid(input.attempt_id) || input.confirm !== true ||
+        !['accepted', 'partially-accepted', 'rejected'].includes(String(input.status))) throw new MailError('Explicit provider-confirmed reconciliation is required');
+    const attempt = await lookup(owner, input.attempt_id);
+    if (!attempt) throw new MailError('Attempt not found', 404);
+    if (attempt.status === 'prepared') throw new MailError('Unsubmitted attempt cannot have a provider outcome', 409);
+    const providerId = typeof input.provider_id === 'string' ? input.provider_id.slice(0, 200) : null;
+    const audit = { status: input.status, providerId, reason: 'operator-confirmed-provider-outcome', reconciled_by: session.user.id };
+    const rows = await retryTransaction(() => sql`SELECT public.mail_finish_send(${owner}::uuid,${input.attempt_id as string}::uuid,${String(input.status)},${JSON.stringify(audit)}::jsonb) AS attempt`);
+    return result(rows[0].attempt as Attempt);
+  } catch (error) { return mailErrorResponse(error); }
+}
+function recipients(value: unknown, required = false): MailAddress[] {
+  if (value === undefined || value === '' || value === null) {
+    if (required) throw new MailError('Invalid email address(es)');
+    return [];
   }
+  if (!(typeof value === 'string' || (Array.isArray(value) && value.every(v => typeof v === 'string'))) ||
+      /[\r\n\u0000]/.test(JSON.stringify(value))) throw new MailError('Invalid email address(es)');
+  let parsed: MailAddress[];
+  try { parsed = parseOutgoingAddresses(value as string | string[]); }
+  catch { throw new MailError('Invalid email address(es)'); }
+  if (!parsed.length || parsed.length > 100) throw new MailError('Invalid email address(es)');
+  return parsed;
+}
+const display = (addresses: MailAddress[]) => addresses.map(a => a.name ? `${JSON.stringify(a.name)} <${a.address}>` : a.address).join(', ');
+
+async function submitPrepared(owner: string, attempt: Attempt): Promise<Response> {
+  const claims = await retryTransaction(() => sql`SELECT public.mail_claim_send(${owner}::uuid,${attempt.id}::uuid) AS claimed`);
+  if (!claims[0].claimed) return result((await lookup(owner, attempt.id))!);
+  const payload = attempt.payload;
+  const addresses = payload.recipients as { from: MailAddress[]; to: MailAddress[]; cc: MailAddress[]; bcc: MailAddress[] };
+  const ids = (payload.attachments as { id: string }[]).map(a => a.id);
+  let files;
+  try { files = await loadAttachments(owner, ids); }
+  catch {
+    const failure = { status: 'rejected', accepted: 0, failed: 0, failures: [], reason: 'attachment-load-failed' };
+    const rows = await retryTransaction(() => sql`SELECT public.mail_finish_send(${owner}::uuid,${attempt.id}::uuid,'rejected',${JSON.stringify(failure)}::jsonb) AS attempt`);
+    return result(rows[0].attempt as Attempt);
+  }
+  let outcome;
+  try {
+    const usedNames = new Set<string>();
+    const smtpFiles = files.map(file => {
+      let filename = file.filename;
+      let suffix = 2;
+      while (usedNames.has(filename.toLowerCase())) filename = `${file.filename} (${suffix++})`;
+      usedNames.add(filename.toLowerCase());
+      return { filename, mimetype: file.content_type, fileblob: file.bytes.toString('base64') };
+    });
+    outcome = await sendEmailViaSMTP2GO({ from: addresses.from[0].address, to: addresses.to.map(a => a.address),
+      cc: addresses.cc.map(a => a.address), bcc: addresses.bcc.map(a => a.address), subject: String(payload.subject),
+      body: String(payload.body || '') || undefined, html_body: String(payload.html_body || '') || undefined,
+      message_id: attempt.message_id, in_reply_to: typeof payload.in_reply_to === 'string' ? payload.in_reply_to : undefined,
+      references: typeof payload.references === 'string' ? payload.references : undefined,
+      attachments: smtpFiles });
+  } catch {
+    outcome = { status: 'submission-unknown', accepted: 0, failed: 0, failures: [], reason: 'interrupted-provider-call' };
+  }
+  try {
+    const rows = await retryTransaction(() => sql`SELECT public.mail_finish_send(${owner}::uuid,${attempt.id}::uuid,${outcome.status},${JSON.stringify(outcome)}::jsonb) AS attempt`);
+    return result(rows[0].attempt as Attempt);
+  } catch {
+    // The durable submitting record survives even when finalization cannot commit.
+    return Response.json({ success: false, attempt: { id: attempt.id, status: 'submission-unknown' }, code: 'SUBMISSION_UNKNOWN' }, { status: 202, headers });
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const { data: session } = await auth.getSession();
+    if (!session?.user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    if (!process.env.SMTP2GO_API_KEY) throw new MailError('Server configuration error', 503);
+    const owner = session.user.id;
+    const input = await readMailJson(request);
+    const id = input.attempt_id;
+    if (!uuid(id)) throw new MailError('A valid attempt_id is required');
+    if (!['new', 'reply', 'reply-all'].includes(String(input.action))) throw new MailError('Unsupported compose action');
+    const isReply = input.action === 'reply' || input.action === 'reply-all';
+    if (isReply && !uuid(input.source_id)) throw new MailError('A source message is required');
+    if (!isReply && input.source_id) throw new MailError('New messages cannot inherit a reply source');
+    const to = recipients(input.to, true), cc = recipients(input.cc), bcc = recipients(input.bcc);
+    const subject = typeof input.subject === 'string' ? input.subject : '';
+    const body = typeof input.body === 'string' ? input.body : '';
+    const html = typeof input.html_body === 'string' ? input.html_body : '';
+    if (!subject || subject.length > 998 || /[\r\n\u0000]/.test(subject) || (!body && !html)) throw new MailError('Missing or invalid subject/body');
+    if (Buffer.byteLength(body) + Buffer.byteLength(html) > 128 * 1024) throw new MailError('Message body too large', 413, 'MESSAGE_TOO_LARGE');
+    const ids = input.attachment_ids ?? [];
+    if (!Array.isArray(ids) || ids.length > 10 || !ids.every(uuid) || new Set(ids).size !== ids.length) throw new MailError('Invalid attachment IDs');
+    if (input.resend_of !== undefined && !uuid(input.resend_of)) throw new MailError('Invalid previous attempt');
+    // Hash only the frozen client intent, not generated IDs, clocks, or mutable source data.
+    const hash = createHash('sha256').update(JSON.stringify({ action: input.action, source_id: input.source_id ?? null,
+      to, cc, bcc, subject, body, html, ids, resend_of: input.resend_of ?? null })).digest('hex');
+    const existing = await lookup(owner, id);
+    if (existing) {
+      if (existing.payload_hash !== hash) throw new MailError('Attempt ID already used with different content', 409, 'ATTEMPT_CONFLICT');
+      // Prepared is safe to claim: no provider call occurred before that transition.
+      // All claimants submit the durable frozen payload, never request-local headers.
+      return existing.status === 'prepared' ? await submitPrepared(owner, existing) : result(existing);
+    }
+    if (input.resend_of) {
+      const previous = await lookup(owner, input.resend_of as string);
+      if (!previous) throw new MailError('Previous attempt not found', 404);
+      if (previous.status !== 'rejected' && input.confirm_duplicate_risk !== true) throw new MailError('Explicit duplicate-risk confirmation required', 409, 'CONFIRM_RESEND');
+    }
+    const profiles = await sql`SELECT email FROM public.profiles WHERE id = ${owner}::uuid`;
+    const from = parseAddresses(profiles[0]?.email);
+    const domain = process.env.NEXT_PUBLIC_APEX_DOMAIN?.replace(/\.$/, '').toLowerCase();
+    if (from.length !== 1 || !domain || from[0].address.split('@')[1] !== domain) throw new MailError('Managed sender profile not found', 404);
+    let parent: string[] = [], refs: string[] = [];
+    if (isReply) {
+      const sources = await sql`SELECT message_id,"references" FROM public.emails WHERE user_id = ${owner}::uuid AND id = ${input.source_id as string}::uuid`;
+      if (!sources[0]) throw new MailError('Source message not found', 404);
+      parent = normalizeMessageIds(sources[0].message_id);
+      if (parent.length !== 1) parent = [];
+      refs = [...new Set([...normalizeMessageIds(sources[0].references), ...parent])];
+      // Bound ancestry; the selected parent's own ID is always last when usable.
+      refs = refs.slice(-50);
+    }
+    const attachments = await resolveAttachmentMetadata(owner, ids as string[]);
+    const messageId = `<${randomUUID()}@${from[0].address.split('@')[1]}>`;
+    const payload = { type: 'outgoing', from_email: display(from), to_email: display(to), cc_email: display(cc), bcc_email: display(bcc),
+      subject, body, html_body: html, recipients: { from, to, cc, bcc }, envelope_recipients: [], attachments,
+      message_id: messageId, normalized_message_id: normalizeMessageIds(messageId)[0],
+      in_reply_to: parent.length ? `<${parent[0]}>` : null, references: refs.length ? refs.map(v => `<${v}>`).join(' ') : null,
+      parent_ids: parent, reference_ids: refs, original_date: null, source_id: isReply ? input.source_id : null,
+      resend_of: input.resend_of ?? null };
+    const prepared = await retryTransaction(() => sql`SELECT public.mail_prepare_send(${owner}::uuid,${id}::uuid,${hash},${messageId},${JSON.stringify(payload)}::jsonb) AS attempt`);
+    return await submitPrepared(owner, prepared[0].attempt as Attempt);
+  } catch (error) { return mailErrorResponse(error); }
 }

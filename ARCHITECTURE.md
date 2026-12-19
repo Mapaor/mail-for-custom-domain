@@ -5,7 +5,9 @@
 - Neon Auth provides Better Auth. The auth client handles sign-in and sign-up; the server auth instance handles sessions and route protection.
 - `/api/auth/[...path]` forwards auth requests. `src/proxy.ts` protects `/dashboard`; API routes check the session themselves.
 - Database queries use `@neondatabase/neon-js` and `@neondatabase/postgrest-js` against the Neon Data API, with the authenticated user's token. Some server-side operations use `@neondatabase/serverless` with `NEON_DATABASE_URL`.
-- The authenticated signup API creates a `profiles` row through Neon Data API with the user's JWT. Neon Auth owns its user table and does not allow app triggers; an owner-matching RLS insert policy protects profile creation. RLS policies also protect `emails`, whose queries filter by `user_id`.
+- The session-verified signup API creates profiles through server SQL. Mailbox identity and role are server-controlled; authenticated Data API clients can update only allowed forwarding/settings columns. Owner-scoped RLS protects mail reads, and server queries explicitly enforce ownership.
+- Mail writes use transaction-scoped owner locks and PostgreSQL persistence functions. Conversations store membership/pinning; messages retain content, structured recipients, read state and folders. Private Blob objects hold attachment bytes; durable references and cleanup work coordinate database/object lifecycles.
+- Phase one retains message-oriented mailbox reads, but browser grouping uses persisted conversation IDs. The full conversation summary/detail UI is phase two. See `MAIL_PIPELINE_GUIDE.md` for configuration, reset, integration limits, and required live manual validation.
 
 ## Sign-up and inbox
 
@@ -15,13 +17,13 @@ flowchart TD
     B --> C["Next.js auth handler"]
     C --> D["Neon Auth (Better Auth)"]
     D --> E["Create user in neon_auth"]
-    E --> F["POST /api/dns inserts profile through Data API under RLS"]
+    E --> F["POST /api/dns verifies session and creates managed profile through server SQL"]
 
     G["Open dashboard inbox"] --> H["Next.js proxy checks session"]
     H --> I["GET /api/emails"]
-    I --> J["API checks session and gets auth token"]
-    J --> K["Neon Data API query"]
-    K --> L["Filter by user_id and apply RLS"]
+    I --> J["API checks session"]
+    J --> K["Owner-scoped server SQL reads messages and conversation pin state"]
+    K --> L["Sanitize HTML and omit private storage paths and metadata"]
     L --> M["Return emails to browser"]
 ```
 
@@ -36,10 +38,14 @@ sequenceDiagram
 
     Sender->>FE: Send to alias@example.com
     FE->>Hook: POST /api/webhooks/incomingMail
-    Hook->>Hook: Extract recipient alias
-    Hook->>DB: Find profile and store email
-    DB-->>Hook: Result
-    Hook-->>FE: 200 OK
+    Hook->>Hook: Bound raw bytes and authenticate provider
+    Hook->>Hook: Parse headers and full envelope addresses
+    Hook->>DB: Resolve managed owner addresses
+    Hook->>Hook: Stage attachment bytes privately when present
+    Hook->>DB: Atomically deduplicate, assign conversation and store references
+    DB-->>Hook: Durable message result
+    Hook-->>FE: 200 OK only after persistence
+    Note over Hook,DB: Push runs after commit and cannot roll back mail
 ```
 
 ## Sending email
@@ -49,18 +55,20 @@ sequenceDiagram
     participant User
     participant App as Next.js
     participant Auth as Neon Auth
-    participant DB as Neon Data API
+    participant DB as Neon
     participant SMTP as SMTP2GO
 
     User->>App: POST /api/send
-    App->>Auth: Check session and get token
-    Auth-->>App: Session and token
-    App->>DB: Get sender profile
-    DB-->>App: Profile
-    App->>SMTP: Send email from user's address
-    SMTP-->>App: Delivery result
-    App->>DB: Store email as outgoing
-    App-->>User: Result
+    App->>Auth: Check session
+    Auth-->>App: Session
+    App->>DB: Validate source and owned attachments; persist frozen send intent
+    App->>DB: Claim prepared attempt once
+    DB-->>App: Frozen payload and Message-ID
+    App->>SMTP: Submit once from managed profile address
+    SMTP-->>App: Accepted, rejected, partial or unknown outcome
+    App->>DB: Finalize outcome and persist outgoing conversation membership
+    App-->>User: Durable attempt status, not a delivery guarantee
+    Note over App,SMTP: Unknown outcomes are never automatically resubmitted
 ```
 
 ## Forwarding setup

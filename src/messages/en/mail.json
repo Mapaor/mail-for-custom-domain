@@ -14,8 +14,12 @@
     "sent": {
       "title": "Sent"
     },
-    "trash": { "title": "Trash" },
-    "archived": { "title": "Archived" },
+    "trash": {
+      "title": "Trash"
+    },
+    "archived": {
+      "title": "Archived"
+    },
     "notifications": {
       "verifyServerError": "Could not verify notification settings with the server.",
       "verifyError": "Could not verify notification settings. Check your connection and try again.",
@@ -62,7 +66,20 @@
       "removeAttachment": "Remove {filename}",
       "tooManyAttachments": "You can attach up to {max} files.",
       "attachmentsTooLarge": "Attachments must total no more than {maxSize} MB.",
-      "messageTooLargeWithAttachments": "The message is too large to send with attachments."
+      "messageTooLargeWithAttachments": "The message is too large to send with attachments.",
+      "bodyTooLarge": "Message bodies must not exceed 128 KiB.",
+      "statusError": "Could not check the previous send. Check send status before resending.",
+      "partialWarning": "Some recipients may have received this message. Do not retry blindly.",
+      "unresolvedWarning": "This send may already have reached recipients. Check send status before sending again.",
+      "resendExplicit": "Resend current composition (duplicate risk)",
+      "resendWarning": "The previous send may already have been delivered, including to some recipients. Send the current composition again with a new attempt ID? This can create duplicate emails.",
+      "acceptedSuccess": "Message accepted for sending.",
+      "attemptNotFound": "No attempt is visible yet. An earlier send may still be processing. Refresh its status; do not start a new attempt yet.",
+      "attemptConflict": "This attempt ID belongs to different content. Sending is blocked. Refresh or check send status before taking further action.",
+      "unavailableWarning": "Sending is unavailable, but an attempt may already have been saved. Refresh or check send status before resending.",
+      "forbiddenError": "You do not have permission to send this message.",
+      "sourceError": "The original message could not be found. Check the reply source before sending.",
+      "requestRejected": "The send request was rejected ({code}). Check the recipients, subject, message, and attachments before trying again."
     },
     "list": {
       "empty": "No emails yet",
@@ -90,7 +107,25 @@
       "attachments": "{count, plural, one {# attachment} other {# attachments}}",
       "download": "Download",
       "downloadAttachment": "Download {filename}",
-      "kilobytes": "KB"
+      "kilobytes": "KB",
+      "htmlMessage": "HTML message"
+    },
+    "sendStatus": {
+      "title": "Send status",
+      "refresh": "Refresh",
+      "loading": "Loading...",
+      "error": "Could not load send statuses.",
+      "empty": "No send attempts yet.",
+      "notice": "This page never resubmits messages. Pending, unknown, and partially accepted sends may already have reached recipients. To resend, return to the original composition and explicitly confirm the duplicate risk. Message content is not saved across reloads.",
+      "compose": "Compose email",
+      "accepted": "Accepted",
+      "partial": "Partially accepted — duplicate risk",
+      "pending": "Pending",
+      "submitting": "Submitting",
+      "unknown": "Unknown — duplicate risk",
+      "rejected": "Rejected",
+      "failed": "Failed",
+      "updatedAt": "Updated: {time}"
     }
   }
 }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth, getAuthToken } from '@/lib/auth/server';
 import { createAuthedClient } from '@/lib/neon/client';
 import { sql } from '@/lib/neon/server';
+import { retryTransaction, uuid } from '@/lib/mail/service';
 import { removeForwardEmailAppWebhook } from '@/lib/cloudflare';
 
 // GET - List all users (admin only)
@@ -68,7 +69,7 @@ export async function DELETE(request: NextRequest) {
     const body = await request.json();
     const { userId } = body;
 
-    if (!userId) {
+    if (!uuid(userId)) {
       return NextResponse.json(
         { error: 'User ID is required' },
         { status: 400 }
@@ -136,20 +137,20 @@ export async function DELETE(request: NextRequest) {
     let dnsDeleted = false;
     let dnsError = null;
 
+    // Remove database ownership first. A busy/in-flight send must not remove DNS
+    // routing while leaving the account alive after a rejected deletion.
     try {
-      const cleanupResult = await removeForwardEmailAppWebhook(targetProfile.alias);
-      dnsDeleted = cleanupResult.success;
-      dnsError = cleanupResult.error || null;
-    } catch (error) {
-      dnsError = error instanceof Error ? error.message : 'Unknown error';
-      console.error('Error removing app webhook from DNS:', error);
-    }
-
-    try {
-      await sql`DELETE FROM public.profiles WHERE id = ${userId}`;
-      await sql`DELETE FROM neon_auth."user" WHERE id = ${userId}`;
+      await retryTransaction(() => sql.transaction([
+        sql`SELECT public.mail_lock(${userId}::uuid)`,
+        sql`DELETE FROM public.profiles WHERE id = ${userId}::uuid`,
+        sql`DELETE FROM neon_auth."user" WHERE id = ${userId}::uuid`,
+      ]));
     } catch (deleteError) {
-      console.error('Failed to delete user from auth:', deleteError);
+      const code = (deleteError as { code?: string }).code;
+      if (code === '55006') return NextResponse.json(
+        { error: 'Mail submission in progress; retry account deletion later' }, { status: 409 },
+      );
+      console.error('Failed to delete user from auth:', code ?? 'unknown');
       return NextResponse.json(
         {
           error: 'Failed to delete user',
@@ -161,7 +162,14 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    // The profile and emails will be automatically deleted via CASCADE
+    try {
+      const cleanupResult = await removeForwardEmailAppWebhook(targetProfile.alias);
+      dnsDeleted = cleanupResult.success;
+      dnsError = cleanupResult.error || null;
+    } catch {
+      dnsError = 'DNS cleanup failed; remove the obsolete app webhook manually';
+      console.error('Error removing deleted account webhook from DNS');
+    }
 
     return NextResponse.json({
       success: true,

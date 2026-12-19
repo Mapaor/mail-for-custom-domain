@@ -1,210 +1,64 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { auth, getAuthToken } from '@/lib/auth/server';
-import { createAuthedClient } from '@/lib/neon/client';
+import { auth } from '@/lib/auth/server';
 import { sql } from '@/lib/neon/server';
+import { MailError, mailErrorResponse, publicEmail, readMailJson, retryTransaction, uuid } from '@/lib/mail/service';
 
-export async function GET(request: NextRequest) {
+export const dynamic = 'force-dynamic';
+const responseHeaders = { 'Cache-Control': 'private, no-store' };
+// Phase-one message reads; the conversation summary/detail API arrives in phase two.
+export async function GET(request: Request) {
   try {
-    // Get authenticated user
-    const { data: session, error: authError } = await auth.getSession();
-
-    if (authError) {
-      console.error('Auth error in emails GET:', authError);
-      return NextResponse.json(
-        { error: 'Authentication error', details: authError.message },
-        { status: 401 }
-      );
-    }
-
-    if (!session?.user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const { data: tokenData, error: tokenError } = await getAuthToken();
-
-    if (typeof tokenData?.token !== 'string' || tokenError) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const dbClient = createAuthedClient(tokenData.token);
-
-    console.log('Fetching emails for user:', session.user.id, session.user.email);
-
-    const { searchParams } = new URL(request.url);
-    const type = searchParams.get('type'); // 'incoming', 'outgoing', or null for all
-    const requestedFolder = searchParams.get('folder') || 'inbox';
-    const folder = ['inbox', 'trash', 'archived'].includes(requestedFolder) ? requestedFolder : 'inbox';
-    const limit = parseInt(searchParams.get('limit') || '50');
-    const offset = parseInt(searchParams.get('offset') || '0');
-
-    // Build query filtered by user_id (RLS will also enforce this)
-    let query = dbClient
-      .from('emails')
-      .select('*', { count: 'exact' })
-      .eq('user_id', session.user.id)
-      .eq('folder', folder)
-      .order('created_at', { ascending: false })
-      .range(offset, offset + limit - 1);
-
-    if (type && (type === 'incoming' || type === 'outgoing')) {
-      query = query.eq('type', type);
-    }
-
-    const { data, error, count } = await query;
-
-    if (error) {
-      console.error('Neon error fetching emails:', {
-        code: error.code,
-        message: error.message,
-        details: error.details,
-        hint: error.hint,
-        user_id: session.user.id,
-        type: type
-      });
-      return NextResponse.json(
-        { 
-          error: 'Failed to fetch emails', 
-          details: error.message,
-          code: error.code 
-        },
-        { status: 500 }
-      );
-    }
-
-    console.log(`Found ${data?.length || 0} emails for user ${session.user.id}`);
-
-    return NextResponse.json(
-      { 
-        success: true, 
-        // The raw webhook can contain complete attachment bytes. Keep it
-        // server-side; the attachment download route reads it on demand.
-        emails: data?.map((email) => ({ ...email, metadata: undefined })),
-        total: count,
-        limit,
-        offset,
-      },
-      { status: 200 }
-    );
-  } catch (error) {
-    console.error('Fetch emails error:', error);
-    return NextResponse.json(
-      { error: 'Internal server error', details: (error as Error).message },
-      { status: 500 }
-    );
-  }
+    const { data: session } = await auth.getSession();
+    if (!session?.user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    const params = new URL(request.url).searchParams;
+    const folder = params.get('folder') ?? 'inbox';
+    if (!['inbox', 'trash', 'archived'].includes(folder)) throw new MailError('Invalid folder');
+    const limit = Number(params.get('limit') ?? 50), offset = Number(params.get('offset') ?? 0);
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 500 || !Number.isSafeInteger(offset) || offset < 0) throw new MailError('Invalid pagination');
+    const type = params.get('type');
+    if (type && !['incoming', 'outgoing'].includes(type)) throw new MailError('Invalid message type');
+    const owner = session.user.id;
+    const rows = await sql`SELECT e.*,c.is_pinned FROM public.emails e JOIN public.conversations c
+      ON e.user_id = c.user_id AND e.conversation_id = c.id WHERE e.user_id = ${owner}::uuid AND e.folder = ${folder}
+      AND (${type}::text IS NULL OR e.type = ${type}) ORDER BY e.created_at DESC,e.id DESC LIMIT ${limit} OFFSET ${offset}`;
+    const counts = await sql`SELECT count(*)::int AS count FROM public.emails WHERE user_id = ${owner}::uuid AND folder = ${folder}
+      AND (${type}::text IS NULL OR type = ${type})`;
+    return Response.json({ success: true, emails: rows.map(publicEmail), total: counts[0].count, limit, offset }, { headers: responseHeaders });
+  } catch (error) { return mailErrorResponse(error); }
 }
-
-// Permanent deletion is restricted to emails already in Trash.
-export async function DELETE(request: NextRequest) {
+export async function DELETE(request: Request) {
   try {
-    const { data: session, error: authError } = await auth.getSession();
-
-    if (authError || !session?.user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const body = await request.json();
-    const id = body?.id;
-    if (body?.permanent !== true) {
-      return NextResponse.json({ error: 'Permanent deletion must be explicitly requested' }, { status: 400 });
-    }
-    if (typeof id !== 'string' || !id) {
-      return NextResponse.json({ error: 'Missing required field: id' }, { status: 400 });
-    }
-
-    const deletedRows = await sql`
-      DELETE FROM public.emails
-      WHERE id = ${id}
-        AND user_id = ${session.user.id}
-        AND folder = 'trash'
-      RETURNING id
-    `;
-
-    if (deletedRows.length === 0) {
-      return NextResponse.json({ error: 'Email not found' }, { status: 404 });
-    }
-
-    return NextResponse.json({ success: true }, { status: 200 });
-  } catch (error) {
-    console.error('Delete email error:', error);
-    return NextResponse.json(
-      { error: 'Failed to delete email' },
-      { status: 500 }
-    );
-  }
+    const { data: session } = await auth.getSession();
+    if (!session?.user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    const input = await readMailJson(request);
+    if (!uuid(input.id) || input.permanent !== true) throw new MailError('Trash-only permanent deletion must be explicit');
+    const rows = await retryTransaction(() => sql`SELECT public.mail_delete_message(${session.user.id}::uuid,${input.id as string}::uuid) AS result`);
+    if (!rows[0].result.deleted) throw new MailError('Email not found', 404);
+    return Response.json({ success: true, ...rows[0].result }, { headers: responseHeaders });
+  } catch (error) { return mailErrorResponse(error); }
 }
-
-// PATCH endpoint to mark email as read
-export async function PATCH(request: NextRequest) {
+export async function PATCH(request: Request) {
   try {
-    // Get authenticated user
-    const { data: session, error: authError } = await auth.getSession();
-
-    if (authError) {
-      console.error('Auth error in emails PATCH:', authError);
-      return NextResponse.json(
-        { error: 'Authentication error', details: authError.message },
-        { status: 401 }
-      );
-    }
-
-    if (!session?.user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const body = await request.json();
-    const { id, is_read, is_pinned, folder } = body;
-
-    if (typeof id !== 'string' || !id || (typeof is_read !== 'boolean' && typeof is_pinned !== 'boolean' && !['inbox', 'trash', 'archived'].includes(folder))) {
-      return NextResponse.json(
-        { error: 'Missing required fields: id and either is_read or is_pinned (boolean)' },
-        { status: 400 }
-      );
-    }
-
-    const updatedRows = folder === 'inbox' || folder === 'trash' || folder === 'archived'
-      ? await sql`
-          UPDATE public.emails
-          SET folder = ${folder}
-          WHERE id = ${id}
-            AND user_id = ${session.user.id}
-          RETURNING *
-        `
-      : typeof is_read === 'boolean'
-      ? await sql`
-          UPDATE public.emails
-          SET is_read = ${is_read}
-          WHERE id = ${id}
-            AND user_id = ${session.user.id}
-          RETURNING *
-        `
-      : await sql`
-          UPDATE public.emails
-          SET is_pinned = ${is_pinned}
-          WHERE id = ${id}
-            AND user_id = ${session.user.id}
-          RETURNING *
-        `;
-
-    const data = updatedRows[0];
-
-    if (!data) {
-      return NextResponse.json(
-        { error: 'Failed to update email', details: 'Email not found or not owned by current user' },
-        { status: 404 }
-      );
-    }
-
-    return NextResponse.json(
-      // Avoid returning raw_webhook (including attachment bytes) to the client.
-      { success: true, email: { ...data, metadata: undefined } },
-      { status: 200 }
-    );
-  } catch (error) {
-    console.error('Update email error:', error);
-    return NextResponse.json(
-      { error: 'Internal server error', details: (error as Error).message },
-      { status: 500 }
-    );
-  }
+    const { data: session } = await auth.getSession();
+    if (!session?.user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    const owner = session.user.id;
+    const input = await readMailJson(request);
+    if (!uuid(input.id)) throw new MailError('Invalid email ID');
+    const operations = [typeof input.is_read === 'boolean', typeof input.is_pinned === 'boolean', input.folder !== undefined].filter(Boolean).length;
+    if (operations !== 1 || (input.folder !== undefined && !['inbox', 'trash', 'archived'].includes(String(input.folder)))) throw new MailError('Provide exactly one valid message operation');
+    const id = input.id;
+    const query = input.folder !== undefined
+      ? sql`UPDATE public.emails SET folder = ${String(input.folder)} WHERE user_id = ${owner}::uuid AND id = ${id}::uuid RETURNING *`
+      : typeof input.is_read === 'boolean'
+        ? sql`UPDATE public.emails SET is_read = ${input.is_read} WHERE user_id = ${owner}::uuid AND id = ${id}::uuid RETURNING *`
+        : sql`UPDATE public.conversations c SET is_pinned = ${input.is_pinned as boolean} FROM public.emails e
+            WHERE e.user_id = ${owner}::uuid AND e.id = ${id}::uuid AND c.user_id = e.user_id AND c.id = e.conversation_id RETURNING c.id`;
+    const results = await retryTransaction(() => sql.transaction([
+      sql`SELECT public.mail_lock(${owner}::uuid)`, query,
+      sql`SELECT e.*,c.is_pinned FROM public.emails e JOIN public.conversations c ON e.user_id = c.user_id AND e.conversation_id = c.id
+        WHERE e.user_id = ${owner}::uuid AND e.id = ${id}::uuid`,
+    ]));
+    const email = results[2][0];
+    if (!email) throw new MailError('Email not found', 404);
+    return Response.json({ success: true, email: publicEmail(email) }, { headers: responseHeaders });
+  } catch (error) { return mailErrorResponse(error); }
 }

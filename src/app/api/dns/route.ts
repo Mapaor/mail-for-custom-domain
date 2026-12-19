@@ -162,7 +162,6 @@ export async function POST(request: NextRequest) {
     const { error: profileUpdateError } = await dbClient
       .from('profiles')
       .update({
-        email: session.user.email,
         forward_to: profileForwardTo,
         forward_to_recipients: profileForwardToRecipients,
         forwarding_reconciled_at: new Date().toISOString(),
@@ -202,7 +201,6 @@ export async function POST(request: NextRequest) {
           forward_to: profileForwardTo,
           forward_to_recipients: profileForwardToRecipients,
           forwarding_reconciled_at: new Date().toISOString(),
-          email: session.user.email,
         })
         .eq('id', session.user.id);
 

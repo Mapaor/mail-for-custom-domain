@@ -14,8 +14,12 @@
     "sent": {
       "title": "Enviados"
     },
-    "trash": { "title": "Papelera" },
-    "archived": { "title": "Archivados" },
+    "trash": {
+      "title": "Papelera"
+    },
+    "archived": {
+      "title": "Archivados"
+    },
     "notifications": {
       "verifyServerError": "No se pudo verificar la configuración de las notificaciones con el servidor.",
       "verifyError": "No se pudo verificar la configuración de las notificaciones. Comprueba tu conexión e inténtalo de nuevo.",
@@ -62,7 +66,20 @@
       "removeAttachment": "Eliminar {filename}",
       "tooManyAttachments": "Puedes adjuntar hasta {max} archivos.",
       "attachmentsTooLarge": "El tamaño total de los archivos adjuntos no puede superar los {maxSize} MB.",
-      "messageTooLargeWithAttachments": "El mensaje es demasiado largo para enviarlo con archivos adjuntos."
+      "messageTooLargeWithAttachments": "El mensaje es demasiado largo para enviarlo con archivos adjuntos.",
+      "bodyTooLarge": "El cuerpo no puede superar los 128 KiB.",
+      "statusError": "No se pudo comprobar el envío anterior. Consulta su estado antes de reenviar.",
+      "partialWarning": "Algunos destinatarios pueden haber recibido el mensaje. No reintentes a ciegas.",
+      "unresolvedWarning": "El mensaje puede haber llegado a sus destinatarios. Consulta su estado antes de enviarlo de nuevo.",
+      "resendExplicit": "Reenviar la redacción actual (riesgo de duplicados)",
+      "resendWarning": "El envío anterior puede haberse entregado, incluso a algunos destinatarios. ¿Enviar la redacción actual con un nuevo identificador? Esto puede generar correos duplicados.",
+      "acceptedSuccess": "Mensaje aceptado para su envío.",
+      "attemptNotFound": "Todavía no aparece ningún intento. Un envío anterior puede seguir procesándose. Actualiza su estado; no inicies otro intento todavía.",
+      "attemptConflict": "Este identificador de intento corresponde a otro contenido. El envío está bloqueado. Actualiza o consulta su estado antes de continuar.",
+      "unavailableWarning": "El envío no está disponible, pero puede haberse guardado un intento. Actualiza o consulta su estado antes de reenviar.",
+      "forbiddenError": "No tienes permiso para enviar este mensaje.",
+      "sourceError": "No se encontró el mensaje original. Comprueba el origen de la respuesta antes de enviar.",
+      "requestRejected": "Se rechazó la solicitud de envío ({code}). Revisa los destinatarios, el asunto, el mensaje y los adjuntos antes de volver a intentarlo."
     },
     "list": {
       "empty": "Todavía no hay correos",
@@ -90,7 +107,25 @@
       "attachments": "{count, plural, one {# archivo adjunto} other {# archivos adjuntos}}",
       "download": "Descargar",
       "downloadAttachment": "Descargar {filename}",
-      "kilobytes": "kB"
+      "kilobytes": "kB",
+      "htmlMessage": "Mensaje HTML"
+    },
+    "sendStatus": {
+      "title": "Estado de los envíos",
+      "refresh": "Actualizar",
+      "loading": "Cargando...",
+      "error": "No se pudieron cargar los estados.",
+      "empty": "Todavía no hay intentos de envío.",
+      "notice": "Esta página nunca reenvía mensajes. Los envíos pendientes, desconocidos o parcialmente aceptados pueden haber llegado a sus destinatarios. Para reenviar, vuelve a la redacción original y confirma expresamente el riesgo de duplicados. El contenido no se guarda al recargar.",
+      "compose": "Redactar correo",
+      "accepted": "Aceptado",
+      "partial": "Parcialmente aceptado — riesgo de duplicados",
+      "pending": "Pendiente",
+      "submitting": "Enviando",
+      "unknown": "Desconocido — riesgo de duplicados",
+      "rejected": "Rechazado",
+      "failed": "Fallido",
+      "updatedAt": "Actualizado: {time}"
     }
   }
 }
