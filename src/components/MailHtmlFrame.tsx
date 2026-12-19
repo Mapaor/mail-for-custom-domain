@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Email } from '@/lib/types';
 
 type InlineAttachment = NonNullable<Email['attachments']>[number] & {
@@ -48,6 +48,7 @@ export default function MailHtmlFrame({ email, title, className }: {
 }) {
   const [html, setHtml] = useState('');
   const [isDark, setIsDark] = useState(false);
+  const frameRef = useRef<HTMLIFrameElement>(null);
   useEffect(() => { setHtml(renderMailHtmlWithInlineImages(email)); }, [email]);
   useEffect(() => {
     const root = document.documentElement;
@@ -60,6 +61,25 @@ export default function MailHtmlFrame({ email, title, className }: {
   const palette = isDark
     ? { foreground: '#e5e7eb', muted: '#9ca3af', border: '#4b5563', link: '#93c5fd' }
     : { foreground: '#1f2937', muted: '#4b5563', border: '#d1d5db', link: '#2563eb' };
-  const srcDoc = `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src http: https:; font-src 'none'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><style>html,body{background:transparent}body{margin:0;color:${palette.foreground};font:14px/1.6 system-ui,sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}pre{white-space:pre-wrap}a{color:${palette.link}}blockquote{border-left:3px solid ${palette.border};margin:1rem 0;padding:.25rem 0 .25rem 1rem;color:${palette.muted}}blockquote blockquote{margin:.5rem 0}</style></head><body>${html}</body></html>`;
-  return <iframe title={title} className={className} sandbox="" referrerPolicy="no-referrer" srcDoc={srcDoc} />;
+  const srcDoc = `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src http: https:; font-src 'none'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><style>html,body{background:transparent}body{margin:0;color:${palette.foreground};font:14px/1.6 system-ui,sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}pre{white-space:pre-wrap}a{color:${palette.link}}blockquote{border-left:3px solid ${palette.border};margin:.5rem 0;padding:.25rem 0 .25rem 1rem;color:${palette.muted}}blockquote blockquote{margin:.5rem 0}</style></head><body>${html}</body></html>`;
+  useEffect(() => {
+    const frame = frameRef.current;
+    const doc = frame?.contentDocument;
+    if (!frame || !doc?.documentElement || !doc.body) return;
+
+    const resize = () => {
+      const contentHeight = Math.ceil(Math.max(doc.body.scrollHeight, doc.body.getBoundingClientRect().height));
+      frame.style.height = `${Math.min(contentHeight, 1200)}px`;
+    };
+    const observer = new ResizeObserver(resize);
+    observer.observe(doc.documentElement);
+    observer.observe(doc.body);
+    doc.addEventListener('load', resize, true);
+    resize();
+    return () => {
+      observer.disconnect();
+      doc.removeEventListener('load', resize, true);
+    };
+  }, [html, isDark]);
+  return <iframe ref={frameRef} title={title} className={className} sandbox="allow-same-origin" referrerPolicy="no-referrer" srcDoc={srcDoc} />;
 }
