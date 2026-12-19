@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense, useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { upload } from '@vercel/blob/client';
 import { useTranslations } from 'next-intl';
@@ -17,6 +17,7 @@ const ACTIVE_ATTEMPT = 'mail.active-send-attempt';
 const blocked = (status: string) => !['rejected', 'failed'].includes(status);
 
 function ComposeForm() {
+  const router = useRouter();
   const t = useTranslations('Mail');
   const params = useSearchParams();
   const actionParam = params.get('action');
@@ -70,7 +71,7 @@ function ComposeForm() {
           if (active) {
             frozen.current = null;
             uploads.current.clear();
-            setAttempt(null); setError(''); setSuccess(true);
+            router.push('/dashboard/sent');
           }
         } else if (active) { setAttempt(data.attempt); setError(''); }
       } catch {
@@ -81,7 +82,7 @@ function ComposeForm() {
     }
     void recover();
     return () => { active = false; };
-  }, [t, statusRefresh]);
+  }, [router, t, statusRefresh]);
 
   async function send(resend = false) {
     if (busy.current || checking || (attempt && blocked(attempt.status) && !resend)) return;
@@ -204,7 +205,8 @@ function ComposeForm() {
         sessionStorage.removeItem(ACTIVE_ATTEMPT);
         setTo(''); setCc(''); setBcc(''); setShowCc(false); setShowBcc(false);
         setSubject(''); setBody(''); setHtmlBody(''); setFiles([]); setIsAttachmentPickerOpen(false);
-        uploads.current.clear(); frozen.current = null; setAttempt(null); setSuccess(true);
+        uploads.current.clear(); frozen.current = null; setAttempt(null);
+        router.push('/dashboard/sent');
       } else {
         setError(t(['partial', 'partially-accepted'].includes(data.attempt.status) ? 'compose.partialWarning' : blocked(data.attempt.status) ? 'compose.unresolvedWarning' : 'compose.sendError'));
       }
