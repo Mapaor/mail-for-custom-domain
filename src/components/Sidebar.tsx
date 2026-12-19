@@ -4,7 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Inbox, Send, Mail, Activity, LogOut, Settings, Users, Menu, X, AtSign, Archive, Trash2, ChevronDown } from 'lucide-react';
+import { Inbox, Send, Mail, Activity, LogOut, Settings, Users, Menu, X, AtSign, Archive, Trash2, ChevronRight, ChevronDown } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { authClient } from '@/lib/auth/client';
 import type { Profile } from '@/lib/types/auth';
@@ -165,9 +165,9 @@ export default function Sidebar() {
             );
           })}
           <li>
-            <button type="button" onClick={() => setOtherInboxesOpen((open) => !open)} aria-expanded={otherInboxesOpen} className="flex w-full items-center justify-between gap-3 px-4 py-3 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
+            <button type="button" onClick={() => setOtherInboxesOpen((open) => !open)} aria-expanded={otherInboxesOpen} className="flex w-full items-center gap-3 px-4 py-3 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
+              {otherInboxesOpen ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}
               <span className="font-medium">{t('sidebar.otherInboxes')}</span>
-              <ChevronDown className={`h-4 w-4 transition-transform ${otherInboxesOpen ? 'rotate-180' : ''}`} />
             </button>
             {otherInboxesOpen && <ul className="mt-1 space-y-1 pl-3">
               {[
