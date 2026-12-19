@@ -2,16 +2,9 @@
 -- SQL DATABASE EMAIL MULTI-USER SETUP
 -- ============================================
 
--- ONE-TIME DISPOSABLE MAIL RESET (OPT IN ONLY)
--- During maintenance, uncomment this block before running the whole script.
--- This does NOT touch profiles, auth, forwarding, invitations or subscriptions.
--- Delete old external attachment/raw-webhook objects separately; SQL cannot do it.
--- BEGIN;
--- DROP TABLE IF EXISTS public.email_attachments, public.mail_send_attachments,
---   public.mail_send_attempts, public.email_references, public.mail_delivery_keys,
---   public.conversation_redirects, public.emails, public.conversations,
---   public.mail_attachments, public.mail_cleanup;
--- COMMIT;
+-- For the one-time disposable-mail cutover, run
+-- database-migration-reset-mail.sql separately before this setup script.
+-- Do not rerun the reset after cutover; it deletes all mail data.
 
 -- Apply setup atomically: a legacy-schema refusal aborts the entire setup.
 BEGIN;
@@ -28,7 +21,7 @@ BEGIN
     WHERE table_schema = 'public' AND table_name = 'emails'
       AND column_name = 'conversation_id'
   ) THEN
-    RAISE EXCEPTION 'Legacy mail schema: explicitly opt in to the mail reset at the top of this script';
+    RAISE EXCEPTION 'Legacy mail schema: run database-migration-reset-mail.sql once before setup';
   END IF;
 END;
 $$;
