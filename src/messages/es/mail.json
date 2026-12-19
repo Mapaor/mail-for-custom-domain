@@ -37,6 +37,7 @@
       "replyTitle": "Responder al correo",
       "replyNotice": "Este correo se enviará como respuesta",
       "recipientPlaceholder": "destinatario@ejemplo.com",
+      "selfRecipientWarning": "Estás enviando este correo a ti mismo.",
       "ccButton": "Cc",
       "bccButton": "Cco",
       "subject": "Asunto",
@@ -153,7 +154,7 @@
       "replyAllUnavailable": "Responder a todos no estará disponible hasta que se cargue la dirección de tu perfil.",
       "forward": "Reenviar",
       "forwardAll": "Reenviar todos",
-      "sentReplyNotice": "Responder a este mensaje enviado dirige la respuesta a su remitente (tú); elige un destinatario al redactar.",
+
       "moveMessageToTrash": "Mover mensaje a la papelera",
       "archiveMessage": "Archivar mensaje",
       "restoreMessage": "Restaurar mensaje a entrada",

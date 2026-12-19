@@ -37,6 +37,7 @@
       "replyTitle": "Respondre al correu",
       "replyNotice": "Aquest correu s'enviarà com a resposta",
       "recipientPlaceholder": "destinatari@exemple.cat",
+      "selfRecipientWarning": "Estàs enviant aquest correu a tu mateix.",
       "ccButton": "Cc",
       "bccButton": "Cco",
       "subject": "Assumpte",
@@ -153,7 +154,7 @@
       "replyAllUnavailable": "No es pot respondre a tothom fins que es carregui l’adreça del teu perfil.",
       "forward": "Reenvia",
       "forwardAll": "Reenvia’ls tots",
-      "sentReplyNotice": "Respondre a aquest missatge enviat adreça la resposta al remitent (tu); tria un destinatari en redactar.",
+
       "moveMessageToTrash": "Mou el missatge a la paperera",
       "archiveMessage": "Arxiva el missatge",
       "restoreMessage": "Restaura el missatge a entrada",

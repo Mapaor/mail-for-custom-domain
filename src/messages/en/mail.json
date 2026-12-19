@@ -37,6 +37,7 @@
       "replyTitle": "Reply to Email",
       "replyNotice": "This email will be sent as a reply",
       "recipientPlaceholder": "recipient@example.com",
+      "selfRecipientWarning": "You’re sending this email to yourself.",
       "ccButton": "Cc",
       "bccButton": "Bcc",
       "subject": "Subject",
@@ -153,7 +154,7 @@
       "replyAllUnavailable": "Reply All unavailable until your profile address loads.",
       "forward": "Forward",
       "forwardAll": "Forward all",
-      "sentReplyNotice": "Reply to this sent message addresses its sender (you); choose a recipient in Compose.",
+
       "moveMessageToTrash": "Move message to Trash",
       "archiveMessage": "Archive message",
       "restoreMessage": "Restore message to Inbox",

@@ -355,7 +355,7 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
                 </div>
                 {isExpanded && <div className="px-4 py-4 sm:px-6">
                   <p className="mb-3 text-xs text-gray-500 dark:text-gray-400">{format(new Date(message.original_date || message.received_at || message.sent_at || message.created_at), 'PPpp', { locale: dateLocale })} · {t(`${message.folder}.title`)} · {t(message.is_read ? 'conversation.read' : 'conversation.unreadStatus')}</p>
-                  {message.type === 'outgoing' && <p className="mb-3 text-sm text-amber-700 dark:text-amber-300">{t('conversation.sentReplyNotice')}</p>}
+
                   {message.html_body && /<\/?[a-z][^>]*>/i.test(message.html_body) ? <MailHtmlFrame email={message} title={t('conversation.messageNumber', { count: index + 1 })} className="min-h-96 w-full border-0 bg-white" /> : <p className="whitespace-pre-wrap break-words text-sm text-gray-800 dark:text-gray-200">{message.html_body || message.body}</p>}
                   {!!message.attachments?.length && <div className="mt-4 border-t border-gray-200 pt-4 dark:border-gray-700">
                     <div className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300"><Paperclip className="h-4 w-4" />{t('detail.attachments', { count: message.attachments.length })}</div>
