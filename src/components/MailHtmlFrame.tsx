@@ -69,7 +69,7 @@ export default function MailHtmlFrame({ email, title, className }: {
 
     const resize = () => {
       const contentHeight = Math.ceil(Math.max(doc.body.scrollHeight, doc.body.getBoundingClientRect().height));
-      frame.style.height = `${Math.min(contentHeight, 1200)}px`;
+      frame.style.height = `${Math.min(contentHeight, 800)}px`;
     };
     const observer = new ResizeObserver(resize);
     observer.observe(doc.documentElement);
