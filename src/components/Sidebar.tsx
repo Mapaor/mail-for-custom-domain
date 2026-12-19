@@ -4,7 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Inbox, Send, Mail, Activity, LogOut, Settings, Users, Menu, X, AtSign, Archive, Trash2, ChevronRight, ChevronDown } from 'lucide-react';
+import { Inbox, Send, Mail, Activity, Clock3, LogOut, Settings, Users, Menu, X, AtSign, Archive, Trash2, ChevronRight, ChevronDown } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { authClient } from '@/lib/auth/client';
 import type { Profile } from '@/lib/types/auth';
@@ -30,6 +30,7 @@ export default function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const t = useTranslations('Dashboard');
+  const mailT = useTranslations('Mail');
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -173,6 +174,7 @@ export default function Sidebar() {
               {[
                 { href: '/dashboard/trash', icon: Trash2, label: t('sidebar.trash') },
                 { href: '/dashboard/archived', icon: Archive, label: t('sidebar.archived') },
+                { href: '/dashboard/send-status', icon: Clock3, label: mailT('sendStatus.title') },
               ].map((item) => {
                 const Icon = item.icon;
                 const active = pathname === item.href;
