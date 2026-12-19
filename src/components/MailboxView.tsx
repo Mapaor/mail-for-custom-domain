@@ -352,7 +352,7 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
                         {message.folder === 'trash' && <button type="button" className={dangerItem} disabled={busy} onClick={() => run(() => void changeMessage(message))}><Trash2 className="h-4 w-4" />{t('conversation.deleteMessage')}</button>}
                       </div>}
                     </div>
-                    <button type="button" className={iconButton} onClick={() => setExpanded(old => { const next = new Set(old); if (next.has(message.id)) next.delete(message.id); else next.add(message.id); return next; })} aria-label={isExpanded ? t('detail.close') : t('conversation.messageNumber', { count: index + 1 })} aria-expanded={isExpanded}>{isExpanded ? <Minimize2 className="h-5 w-5" /> : <Maximize2 className="h-5 w-5" />}</button>
+                    <button type="button" className={iconButton} onClick={() => setExpanded(old => { const next = new Set(old); if (next.has(message.id)) next.delete(message.id); else next.add(message.id); return next; })} aria-label={isExpanded ? t('detail.close') : t('conversation.messageNumber', { count: index + 1 })} aria-expanded={isExpanded}>{isExpanded ? <Minimize2 className="h-[18px] w-[18px]" /> : <Maximize2 className="h-[18px] w-[18px]" />}</button>
                   </div>
                 </div>
                 {isExpanded && <div className="px-4 py-4 sm:px-6">
