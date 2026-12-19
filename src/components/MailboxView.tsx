@@ -292,7 +292,7 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
       <div className={`min-w-0 flex-1 flex-col overflow-y-auto ${selected ? 'flex' : 'hidden lg:flex'}`}>
         {detail && selected ? <>
           <div>
-            <div className="flex items-center gap-1 border-b border-gray-200 px-2 py-2 dark:border-gray-700 sm:px-4">
+            <div className="flex items-end gap-1 border-b border-gray-200 px-2 py-2 dark:border-gray-700 sm:px-4">
               <button type="button" className={iconButton} onClick={close} aria-label={t('detail.close')} title={t('detail.close')}><ArrowLeft className="h-4 w-4" /></button>
               <button type="button" className={iconButton} disabled={busy} onClick={() => void mutate('pin', !detail.conversation.is_pinned)} aria-label={t(detail.conversation.is_pinned ? 'conversation.unpin' : 'conversation.pin')} title={t(detail.conversation.is_pinned ? 'conversation.unpin' : 'conversation.pin')}><Pin className="h-4 w-4" /></button>
               <button type="button" className={iconButton} disabled={busy} onClick={() => void mutate('read', true)} aria-label={t(singleMessage ? 'detail.markRead' : 'conversation.markAllRead')} title={t(singleMessage ? 'detail.markRead' : 'conversation.markAllRead')}><MailOpen className="h-4 w-4" /></button>
