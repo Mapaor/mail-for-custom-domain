@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { format, formatDistanceToNow } from 'date-fns';
 import { ca, enUS, es } from 'date-fns/locale';
-import { Archive, ArrowLeft, Download, Forward, Mail, MailOpen, Maximize2, Minimize2, MoreVertical, Paperclip, Pin, Reply, ReplyAll, RotateCcw, Trash2 } from 'lucide-react';
+import { Archive, ArrowLeft, Download, Forward, Mail, MailOpen, Maximize2, Minimize2, MoreVertical, Paperclip, Pin, Reply, ReplyAll, RotateCcw, Trash2, X } from 'lucide-react';
 
 import Header from '@/components/Header';
 import MailHtmlFrame from '@/components/MailHtmlFrame';
@@ -296,8 +296,9 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
               <button type="button" className={`${iconButton} -ml-2 lg:hidden`} onClick={close} title={t('conversation.back')} aria-label={t('conversation.back')}><ArrowLeft className="h-5 w-5" /></button>
               <div className="min-w-0 flex-1">
                 <h2 className="break-words text-lg font-semibold text-gray-900 dark:text-white sm:text-xl">{detail.conversation.subject}</h2>
-                <p className="mt-2 text-xs leading-5 text-gray-500 dark:text-gray-400 sm:text-sm">{t('conversation.messages', { count: detail.conversation.message_count })} · {t('conversation.unread', { count: detail.conversation.unread_count })} · {t('conversation.inboxCount', { count: detail.conversation.inbox_count })} · {t('conversation.sentCount', { count: detail.conversation.sent_count })} · {t('conversation.archivedCount', { count: detail.conversation.archived_count })} · {t('conversation.trashCount', { count: detail.conversation.trash_count })}</p>
+
               </div>
+              <button type="button" className={`${iconButton} shrink-0`} onClick={close} aria-label={t('detail.close')} title={t('detail.close')}><X className="h-5 w-5" /></button>
               <div className="relative shrink-0" data-mail-menu>
                 <button type="button" className={iconButton} onClick={() => toggleMenu('conversation')} aria-label={t('detail.actions')} title={t('detail.actions')} aria-expanded={openMenu === 'conversation'}><MoreVertical className="h-5 w-5" /></button>
                 {openMenu === 'conversation' && <div className={`${menuClass} top-full mt-1`}>
