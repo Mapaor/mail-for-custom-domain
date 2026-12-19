@@ -1,8 +1,9 @@
 import { createHash, randomUUID } from 'node:crypto';
+import sanitizeHtml from 'sanitize-html';
 import { auth } from '@/lib/auth/server';
 import { sql } from '@/lib/neon/server';
 import { sendEmailViaSMTP2GO } from '@/lib/smtp2go';
-import { loadAttachments, resolveAttachmentMetadata } from '@/lib/mail/attachments';
+import { loadAttachments, resolveAttachmentMetadata, stageAttachment } from '@/lib/mail/attachments';
 import { normalizeMessageIds, parseAddresses, parseOutgoingAddresses, type MailAddress } from '@/lib/mail/parsing';
 import { MailError, mailErrorResponse, readMailJson, retryTransaction, uuid } from '@/lib/mail/service';
 
@@ -87,7 +88,12 @@ function recipients(value: unknown, required = false): MailAddress[] {
 const display = (addresses: MailAddress[]) => addresses.map(a => a.name ? `${JSON.stringify(a.name)} <${a.address}>` : a.address).join(', ');
 
 async function submitPrepared(owner: string, attempt: Attempt): Promise<Response> {
-  const claims = await retryTransaction(() => sql`SELECT public.mail_claim_send(${owner}::uuid,${attempt.id}::uuid) AS claimed`);
+  let claims;
+  try { claims = await retryTransaction(() => sql`SELECT public.mail_claim_send(${owner}::uuid,${attempt.id}::uuid) AS claimed`); }
+  catch (error) {
+    if ((error as { code?: string }).code === 'P0002') throw new MailError('Forward source changed or is unavailable; start a new composition', 409, 'FORWARD_SOURCE_CHANGED');
+    throw error;
+  }
   if (!claims[0].claimed) return result((await lookup(owner, attempt.id))!);
   const payload = attempt.payload;
   const addresses = payload.recipients as { from: MailAddress[]; to: MailAddress[]; cc: MailAddress[]; bcc: MailAddress[] };
@@ -136,15 +142,16 @@ export async function POST(request: Request) {
     const input = await readMailJson(request);
     const id = input.attempt_id;
     if (!uuid(id)) throw new MailError('A valid attempt_id is required');
-    if (!['new', 'reply', 'reply-all'].includes(String(input.action))) throw new MailError('Unsupported compose action');
+    if (!['new', 'reply', 'reply-all', 'forward', 'forward-all'].includes(String(input.action))) throw new MailError('Unsupported compose action');
     const isReply = input.action === 'reply' || input.action === 'reply-all';
-    if (isReply && !uuid(input.source_id)) throw new MailError('A source message is required');
-    if (!isReply && input.source_id) throw new MailError('New messages cannot inherit a reply source');
+    const isForward = input.action === 'forward' || input.action === 'forward-all';
+    if ((isReply || isForward) && !uuid(input.source_id)) throw new MailError('A source message is required');
+    if (!isReply && !isForward && input.source_id) throw new MailError('New messages cannot inherit a source');
     const to = recipients(input.to, true), cc = recipients(input.cc), bcc = recipients(input.bcc);
     const subject = typeof input.subject === 'string' ? input.subject : '';
     const body = typeof input.body === 'string' ? input.body : '';
     const html = typeof input.html_body === 'string' ? input.html_body : '';
-    if (!subject || subject.length > 998 || /[\r\n\u0000]/.test(subject) || (!body && !html)) throw new MailError('Missing or invalid subject/body');
+    if (!subject || subject.length > 998 || /[\r\n\u0000]/.test(subject) || (!body && !html && !isForward)) throw new MailError('Missing or invalid subject/body');
     if (Buffer.byteLength(body) + Buffer.byteLength(html) > 128 * 1024) throw new MailError('Message body too large', 413, 'MESSAGE_TOO_LARGE');
     const ids = input.attachment_ids ?? [];
     if (!Array.isArray(ids) || ids.length > 10 || !ids.every(uuid) || new Set(ids).size !== ids.length) throw new MailError('Invalid attachment IDs');
@@ -169,6 +176,26 @@ export async function POST(request: Request) {
     const domain = process.env.NEXT_PUBLIC_APEX_DOMAIN?.replace(/\.$/, '').toLowerCase();
     if (from.length !== 1 || !domain || from[0].address.split('@')[1] !== domain) throw new MailError('Managed sender profile not found', 404);
     let parent: string[] = [], refs: string[] = [];
+    type ForwardSource = { id: string; from_email: string; to_email: string; cc_email: string | null;
+      subject: string; body: string | null; html_body: string | null; original_date: string | null;
+      received_at: string | null; sent_at: string | null; attachment_ids: string[] };
+    let forwardSnapshot: ForwardSource[] = [];
+    let forwardBody = '';
+    let forwardAttachmentIds: string[] = [];
+    if (isForward) {
+      const rows = await sql`SELECT public.mail_forward_snapshot(${owner}::uuid,
+        ${input.source_id as string}::uuid,${input.action === 'forward' ? 'message' : 'all'}) AS snapshot`;
+      const sources = rows[0].snapshot as ForwardSource[];
+      if (!sources.length) throw new MailError('Source message not found', 404);
+      if (sources.length > 200) throw new MailError('Too many messages to forward', 413);
+      forwardSnapshot = sources;
+      forwardAttachmentIds = sources.flatMap(source => source.attachment_ids as string[]);
+      if (forwardAttachmentIds.length + ids.length > 10) throw new MailError('Too many attachments to forward', 413);
+      const blocks = sources.map(source => `---------- Forwarded message ----------\nFrom: ${source.from_email}\nDate: ${source.original_date ?? source.received_at ?? source.sent_at ?? 'Unknown'}\nSubject: ${source.subject}\nTo: ${source.to_email}${source.cc_email ? `\nCc: ${source.cc_email}` : ''}\n\n${source.body || sanitizeHtml(String(source.html_body || '').replace(/<br\s*\/?\s*>/gi, '\n').replace(/<\/(p|div|li)>/gi, '\n'), { allowedTags: [], allowedAttributes: {} })}`);
+      const intro = body || (html ? sanitizeHtml(html.replace(/<br\s*\/?\s*>/gi, '\n').replace(/<\/(p|div|li)>/gi, '\n'), { allowedTags: [], allowedAttributes: {} }) : '');
+      forwardBody = `${intro ? `${intro}\n\n` : ''}${blocks.join('\n\n')}`;
+      if (Buffer.byteLength(forwardBody) + Buffer.byteLength(html) > 128 * 1024) throw new MailError('Forwarded message body too large', 413, 'MESSAGE_TOO_LARGE');
+    }
     if (isReply) {
       const sources = await sql`SELECT message_id,"references" FROM public.emails WHERE user_id = ${owner}::uuid AND id = ${input.source_id as string}::uuid`;
       if (!sources[0]) throw new MailError('Source message not found', 404);
@@ -178,15 +205,41 @@ export async function POST(request: Request) {
       // Bound ancestry; the selected parent's own ID is always last when usable.
       refs = refs.slice(-50);
     }
-    const attachments = await resolveAttachmentMetadata(owner, ids as string[]);
+    const allIds = [...ids as string[]];
+    if (isForward) {
+      const originals = [...new Set(forwardAttachmentIds.map(value => value.toLowerCase()))];
+      const used = new Set(allIds.map(value => value.toLowerCase()));
+      const repeated = forwardAttachmentIds.some(value => used.has(value.toLowerCase())) ||
+        originals.length !== forwardAttachmentIds.length;
+      const sourceFiles = repeated ? await loadAttachments(owner, originals) : [];
+      for (const sourceId of forwardAttachmentIds) {
+        if (!used.has(sourceId.toLowerCase())) {
+          allIds.push(sourceId);
+          used.add(sourceId.toLowerCase());
+          continue;
+        }
+        const file = sourceFiles.find(item => item.id.toLowerCase() === sourceId.toLowerCase())!;
+        const clone = await stageAttachment(owner, { filename: file.filename, contentType: file.content_type,
+          bytes: file.bytes, ...(file.content_id ? { contentId: file.content_id } : {}),
+          ...(file.disposition ? { disposition: file.disposition } : {}) }, [...originals, ...allIds]);
+        allIds.push(clone.id);
+        used.add(clone.id.toLowerCase());
+      }
+    }
+    const attachments = await resolveAttachmentMetadata(owner, allIds);
+
     const messageId = `<${randomUUID()}@${from[0].address.split('@')[1]}>`;
     const payload = { type: 'outgoing', from_email: display(from), to_email: display(to), cc_email: display(cc), bcc_email: display(bcc),
-      subject, body, html_body: html, recipients: { from, to, cc, bcc }, envelope_recipients: [], attachments,
+      subject, body: isForward ? forwardBody : body, html_body: isForward ? '' : html, recipients: { from, to, cc, bcc }, envelope_recipients: [], attachments,
       message_id: messageId, normalized_message_id: normalizeMessageIds(messageId)[0],
       in_reply_to: parent.length ? `<${parent[0]}>` : null, references: refs.length ? refs.map(v => `<${v}>`).join(' ') : null,
       parent_ids: parent, reference_ids: refs, original_date: null, source_id: isReply ? input.source_id : null,
-      resend_of: input.resend_of ?? null };
+      resend_of: input.resend_of ?? null, ...(isForward ? { forward_snapshot: forwardSnapshot,
+        forward_anchor_id: input.source_id, forward_mode: input.action === 'forward' ? 'message' : 'all' } : {}) };
     const prepared = await retryTransaction(() => sql`SELECT public.mail_prepare_send(${owner}::uuid,${id}::uuid,${hash},${messageId},${JSON.stringify(payload)}::jsonb) AS attempt`);
     return await submitPrepared(owner, prepared[0].attempt as Attempt);
-  } catch (error) { return mailErrorResponse(error); }
+  } catch (error) {
+    if ((error as { code?: string }).code === 'P0002') return mailErrorResponse(new MailError('Forward source changed or is unavailable; start a new composition', 409, 'FORWARD_SOURCE_CHANGED'));
+    return mailErrorResponse(error);
+  }
 }

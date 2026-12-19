@@ -7,7 +7,7 @@
 - Database queries use `@neondatabase/neon-js` and `@neondatabase/postgrest-js` against the Neon Data API, with the authenticated user's token. Some server-side operations use `@neondatabase/serverless` with `NEON_DATABASE_URL`.
 - The session-verified signup API creates profiles through server SQL. Mailbox identity and role are server-controlled; authenticated Data API clients can update only allowed forwarding/settings columns. Owner-scoped RLS protects mail reads, and server queries explicitly enforce ownership.
 - Mail writes use transaction-scoped owner locks and PostgreSQL persistence functions. Conversations store membership/pinning; messages retain content, structured recipients, read state and folders. Private Blob objects hold attachment bytes; durable references and cleanup work coordinate database/object lifecycles.
-- Phase one retains message-oriented mailbox reads, but browser grouping uses persisted conversation IDs. The full conversation summary/detail UI is phase two. See `MAIL_PIPELINE_GUIDE.md` for configuration, reset, integration limits, and required live manual validation.
+- Conversation reads return owner-scoped paginated folder summaries and cross-folder detail. Message-scoped actions remain available separately; the conversation header applies aggregate actions. See `MAIL_PIPELINE_GUIDE.md` for configuration, reset, integration limits, and required live manual validation.
 
 ## Sign-up and inbox
 
@@ -20,11 +20,11 @@ flowchart TD
     E --> F["POST /api/dns verifies session and creates managed profile through server SQL"]
 
     G["Open dashboard inbox"] --> H["Next.js proxy checks session"]
-    H --> I["GET /api/emails"]
+    H --> I["GET /api/conversations"]
     I --> J["API checks session"]
-    J --> K["Owner-scoped server SQL reads messages and conversation pin state"]
-    K --> L["Sanitize HTML and omit private storage paths and metadata"]
-    L --> M["Return emails to browser"]
+    J --> K["Owner-scoped server SQL reads conversation summaries and previews"]
+    K --> L["Sanitize preview HTML and omit private storage paths and metadata"]
+    L --> M["Return paginated conversations to browser"]
 ```
 
 ## Incoming email

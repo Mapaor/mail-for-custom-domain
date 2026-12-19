@@ -482,7 +482,7 @@ BEGIN
         AND (SELECT count(*) FROM public.emails z WHERE z.user_id = p_owner
           AND z.normalized_message_id = e.normalized_message_id) = 1;
     IF v_direct_count = 1 THEN v_conv := v_other; END IF;
-    IF v_conv IS NULL THEN
+    IF v_conv IS NULL AND v_direct_count = 0 THEN
       FOR v_ref IN SELECT x FROM unnest(v_refs) WITH ORDINALITY a(x,n) ORDER BY n DESC LOOP
         SELECT count(*),(array_agg(e.conversation_id))[1] INTO v_count,v_other
           FROM public.emails e WHERE e.user_id = p_owner AND e.normalized_message_id = v_ref.x
@@ -564,6 +564,27 @@ BEGIN
   RETURN jsonb_build_object('email',to_jsonb(v_email),'created',true);
 END $$;
 
+-- A single canonical owner-scoped snapshot is used by compose, prepare and claim.
+-- Exclude Bcc and mutable folder/read state; include every visible field rendered
+-- in the forwarded body and each message's ordered attachment identities.
+CREATE OR REPLACE FUNCTION public.mail_forward_snapshot(p_owner uuid,p_source uuid,p_mode text)
+-- VOLATILE ensures checks after mail_lock see a fresh snapshot even when the
+-- outer SELECT began while another owner-locked write was still in progress.
+RETURNS jsonb LANGUAGE sql VOLATILE SET search_path = pg_catalog, public AS $$
+  SELECT coalesce(jsonb_agg(jsonb_build_object(
+    'id',e.id,'from_email',e.from_email,'to_email',e.to_email,'cc_email',e.cc_email,
+    'subject',e.subject,'body',e.body,'html_body',e.html_body,
+    'original_date',e.original_date,'received_at',e.received_at,'sent_at',e.sent_at,
+    'attachment_ids',coalesce((SELECT jsonb_agg(a.attachment_id ORDER BY a.attachment_id)
+      FROM public.email_attachments a WHERE a.user_id = p_owner AND a.email_id = e.id),'[]'::jsonb))
+    ORDER BY coalesce(e.original_date,e.received_at,e.sent_at),coalesce(e.received_at,e.sent_at),e.id),'[]'::jsonb)
+  FROM public.emails e WHERE e.user_id = p_owner AND
+    (CASE WHEN p_mode = 'message' THEN e.id = p_source
+      WHEN p_mode = 'all' THEN e.conversation_id =
+        (SELECT s.conversation_id FROM public.emails s WHERE s.user_id = p_owner AND s.id = p_source)
+      ELSE false END);
+$$;
+
 -- p_payload is the exact mail_ingest message object, plus optional source_id
 -- (owner-checked source email UUID for reply/reply-all; NULL for new/forward).
 CREATE OR REPLACE FUNCTION public.mail_prepare_send(
@@ -591,10 +612,31 @@ BEGIN
     IF NOT FOUND THEN RAISE EXCEPTION 'Source not found' USING ERRCODE = 'P0002'; END IF;
     p_payload := p_payload || jsonb_build_object('source_conversation_id',v_source_conv);
   END IF;
+  IF p_payload ? 'forward_snapshot' THEN
+    IF p_payload->>'forward_mode' NOT IN ('message','all') OR
+      p_payload->>'forward_anchor_id' IS NULL OR
+      jsonb_typeof(p_payload->'forward_snapshot') IS DISTINCT FROM 'array' OR
+      jsonb_array_length(p_payload->'forward_snapshot') = 0 OR
+      jsonb_array_length(p_payload->'forward_snapshot') > 200 OR
+      p_payload->'forward_snapshot' IS DISTINCT FROM public.mail_forward_snapshot(
+        p_owner,(p_payload->>'forward_anchor_id')::uuid,p_payload->>'forward_mode') THEN
+      RAISE EXCEPTION 'Forward source changed; prepare a new composition' USING ERRCODE = 'P0002';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM jsonb_array_elements(p_payload->'forward_snapshot') x
+      WHERE x->>'id' = p_payload->>'forward_anchor_id') THEN
+      RAISE EXCEPTION 'Forward anchor missing' USING ERRCODE = 'P0002';
+    END IF;
+  END IF;
   SELECT coalesce(array_agg(DISTINCT (x->>'id')::uuid),'{}'::uuid[]) INTO v_ids
     FROM jsonb_array_elements(coalesce(p_payload->'attachments','[]')) x;
   IF EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(p_payload->'attachments','[]')) x
     WHERE x->>'id' IS NULL) THEN RAISE EXCEPTION 'Attachment id required' USING ERRCODE = '22023'; END IF;
+  IF p_payload ? 'forward_snapshot' AND EXISTS (
+    SELECT 1 FROM jsonb_array_elements(p_payload->'forward_snapshot') e,
+      jsonb_array_elements_text(e->'attachment_ids') a(id)
+    WHERE NOT (a.id::uuid = ANY(v_ids))) THEN
+    RAISE EXCEPTION 'Forward attachment missing from send' USING ERRCODE = 'P0002';
+  END IF;
   SELECT count(*) INTO v_count FROM public.mail_attachments a WHERE a.user_id = p_owner
     AND a.id = ANY(v_ids) AND a.state = 'ready'
     AND NOT EXISTS (SELECT 1 FROM public.mail_cleanup q WHERE q.path = a.path);
@@ -609,8 +651,16 @@ BEGIN
 END $$;
 CREATE OR REPLACE FUNCTION public.mail_claim_send(p_owner uuid,p_id uuid) RETURNS boolean
 LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
+DECLARE v_payload jsonb;
 BEGIN
   PERFORM public.mail_lock(p_owner);
+  SELECT payload INTO v_payload FROM public.mail_send_attempts
+    WHERE user_id = p_owner AND id = p_id AND status = 'prepared';
+  IF FOUND AND v_payload ? 'forward_snapshot' AND
+    v_payload->'forward_snapshot' IS DISTINCT FROM public.mail_forward_snapshot(
+      p_owner,(v_payload->>'forward_anchor_id')::uuid,v_payload->>'forward_mode') THEN
+    RAISE EXCEPTION 'Forward source no longer available' USING ERRCODE = 'P0002';
+  END IF;
   UPDATE public.mail_send_attempts SET status = 'submitting',updated_at = now()
     WHERE user_id = p_owner AND id = p_id AND status = 'prepared';
   RETURN FOUND;

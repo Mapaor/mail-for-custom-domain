@@ -8,15 +8,24 @@ import { useTranslations } from 'next-intl';
 import Header from '@/components/Header';
 import type { CoreSendRequest, SendAttempt } from '@/lib/types';
 
+type ComposeSendRequest = Omit<CoreSendRequest, 'action'> & {
+  action: CoreSendRequest['action'] | 'forward' | 'forward-all';
+};
+
 const ACTIVE_ATTEMPT = 'mail.active-send-attempt';
 const blocked = (status: string) => !['rejected', 'failed'].includes(status);
 
 function ComposeForm() {
   const t = useTranslations('Mail');
   const params = useSearchParams();
-  const source = params.get('replyTo');
+  const actionParam = params.get('action');
+  const action = actionParam === 'reply-all' || actionParam === 'forward' || actionParam === 'forward-all' || actionParam === 'reply'
+    ? actionParam : params.has('replyTo') ? 'reply' : 'new';
+  const source = params.get('source_id') || params.get('replyTo');
+
+  const isForward = action === 'forward' || action === 'forward-all';
   const [to, setTo] = useState(params.get('to') || '');
-  const [cc, setCc] = useState('');
+  const [cc, setCc] = useState(params.get('cc') || '');
   const [bcc, setBcc] = useState('');
   const [subject, setSubject] = useState(params.get('subject') || '');
   const [body, setBody] = useState('');
@@ -72,7 +81,8 @@ function ComposeForm() {
     if (busy.current || checking || (attempt && blocked(attempt.status) && !resend)) return;
     if (resend && (!attempt || ['conflict', 'not-found'].includes(attempt.status))) return;
     if (resend && !window.confirm(t('compose.resendWarning'))) return;
-    if (!to.trim() || !subject.trim() || !body.trim()) return setError(t('compose.requiredFields'));
+    if (!to.trim() || !subject.trim() || (!isForward && !body.trim())) return setError(t('compose.requiredFields'));
+    if (isForward && !source) return setError('Forward source is missing.');
     if (new TextEncoder().encode(body).byteLength > 128 * 1024) return setError(t('compose.bodyTooLarge'));
     if (files.length > 10) return setError(t('compose.tooManyAttachments', { max: 10 }));
     if (files.reduce((n, f) => n + f.size, 0) > 4 * 1024 * 1024) return setError(t('compose.attachmentsTooLarge', { maxSize: 4 }));
@@ -117,8 +127,8 @@ function ComposeForm() {
         }
         ids.push(entry.id);
       }
-      const composition = {
-        action: source ? 'reply' as const : 'new' as const,
+      const composition: Pick<ComposeSendRequest, 'action' | 'source_id' | 'to' | 'cc' | 'bcc' | 'subject' | 'body' | 'html_body' | 'attachment_ids'> = {
+        action,
         ...(source ? { source_id: source } : {}), to, cc, bcc, subject,
         ...(html ? { html_body: body } : { body }), attachment_ids: ids,
       };
@@ -131,7 +141,7 @@ function ComposeForm() {
         };
       }
       const snapshot = frozen.current!;
-      const payload: CoreSendRequest = {
+      const payload: ComposeSendRequest = {
         ...composition, attempt_id: snapshot.id,
         ...(snapshot.resendOf ? { resend_of: snapshot.resendOf } : {}),
         ...(snapshot.confirmDuplicateRisk ? { confirm_duplicate_risk: true } : {}),
@@ -200,11 +210,12 @@ function ComposeForm() {
 
   const inputClass = 'w-full rounded border border-gray-300 p-2 dark:border-gray-600 dark:bg-gray-700';
   return <div className="flex h-full flex-col">
-    <Header title={t(source ? 'compose.replyTitle' : 'compose.title')} />
+    <Header title={isForward ? (action === 'forward-all' ? 'Forward all' : 'Forward') : t(source ? 'compose.replyTitle' : 'compose.title')} />
     <div className="overflow-auto p-4 sm:p-6">
       <form className="mx-auto max-w-3xl space-y-4" onSubmit={e => { e.preventDefault(); void send(); }}>
         <fieldset disabled={sending || checking} className="space-y-4 disabled:opacity-60">
-          {source && <p>{t('compose.replyNotice')}</p>}
+          {source && !isForward && <p>{t('compose.replyNotice')}</p>}
+          {isForward && <p>{action === 'forward-all' ? 'Forward all messages in this conversation. Add recipients and an optional introduction.' : 'Forward this message. Add recipients and an optional introduction.'}</p>}
           <label className="block">{t('to')}<input className={inputClass} value={to} onChange={e => setTo(e.target.value)} /></label>
           <label className="block">{t('cc')}<input className={inputClass} value={cc} onChange={e => setCc(e.target.value)} /></label>
           <label className="block">{t('bcc')}<input className={inputClass} value={bcc} onChange={e => setBcc(e.target.value)} /></label>

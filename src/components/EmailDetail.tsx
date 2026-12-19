@@ -1,6 +1,7 @@
 'use client';
 
 import { Email } from '@/lib/types';
+import MailHtmlFrame from '@/components/MailHtmlFrame';
 import { format } from 'date-fns';
 import { ca, enUS, es } from 'date-fns/locale';
 import { useLocale, useTranslations } from 'next-intl';
@@ -344,13 +345,7 @@ export default function EmailDetail({ email, threadMessages = [], onClose, onDel
       {/* Selected message followed by earlier conversation messages */}
       <div className="flex-1 overflow-auto px-4 sm:px-6 py-3 sm:py-4">
         {htmlBodyHasMarkup ? (
-          <iframe
-            title={t('detail.htmlMessage')}
-            className="min-h-96 w-full border-0 bg-white"
-            sandbox="allow-popups allow-popups-to-escape-sandbox"
-            referrerPolicy="no-referrer"
-            srcDoc={`<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src http: https:; font-src 'none'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"></head><body>${email.html_body ?? ''}</body></html>`}
-          />
+          <MailHtmlFrame email={email} title={t('detail.htmlMessage')} className="min-h-96 w-full border-0 bg-white" />
         ) : (
           <div className="whitespace-pre-wrap text-gray-800 dark:text-gray-200">
             {renderPlainTextWithLinks(plainTextBody ?? '')}
