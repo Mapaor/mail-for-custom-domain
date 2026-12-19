@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { format, formatDistanceToNow } from 'date-fns';
 import { ca, enUS, es } from 'date-fns/locale';
-import { Archive, ArrowLeft, Download, Forward, Mail, MailOpen, Maximize2, Minimize2, MoreVertical, Paperclip, Pin, Reply, ReplyAll, RotateCcw, Trash2, X } from 'lucide-react';
+import { Archive, ArrowLeft, Download, Forward, Mail, MailOpen, Maximize2, Minimize2, MoreVertical, Paperclip, Pin, Reply, ReplyAll, RotateCcw, Trash2 } from 'lucide-react';
 
 import Header from '@/components/Header';
 import MailHtmlFrame from '@/components/MailHtmlFrame';
@@ -291,14 +291,14 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
       </div>
       <div className={`min-w-0 flex-1 flex-col overflow-y-auto ${selected ? 'flex' : 'hidden lg:flex'}`}>
         {detail && selected ? <>
-          <div className="border-b border-gray-200 px-4 py-4 dark:border-gray-700 sm:px-6">
-            <div className="flex items-start gap-2">
-              <button type="button" className={`${iconButton} -ml-2 lg:hidden`} onClick={close} title={t('conversation.back')} aria-label={t('conversation.back')}><ArrowLeft className="h-5 w-5" /></button>
-              <div className="min-w-0 flex-1">
-                <h2 className="break-words text-lg font-semibold text-gray-900 dark:text-white sm:text-xl">{detail.conversation.subject}</h2>
-
-              </div>
-              <button type="button" className={`${iconButton} shrink-0`} onClick={close} aria-label={t('detail.close')} title={t('detail.close')}><X className="h-5 w-5" /></button>
+          <div className="px-4 sm:px-6">
+            <div className="flex items-center gap-1 border-b border-gray-200 py-2 dark:border-gray-700">
+              <button type="button" className={iconButton} onClick={close} aria-label={t('detail.close')} title={t('detail.close')}><ArrowLeft className="h-5 w-5" /></button>
+              <button type="button" className={iconButton} disabled={busy} onClick={() => void mutate('pin', !detail.conversation.is_pinned)} aria-label={t(detail.conversation.is_pinned ? 'conversation.unpin' : 'conversation.pin')} title={t(detail.conversation.is_pinned ? 'conversation.unpin' : 'conversation.pin')}><Pin className="h-5 w-5" /></button>
+              <button type="button" className={iconButton} disabled={busy} onClick={() => void mutate('read', true)} aria-label={t(singleMessage ? 'detail.markRead' : 'conversation.markAllRead')} title={t(singleMessage ? 'detail.markRead' : 'conversation.markAllRead')}><MailOpen className="h-5 w-5" /></button>
+              <button type="button" className={iconButton} disabled={busy} onClick={() => void mutate('read', false)} aria-label={t(singleMessage ? 'detail.markUnread' : 'conversation.markAllUnread')} title={t(singleMessage ? 'detail.markUnread' : 'conversation.markAllUnread')}><Mail className="h-5 w-5" /></button>
+              {(!singleMessage || detail.messages[0]?.folder !== 'archived') && <button type="button" className={iconButton} disabled={busy} onClick={() => void mutate('folder', 'archived')} aria-label={t(singleMessage ? 'detail.archive' : 'conversation.archiveAll')} title={t(singleMessage ? 'detail.archive' : 'conversation.archiveAll')}><Archive className="h-5 w-5" /></button>}
+              {(!singleMessage || detail.messages[0]?.folder !== 'trash') && <button type="button" className={iconButton} disabled={busy} onClick={() => void mutate('folder', 'trash')} aria-label={t(singleMessage ? 'detail.sendToTrash' : 'conversation.moveAllToTrash')} title={t(singleMessage ? 'detail.sendToTrash' : 'conversation.moveAllToTrash')}><Trash2 className="h-5 w-5" /></button>}
               <div className="relative shrink-0" data-mail-menu>
                 <button type="button" className={iconButton} onClick={() => toggleMenu('conversation')} aria-label={t('detail.actions')} title={t('detail.actions')} aria-expanded={openMenu === 'conversation'}><MoreVertical className="h-5 w-5" /></button>
                 {openMenu === 'conversation' && <div className={`${menuClass} top-full mt-1`}>
@@ -314,6 +314,7 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
                 </div>}
               </div>
             </div>
+            <h2 className="break-words py-4 text-lg font-semibold text-gray-900 dark:text-white sm:text-xl">{detail.conversation.subject}</h2>
           </div>
           <div className="flex flex-1 flex-col divide-y divide-gray-200 dark:divide-gray-700">
             {loaded.current?.id === selected && loaded.current.offset > 0 && <button type="button" className="w-full px-4 py-3 text-left text-sm font-medium text-blue-600 hover:bg-blue-50 disabled:opacity-50 dark:text-blue-400 dark:hover:bg-blue-900/20 sm:px-6" disabled={busy} onClick={() => void load(selected, true)}>{t('conversation.loadOlder')}</button>}
