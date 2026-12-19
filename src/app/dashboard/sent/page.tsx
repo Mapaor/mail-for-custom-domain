@@ -1,5 +1,5 @@
-import OtherMailboxPage from '@/components/OtherMailboxPage';
+import MailboxView from '@/components/MailboxView';
 
 export default function SentPage() {
-  return <OtherMailboxPage folder="sent" />;
+  return <MailboxView folder="sent" />;
 }

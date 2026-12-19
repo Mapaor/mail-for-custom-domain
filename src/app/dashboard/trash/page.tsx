@@ -1,5 +1,5 @@
-import OtherMailboxPage from '@/components/OtherMailboxPage';
+import MailboxView from '@/components/MailboxView';
 
 export default function TrashPage() {
-  return <OtherMailboxPage folder="trash" />;
+  return <MailboxView folder="trash" />;
 }

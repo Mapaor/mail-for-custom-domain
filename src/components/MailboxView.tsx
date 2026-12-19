@@ -33,7 +33,7 @@ const composeLink = (action: string, message: Email, to = '', cc = '') => {
   return `/dashboard/compose?${query}`;
 };
 
-export default function OtherMailboxPage({ folder, headerProps }: { folder: Folder; headerProps?: Partial<ComponentProps<typeof Header>> }) {
+export default function MailboxView({ folder, headerProps }: { folder: Folder; headerProps?: Partial<ComponentProps<typeof Header>> }) {
   const t = useTranslations('Mail');
   const locale = useLocale();
   const dateLocale = locale === 'es' ? es : locale === 'ca' ? ca : enUS;

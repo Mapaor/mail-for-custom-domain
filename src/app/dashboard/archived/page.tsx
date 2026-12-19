@@ -1,5 +1,5 @@
-import OtherMailboxPage from '@/components/OtherMailboxPage';
+import MailboxView from '@/components/MailboxView';
 
 export default function ArchivedPage() {
-  return <OtherMailboxPage folder="archived" />;
+  return <MailboxView folder="archived" />;
 }

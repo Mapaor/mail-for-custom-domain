@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import OtherMailboxPage from '@/components/OtherMailboxPage';
+import MailboxView from '@/components/MailboxView';
 import { useTranslations } from 'next-intl';
 type NotificationPermissionState = 'default' | 'granted' | 'denied' | 'unsupported';
 
@@ -223,7 +223,7 @@ export default function InboxPage() {
   }, [isPushSubscribed, syncPushSubscription, t]);
 
   return (
-    <OtherMailboxPage
+    <MailboxView
       folder="inbox"
       headerProps={{
         onEnableNotifications: handleToggleNotifications,
