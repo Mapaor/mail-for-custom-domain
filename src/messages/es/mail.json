@@ -165,6 +165,10 @@
     },
     "sendStatus": {
       "title": "Estado de los envíos",
+      "heading": "Intentos de envío recientes",
+      "description": "Comprueba si un envío se aceptó, sigue pendiente o requiere atención. Esto no es una copia de la carpeta Enviados.",
+      "attemptId": "ID del intento",
+      "noSubject": "(Sin asunto)",
       "refresh": "Actualizar",
       "loading": "Cargando...",
       "error": "No se pudieron cargar los estados.",

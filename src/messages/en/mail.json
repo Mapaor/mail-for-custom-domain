@@ -165,6 +165,10 @@
     },
     "sendStatus": {
       "title": "Send status",
+      "heading": "Recent send attempts",
+      "description": "Check whether a send was accepted, is still pending, or needs attention. This is not a copy of your Sent folder.",
+      "attemptId": "Attempt ID",
+      "noSubject": "(No subject)",
       "refresh": "Refresh",
       "loading": "Loading...",
       "error": "Could not load send statuses.",

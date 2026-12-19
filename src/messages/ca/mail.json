@@ -165,6 +165,10 @@
     },
     "sendStatus": {
       "title": "Estat dels enviaments",
+      "heading": "Intents d’enviament recents",
+      "description": "Comprova si un enviament s’ha acceptat, continua pendent o requereix atenció. Això no és una còpia de la carpeta Enviats.",
+      "attemptId": "ID de l’intent",
+      "noSubject": "(Sense assumpte)",
       "refresh": "Actualitza",
       "loading": "Carregant...",
       "error": "No s’han pogut carregar els estats.",
