@@ -224,7 +224,11 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
       ackQueue.current = operation.then(() => {}, () => {});
       const canonical = await operation;
       detailRequest.current++;
-      if (!await load(canonical)) close();
+      if (action === 'read' && value === false) {
+        close();
+      } else if (!await load(canonical)) {
+        close();
+      }
       await list();
     } catch (cause) { setError(String(cause)); }
     finally { mutating.current = false; setBusy(false); }
