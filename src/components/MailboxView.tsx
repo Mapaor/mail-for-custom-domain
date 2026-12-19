@@ -251,7 +251,8 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
       const data = await response.json();
       if (!response.ok || !data.success) throw new Error(t('conversation.messageActionError'));
       detailRequest.current++;
-      if (!await load(selected)) close();
+      if (destination === 'archived' || destination === 'trash' || !destination) close();
+      else if (!await load(selected)) close();
       await list();
     } catch (cause) { setError(String(cause)); }
     finally { mutating.current = false; setBusy(false); }
