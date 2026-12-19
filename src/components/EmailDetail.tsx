@@ -1,6 +1,7 @@
 'use client';
 
 import { Email } from '@/lib/types';
+import MailHtmlFrame from '@/components/MailHtmlFrame';
 import { format } from 'date-fns';
 import { ca, enUS, es } from 'date-fns/locale';
 import { useLocale, useTranslations } from 'next-intl';
@@ -63,18 +64,18 @@ export default function EmailDetail({ email, threadMessages = [], onClose, onDel
   const locale = useLocale();
   const dateLocale = locale === 'es' ? es : locale === 'ca' ? ca : enUS;
   const sizeFormatter = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  const dateStr = email.received_at || email.sent_at || email.created_at;
+  const dateStr = email.original_date || email.received_at || email.sent_at || email.created_at;
   const hasAttachments = email.attachments && email.attachments.length > 0;
   const htmlBodyHasMarkup = Boolean(email.html_body && /<\/?[a-z][^>]*>/i.test(email.html_body));
   const plainTextBody = !htmlBodyHasMarkup && email.html_body ? email.html_body : email.body;
   const previousMessages = threadMessages
     .filter((message) => message.id !== email.id)
-    .sort((a, b) => new Date(b.received_at || b.sent_at || b.created_at).getTime() - new Date(a.received_at || a.sent_at || a.created_at).getTime());
+    .sort((a, b) => new Date(b.original_date || b.received_at || b.sent_at || b.created_at).getTime() - new Date(a.original_date || a.received_at || a.sent_at || a.created_at).getTime());
   const renderNestedMessages = (index: number): React.ReactNode => {
     const message = previousMessages[index];
     if (!message) return null;
 
-    const messageDate = message.received_at || message.sent_at || message.created_at;
+    const messageDate = message.original_date || message.received_at || message.sent_at || message.created_at;
     return (
       <details key={message.id} className="rounded-lg border border-gray-200 dark:border-gray-700">
         <summary className="cursor-pointer px-4 py-3 text-sm text-gray-700 dark:text-gray-300">
@@ -194,8 +195,7 @@ export default function EmailDetail({ email, threadMessages = [], onClose, onDel
       replyTo: replyEmail.id,
       to: replyEmail.from_email,
       subject: replyEmail.subject.startsWith('Re:') ? replyEmail.subject : `Re: ${replyEmail.subject}`,
-      ...(replyEmail.message_id && { inReplyTo: replyEmail.message_id }),
-      ...(replyEmail.references && { references: replyEmail.references }),
+
     });
     
     router.push(`/dashboard/compose?${params.toString()}`);
@@ -319,7 +319,7 @@ export default function EmailDetail({ email, threadMessages = [], onClose, onDel
                     <span className="break-all">📎 {att.filename}</span>
                     <span className="shrink-0 text-gray-400 dark:text-gray-500">({sizeFormatter.format(att.size / 1024)} {t('detail.kilobytes')})</span>
                   </div>
-                  {email.type === 'incoming' && (
+                  {
                     <a
                       href={`/api/emails/${encodeURIComponent(email.id)}/attachments/${idx}`}
                       download
@@ -330,7 +330,7 @@ export default function EmailDetail({ email, threadMessages = [], onClose, onDel
                       <Download className="h-4 w-4" aria-hidden="true" />
                       <span>{t('detail.download')}</span>
                     </a>
-                  )}
+                  }
                 </div>
               ))}
             </div>
@@ -345,10 +345,7 @@ export default function EmailDetail({ email, threadMessages = [], onClose, onDel
       {/* Selected message followed by earlier conversation messages */}
       <div className="flex-1 overflow-auto px-4 sm:px-6 py-3 sm:py-4">
         {htmlBodyHasMarkup ? (
-          <div
-            className="prose prose-sm max-w-none dark:prose-invert dark:text-gray-300!"
-            dangerouslySetInnerHTML={{ __html: email.html_body ?? '' }}
-          />
+          <MailHtmlFrame email={email} title={t('detail.htmlMessage')} className="min-h-96 w-full border-0 bg-white" />
         ) : (
           <div className="whitespace-pre-wrap text-gray-800 dark:text-gray-200">
             {renderPlainTextWithLinks(plainTextBody ?? '')}

@@ -1,18 +1,17 @@
-import { createAuthedClient } from '@/lib/neon/client';
+import 'server-only';
+import { sql } from '@/lib/neon/server';
 
-export async function ensureProfileForAuthUser(jwtToken: string, userId: string, email: string): Promise<void> {
+// Called only after server session verification. Identity/role writes are not
+// granted to the authenticated Data API role.
+export async function ensureProfileForAuthUser(_jwtToken: string, userId: string, email: string): Promise<void> {
+  void _jwtToken;
   const separator = email.lastIndexOf('@');
-  if (separator <= 0) {
-    throw new Error('Cannot create a profile without a valid user email');
+  const domain = process.env.NEXT_PUBLIC_APEX_DOMAIN?.replace(/\.$/, '').toLowerCase();
+  if (separator <= 0 || !domain || email.slice(separator + 1).toLowerCase() !== domain) {
+    throw new Error('A managed-domain authenticated email is required');
   }
-
   const alias = email.slice(0, separator).toLowerCase();
-  const { error } = await createAuthedClient(jwtToken)
-    .from('profiles')
-    .upsert(
-      { id: userId, alias, email, forward_to: null, forward_to_recipients: [], forwarding_reconciled_at: null, role: 'user' },
-      { onConflict: 'id', ignoreDuplicates: true },
-    );
-
-  if (error) throw error;
+  await sql`INSERT INTO public.profiles(id,alias,email,role)
+    VALUES (${userId}::uuid,${alias},${email.toLowerCase()},'user')
+    ON CONFLICT (id) DO NOTHING`;
 }

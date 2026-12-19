@@ -1,14 +1,7 @@
 'use client';
-
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Header from '@/components/Header';
-import EmailList from '@/components/EmailList';
-import EmailDetail from '@/components/EmailDetail';
-import { Email } from '@/lib/types';
-import { groupEmailsIntoThreads } from '@/lib/email-threads';
-import { useEmailDetailHistory } from '@/lib/use-email-detail-history';
+import OtherMailboxPage from '@/components/OtherMailboxPage';
 import { useTranslations } from 'next-intl';
-
 type NotificationPermissionState = 'default' | 'granted' | 'denied' | 'unsupported';
 
 function urlBase64ToUint8Array(base64String: string) {
@@ -28,12 +21,6 @@ function urlBase64ToUint8Array(base64String: string) {
 
 export default function InboxPage() {
   const t = useTranslations('Mail');
-  const [emails, setEmails] = useState<Email[]>([]);
-  const [selectedEmail, setSelectedEmail] = useState<Email | null>(null);
-  const [selectedThread, setSelectedThread] = useState<Email[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  const [showEmailList, setShowEmailList] = useState(true);
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermissionState>('default');
   const [isEnablingNotifications, setIsEnablingNotifications] = useState(false);
   const [isPushSubscribed, setIsPushSubscribed] = useState(false);
@@ -41,7 +28,6 @@ export default function InboxPage() {
   const [notificationError, setNotificationError] = useState('');
   const serviceWorkerRegistrationRef = useRef<ServiceWorkerRegistration | null>(null);
   const notificationPermissionStatusRef = useRef<PermissionStatus | null>(null);
-
   const syncPushSubscription = useCallback(async () => {
     if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
       setIsPushSubscribed(false);
@@ -134,27 +120,6 @@ export default function InboxPage() {
       }
     };
   }, [syncPushSubscription]);
-
-  const fetchEmails = useCallback(async (showRefreshing = false) => {
-    if (showRefreshing) setIsRefreshing(true);
-    else setIsLoading(true);
-
-    try {
-      const response = await fetch('/api/emails?limit=500', {
-        cache: 'no-store',
-      });
-      const data = await response.json();
-
-      if (data.success) {
-        setEmails(data.emails as Email[]);
-      }
-    } catch (error) {
-      console.error('Error fetching emails:', error);
-    } finally {
-      setIsLoading(false);
-      setIsRefreshing(false);
-    }
-  }, []);
 
   const handleToggleNotifications = useCallback(async () => {
     if (typeof window === 'undefined' || !('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
@@ -257,180 +222,17 @@ export default function InboxPage() {
     }
   }, [isPushSubscribed, syncPushSubscription, t]);
 
-  useEffect(() => {
-    const intervalId = window.setInterval(() => {
-      void fetchEmails(true);
-    }, 30000);
-
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        void fetchEmails(true);
-      }
-    };
-
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
-    return () => {
-      window.clearInterval(intervalId);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
-  }, [fetchEmails]);
-
-  useEffect(() => {
-    void fetchEmails();
-  }, [fetchEmails]);
-
-  const threads = groupEmailsIntoThreads(emails).filter((thread) =>
-    thread.some((email) => email.type === 'incoming')
-  );
-
-  const handleEmailClick = async (email: Email) => {
-    openEmailDetail();
-    setSelectedEmail(email);
-    const thread = threads.find((group) => group.some((message) => message.id === email.id)) ?? [email];
-    setSelectedThread(thread);
-    setShowEmailList(false); // Hide list on mobile when email is selected
-
-    // Mark as read if it's unread
-    if (!email.is_read) {
-      try {
-        const response = await fetch('/api/emails', {
-          method: 'PATCH',
-          cache: 'no-store',
-          credentials: 'include',
-          referrerPolicy: 'same-origin',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ id: email.id, is_read: true }),
-        });
-
-        const responseText = await response.text();
-        const responseData = responseText ? (() => {
-          try {
-            return JSON.parse(responseText) as { email?: Email; error?: string; details?: string };
-          } catch {
-            return null;
-          }
-        })() : null;
-
-        if (!response.ok) {
-          throw new Error(
-            responseData?.details ||
-            responseData?.error ||
-            responseText ||
-            t('inbox.markReadError')
-          );
-        }
-
-        const updatedEmail = responseData?.email;
-
-        if (updatedEmail) {
-          setEmails(prevEmails =>
-            prevEmails.map(existingEmail =>
-              existingEmail.id === updatedEmail.id ? updatedEmail : existingEmail
-            )
-          );
-          setSelectedEmail(prevEmail =>
-            prevEmail?.id === updatedEmail.id ? updatedEmail : prevEmail
-          );
-        } else {
-          setEmails(prevEmails =>
-            prevEmails.map(existingEmail =>
-              existingEmail.id === email.id ? { ...existingEmail, is_read: true } : existingEmail
-            )
-          );
-        }
-      } catch (error) {
-        console.error('Error marking email as read:', error);
-        fetchEmails(true);
-      }
-    }
-  };
-
-  const handleCloseEmail = () => {
-    setSelectedEmail(null);
-    setSelectedThread([]);
-    setShowEmailList(true); // Show list when closing email on mobile
-  };
-  const { openDetail: openEmailDetail, closeDetail: closeEmailDetail } = useEmailDetailHistory(handleCloseEmail);
-
-  const handleDeleteEmail = (email: Email) => {
-    setEmails((currentEmails) => currentEmails.filter((currentEmail) => currentEmail.id !== email.id));
-    handleCloseEmail();
-  };
-
-  const handleMarkEmailUnread = (email: Email) => {
-    setEmails((currentEmails) => currentEmails.map((currentEmail) =>
-      currentEmail.id === email.id ? { ...currentEmail, is_read: false } : currentEmail
-    ));
-    handleCloseEmail();
-  };
-
-  const handlePinChange = (email: Email) => {
-    setEmails((currentEmails) => currentEmails.map((currentEmail) =>
-      currentEmail.id === email.id ? email : currentEmail
-    ));
-    setSelectedEmail(email);
-  };
-
-  if (isLoading) {
-    return (
-      <div className="flex flex-col h-full">
-        <Header title={t('inbox.title')} />
-        <div className="flex-1 flex items-center justify-center">
-          <div className="text-gray-500 dark:text-gray-400">{t('loadingEmails')}</div>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="flex flex-col h-full">
-      <Header 
-        title={t('inbox.title')}
-        onRefresh={() => fetchEmails(true)} 
-        isRefreshing={isRefreshing}
-        onEnableNotifications={handleToggleNotifications}
-        isEnablingNotifications={isEnablingNotifications}
-        notificationPermission={notificationPermission}
-        isPushSubscribed={isPushSubscribed}
-        isSyncingNotifications={isSyncingNotifications}
-        notificationError={notificationError}
-      />
-      
-      <div className="flex-1 overflow-hidden flex">
-        {/* Email List */}
-        <div className={`w-full lg:w-96 border-r border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 overflow-y-auto ${
-          showEmailList ? 'block' : 'hidden lg:block'
-        }`}>
-          <EmailList
-            emails={threads.map((thread) => thread[thread.length - 1])}
-            threadCounts={Object.fromEntries(threads.map((thread) => [thread[thread.length - 1].id, thread.length]))}
-            onEmailClick={handleEmailClick}
-            selectedEmailId={selectedEmail?.id}
-          />
-        </div>
-        {/* Email Detail */}
-        <div className={`flex-1 overflow-hidden ${
-          showEmailList ? 'hidden lg:block' : 'block'
-        }`}>
-          {selectedEmail ? (
-            <EmailDetail 
-              email={selectedEmail}
-              threadMessages={selectedThread}
-              onClose={closeEmailDetail}
-              onDelete={handleDeleteEmail}
-              onMarkUnread={handleMarkEmailUnread}
-              onPinChange={handlePinChange}
-            />
-          ) : (
-            <div className="flex items-center justify-center h-full text-gray-500 dark:text-gray-400">
-              <p>{t('selectEmail')}</p>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+    <OtherMailboxPage
+      folder="inbox"
+      headerProps={{
+        onEnableNotifications: handleToggleNotifications,
+        isEnablingNotifications,
+        notificationPermission,
+        isPushSubscribed,
+        isSyncingNotifications,
+        notificationError,
+      }}
+    />
   );
 }

@@ -1,5 +1,35 @@
+export interface MailAddress { address: string; name?: string }
+
+export interface SendAttempt {
+  id: string;
+  status: string;
+  email_id?: string | null;
+  source_id?: string | null;
+  created_at?: string;
+  updated_at?: string;
+  subject?: string;
+}
+
+export interface CoreSendRequest {
+  attempt_id: string;
+  action: 'new' | 'reply' | 'reply-all';
+  source_id?: string;
+  to: string;
+  cc?: string;
+  bcc?: string;
+  subject: string;
+  body?: string;
+  html_body?: string;
+  attachment_ids: string[];
+  resend_of?: string;
+  confirm_duplicate_risk?: true;
+}
+
 export interface Email {
   id: string;
+  conversation_id?: string | null;
+  original_date?: string | null;
+  recipients?: { from: MailAddress[]; to: MailAddress[]; cc: MailAddress[]; bcc: MailAddress[] };
   from_email: string;
   to_email: string;
   cc_email?: string | null;
@@ -18,6 +48,7 @@ export interface Email {
   in_reply_to?: string;
   references?: string;
   attachments?: Array<{
+    id?: string;
     filename: string;
     content_type: string;
     size: number;

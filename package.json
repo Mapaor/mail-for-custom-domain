@@ -2,6 +2,9 @@
   "name": "mail-for-custom-domain",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "next dev --webpack",
     "build": "next build --webpack",
@@ -12,14 +15,18 @@
     "@neondatabase/auth": "^0.4.1-beta",
     "@neondatabase/neon-js": "^0.6.1-beta",
     "@neondatabase/serverless": "^1.1.0",
+    "@vercel/blob": "^3.0.0",
     "better-auth": "1.7.29",
     "date-fns": "^4.1.0",
     "lucide-react": "^0.553.0",
+    "mailparser": "^3.15.5",
     "next": "^16.2.6",
     "next-intl": "^4.16.4",
+    "nodemailer": "^10.6.7",
     "postcss": "^8.5.14",
     "react": "19.2.0",
     "react-dom": "19.2.0",
+    "sanitize-html": "^2.19.0",
     "web-push": "^3.6.7"
   },
   "overrides": {
@@ -31,9 +38,12 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
+    "@types/mailparser": "^3.9.0",
     "@types/node": "^20",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/sanitize-html": "^2.16.2",
     "baseline-browser-mapping": "^2.10.29",
     "eslint": "^9",
     "eslint-config-next": "16.0.1",
