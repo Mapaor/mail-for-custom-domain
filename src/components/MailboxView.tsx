@@ -291,8 +291,8 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
       </div>
       <div className={`min-w-0 flex-1 flex-col overflow-y-auto ${selected ? 'flex' : 'hidden lg:flex'}`}>
         {detail && selected ? <>
-          <div className="px-4 sm:px-6">
-            <div className="flex items-center gap-1 border-b border-gray-200 py-2 dark:border-gray-700">
+          <div>
+            <div className="flex items-center gap-1 border-b border-gray-200 px-2 py-2 dark:border-gray-700 sm:px-4">
               <button type="button" className={iconButton} onClick={close} aria-label={t('detail.close')} title={t('detail.close')}><ArrowLeft className="h-5 w-5" /></button>
               <button type="button" className={iconButton} disabled={busy} onClick={() => void mutate('pin', !detail.conversation.is_pinned)} aria-label={t(detail.conversation.is_pinned ? 'conversation.unpin' : 'conversation.pin')} title={t(detail.conversation.is_pinned ? 'conversation.unpin' : 'conversation.pin')}><Pin className="h-5 w-5" /></button>
               <button type="button" className={iconButton} disabled={busy} onClick={() => void mutate('read', true)} aria-label={t(singleMessage ? 'detail.markRead' : 'conversation.markAllRead')} title={t(singleMessage ? 'detail.markRead' : 'conversation.markAllRead')}><MailOpen className="h-5 w-5" /></button>
@@ -314,7 +314,7 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
                 </div>}
               </div>
             </div>
-            <h2 className="break-words py-4 text-lg font-semibold text-gray-900 dark:text-white sm:text-xl">{detail.conversation.subject}</h2>
+            <h2 className="break-words px-4 py-4 text-lg font-semibold text-gray-900 dark:text-white sm:px-6 sm:text-xl">{detail.conversation.subject}</h2>
           </div>
           <div className="flex flex-1 flex-col divide-y divide-gray-200 dark:divide-gray-700">
             {loaded.current?.id === selected && loaded.current.offset > 0 && <button type="button" className="w-full px-4 py-3 text-left text-sm font-medium text-blue-600 hover:bg-blue-50 disabled:opacity-50 dark:text-blue-400 dark:hover:bg-blue-900/20 sm:px-6" disabled={busy} onClick={() => void load(selected, true)}>{t('conversation.loadOlder')}</button>}
