@@ -285,7 +285,7 @@ function ComposeForm() {
         </fieldset>
         {error && <div role="alert" className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-4 text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400"><AlertCircle className="h-5 w-5 shrink-0" aria-hidden="true" /><p className="text-sm">{error}</p></div>}
         {success && <div role="status" className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 p-4 text-green-700 dark:border-green-800 dark:bg-green-900/20 dark:text-green-400"><CheckCircle className="h-5 w-5 shrink-0" aria-hidden="true" /><p className="text-sm">{t('compose.acceptedSuccess')}</p></div>}
-        {attempt && blocked(attempt.status) && <div role="alert" className="space-y-2 rounded-lg border border-amber-500 bg-amber-50 p-4 text-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
+        {attempt && attempt.status !== 'submitting' && blocked(attempt.status) && <div role="alert" className="space-y-2 rounded-lg border border-amber-500 bg-amber-50 p-4 text-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
           <p>{t(attempt.status === 'conflict' ? 'compose.attemptConflict' : attempt.status === 'not-found' ? 'compose.attemptNotFound' : 'compose.unresolvedWarning')}</p>
           <button type="button" disabled={sending || checking} onClick={() => { setChecking(true); setStatusRefresh(value => value + 1); }} className="mr-4 underline disabled:opacity-50">{t('sendStatus.refresh')}</button>
           {!['conflict', 'not-found'].includes(attempt.status) && <button type="button" disabled={sending || checking} onClick={() => void send(true)} className="underline disabled:opacity-50">{t('compose.resendExplicit')}</button>}
