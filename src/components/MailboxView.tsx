@@ -73,6 +73,7 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
   const seen = useRef(new Set<string>());
   const pendingAck = useRef(new Set<string>());
   const expandedFor = useRef<string | null>(null);
+  const pendingScroll = useRef<string | null>(null);
   const ackQueue = useRef<Promise<void>>(Promise.resolve());
   const current = useRef<string | null>(null);
   const mutating = useRef(false);
@@ -138,7 +139,10 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
       const linkedMessage = new URLSearchParams(window.location.search).get('emailId');
       if (expandedFor.current !== canonical) {
         expandedFor.current = canonical;
-        setExpanded(new Set([messages[messages.length - 1]?.id, linkedMessage].filter((id): id is string => !!id && messages.some(message => message.id === id))));
+        const firstUnread = messages.find(message => !message.is_read);
+        const scrollTarget = firstUnread?.id || messages[messages.length - 1]?.id;
+        pendingScroll.current = scrollTarget || null;
+        setExpanded(new Set([scrollTarget, linkedMessage].filter((messageId): messageId is string => !!messageId && messages.some(message => message.id === messageId))));
       }
       const ids = messages.filter(message => !message.is_read && !seen.current.has(message.id) && !pendingAck.current.has(message.id)).map(message => message.id);
       messages.forEach(message => seen.current.add(message.id));
@@ -169,6 +173,13 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
     const id = new URLSearchParams(window.location.search).get('conversationId');
     if (id) { current.current = id; void load(id); }
   }, [load]);
+
+  useEffect(() => {
+    const target = pendingScroll.current;
+    if (!target || !detail?.messages.some(message => message.id === target)) return;
+    pendingScroll.current = null;
+    requestAnimationFrame(() => document.getElementById(`message-${target}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }, [detail, expanded]);
   useEffect(() => {
     const timer = window.setInterval(() => { if (!busy) { void list(); if (current.current) void load(current.current); } }, 30000);
     return () => window.clearInterval(timer);
@@ -324,7 +335,7 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
             {detail.messages.map((message, index) => {
               const isExpanded = expanded.has(message.id);
               const replyHref = composeLink('reply', message, addresses(message.recipients?.from)[0] || message.from_email);
-              return <article key={message.id} className="bg-white last:flex-1 dark:bg-gray-800">
+              return <article id={`message-${message.id}`} key={message.id} className="bg-white last:flex-1 dark:bg-gray-800">
                 <div className="flex items-start gap-2 px-4 py-2 sm:px-6">
                   <button type="button" className="min-w-0 flex-1 text-left" aria-expanded={isExpanded} onClick={() => setExpanded(old => { const next = new Set(old); if (next.has(message.id)) next.delete(message.id); else next.add(message.id); return next; })}>
                     <span className="flex items-center gap-2"><span className="min-w-0 truncate text-sm font-semibold text-gray-900 dark:text-white">{message.from_email}</span>{message.is_pinned && <Pin className="h-3.5 w-3.5 shrink-0 fill-current text-blue-600 dark:text-blue-400" aria-label={t('detail.pinned')} />}</span>
