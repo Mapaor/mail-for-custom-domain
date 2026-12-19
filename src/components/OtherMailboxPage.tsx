@@ -320,7 +320,7 @@ export default function OtherMailboxPage({ folder, headerProps }: { folder: Fold
               const isExpanded = expanded.has(message.id);
               const replyHref = composeLink('reply', message, addresses(message.recipients?.from)[0] || message.from_email);
               return <article key={message.id} className="bg-white last:flex-1 dark:bg-gray-800">
-                <div className="flex items-start gap-2 px-4 py-3 sm:px-6">
+                <div className="flex items-start gap-2 px-4 py-1 sm:px-6">
                   <button type="button" className="min-w-0 flex-1 text-left" aria-expanded={isExpanded} onClick={() => setExpanded(old => { const next = new Set(old); if (next.has(message.id)) next.delete(message.id); else next.add(message.id); return next; })}>
                     <span className="flex items-center gap-2"><span className="min-w-0 truncate text-sm font-semibold text-gray-900 dark:text-white">{message.from_email}</span>{message.is_pinned && <Pin className="h-3.5 w-3.5 shrink-0 fill-current text-blue-600 dark:text-blue-400" aria-label={t('detail.pinned')} />}</span>
                     <span className="block truncate text-xs text-gray-600 dark:text-gray-400">{t('to')} {message.to_email}{message.cc_email ? ` · ${t('cc')} ${message.cc_email}` : ''}</span>
