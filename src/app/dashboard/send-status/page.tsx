@@ -44,9 +44,7 @@ export default function SendStatusPage() {
               <p className="mt-1 text-sm leading-6 text-gray-600 dark:text-gray-300">{t('description')}</p>
             </div>
           </div>
-          <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm leading-6 text-amber-900 dark:border-amber-900 dark:bg-amber-900/20 dark:text-amber-200">
-            <AlertTriangle className="mr-2 inline h-4 w-4 align-[-2px]" aria-hidden="true" />{t('notice')}
-          </div>
+
           <Link className="mt-4 inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/20" href="/dashboard/compose"><MailPlus className="h-4 w-4" aria-hidden="true" />{t('compose')}</Link>
         </div>
         {error && <div role="alert" className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-900/20 dark:text-red-300"><AlertCircle className="h-5 w-5 shrink-0" aria-hidden="true" />{t('error')}</div>}
