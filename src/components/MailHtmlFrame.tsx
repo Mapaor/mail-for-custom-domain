@@ -48,6 +48,6 @@ export default function MailHtmlFrame({ email, title, className }: {
 }) {
   const [html, setHtml] = useState('');
   useEffect(() => { setHtml(renderMailHtmlWithInlineImages(email)); }, [email]);
-  const srcDoc = `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src http: https:; font-src 'none'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"></head><body>${html}</body></html>`;
+  const srcDoc = `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src http: https:; font-src 'none'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><style>body{margin:0;color:#1f2937;font:14px/1.6 system-ui,sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}pre{white-space:pre-wrap}a{color:#2563eb}blockquote{border-left:3px solid #d1d5db;margin-left:0;padding-left:1rem;color:#4b5563}</style></head><body>${html}</body></html>`;
   return <iframe title={title} className={className} sandbox="" referrerPolicy="no-referrer" srcDoc={srcDoc} />;
 }

@@ -1,7 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { format, formatDistanceToNow } from 'date-fns';
+import { ca, enUS, es } from 'date-fns/locale';
+import { Archive, ArrowLeft, ChevronDown, ChevronUp, Download, Forward, Mail, MailOpen, MoreVertical, Paperclip, Pin, Reply, ReplyAll, RotateCcw, Trash2 } from 'lucide-react';
 
 import Header from '@/components/Header';
 import MailHtmlFrame from '@/components/MailHtmlFrame';
@@ -32,6 +35,20 @@ const composeLink = (action: string, message: Email, to = '', cc = '') => {
 
 export default function OtherMailboxPage({ folder, headerProps }: { folder: Folder; headerProps?: Partial<ComponentProps<typeof Header>> }) {
   const t = useTranslations('Mail');
+  const locale = useLocale();
+  const dateLocale = locale === 'es' ? es : locale === 'ca' ? ca : enUS;
+  const sizeFormatter = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const [openMenu, setOpenMenu] = useState<string | null>(null);
+  useEffect(() => {
+    if (!openMenu) return;
+    const dismiss = (event: PointerEvent) => {
+      if (!(event.target as Element).closest('[data-mail-menu]')) setOpenMenu(null);
+    };
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpenMenu(null); };
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('keydown', escape);
+    return () => { document.removeEventListener('pointerdown', dismiss); document.removeEventListener('keydown', escape); };
+  }, [openMenu]);
 
   const [rows, setRows] = useState<Summary[]>([]);
   const [total, setTotal] = useState(0);
@@ -167,7 +184,7 @@ export default function OtherMailboxPage({ folder, headerProps }: { folder: Fold
     detailRequest.current++;
     current.current = id;
     seen.current.clear(); loaded.current = null;
-    setSelected(id); setDetail(null); setExpanded(new Set()); expandedFor.current = null;
+    setSelected(id); setDetail(null); setExpanded(new Set()); setOpenMenu(null); expandedFor.current = null;
     const url = new URL(window.location.href);
     url.searchParams.set('conversationId', id);
     window.history.pushState({}, '', url);
@@ -176,7 +193,7 @@ export default function OtherMailboxPage({ folder, headerProps }: { folder: Fold
   function close() {
     detailRequest.current++;
     current.current = null; seen.current.clear(); loaded.current = null;
-    setSelected(null); setDetail(null); expandedFor.current = null;
+    setSelected(null); setDetail(null); setOpenMenu(null); expandedFor.current = null;
     const url = new URL(window.location.href);
     url.searchParams.delete('conversationId'); url.searchParams.delete('emailId');
     window.history.pushState({}, '', url);
@@ -239,65 +256,114 @@ export default function OtherMailboxPage({ folder, headerProps }: { folder: Fold
     } catch (cause) { setError(String(cause)); }
     finally { mutating.current = false; setBusy(false); }
   }
-  const button = 'rounded border border-gray-300 px-2 py-1 text-sm hover:bg-gray-100 dark:border-gray-600 dark:hover:bg-gray-700 disabled:opacity-50';
-  return <div className="flex h-full flex-col bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100">
+  const menuItem = 'flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 disabled:opacity-50 dark:text-gray-200 dark:hover:bg-gray-700';
+  const dangerItem = 'flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 disabled:opacity-50 dark:text-red-400 dark:hover:bg-red-900/20';
+  const iconButton = 'rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200 disabled:opacity-50';
+  const menuClass = 'absolute right-0 z-20 w-60 max-h-80 overflow-y-auto rounded-md border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-800';
+  const toggleMenu = (id: string) => setOpenMenu(current => current === id ? null : id);
+  const run = (action: () => void) => { setOpenMenu(null); action(); };
+  return <div className="flex h-full flex-col bg-white text-gray-900 dark:bg-gray-800 dark:text-gray-100">
     <Header {...headerProps} title={t(`${folder}.title`)} onRefresh={() => { void list(); if (current.current) void load(current.current); }} isRefreshing={loading} />
-    {error && <div role="alert" className="p-2 text-red-600">{error}</div>}
+    {error && <div role="alert" className="border-b border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-900/20 dark:text-red-300">{error}</div>}
     <div className="flex min-h-0 flex-1">
-      <div className={`w-full shrink-0 overflow-y-auto border-r dark:border-gray-700 lg:w-96 ${selected ? 'hidden lg:block' : ''}`}>
-        {rows.map(row => <button type="button" key={row.id} onClick={() => open(row.id)} className={`block w-full border-b p-4 text-left dark:border-gray-700 ${selected === row.id ? 'bg-blue-100 dark:bg-blue-900/30' : 'hover:bg-gray-100 dark:hover:bg-gray-800'}`}>
-          <div className="flex justify-between gap-2"><strong className="truncate">{row.preview.type === 'incoming' ? row.preview.from_email : t('conversation.toAddress', { address: row.preview.to_email })}</strong><time className="shrink-0 text-xs">{new Date(row.activity_at).toLocaleDateString()}</time></div>
-          <div className="truncate">{row.is_pinned ? '📌 ' : ''}{row.subject} · {t('conversation.messages', { count: row.message_count })} {row.unread_count ? t('conversation.unreadParenthetical', { count: row.unread_count }) : ''}</div>
-          <p className="truncate text-sm text-gray-500">{row.preview.body || t('conversation.noPreview')}</p>
-        </button>)}
-        {!loading && !rows.length && <p className="p-4">{t('conversation.empty')}</p>}
-        {rows.length < total && <button className={button} disabled={loading} onClick={() => void list(true)}>{t('conversation.loadMore')}</button>}
-      </div>
-      <div className={`min-w-0 flex-1 overflow-y-auto p-4 ${selected ? '' : 'hidden lg:block'}`}>
-        {detail && selected ? <>
-          <div className="mb-4 border-b pb-4 dark:border-gray-700">
-            <button className={button} onClick={close}>{t('conversation.back')}</button>
-            <h2 className="my-3 text-xl font-semibold">{detail.conversation.subject}</h2>
-            <p className="mb-3 text-sm">{t('conversation.messages', { count: detail.conversation.message_count })} · {t('conversation.unread', { count: detail.conversation.unread_count })} · {t('conversation.inboxCount', { count: detail.conversation.inbox_count })} · {t('conversation.sentCount', { count: detail.conversation.sent_count })} · {t('conversation.archivedCount', { count: detail.conversation.archived_count })} · {t('conversation.trashCount', { count: detail.conversation.trash_count })}</p>
-            <div className="flex flex-wrap gap-2">
-              <button className={button} disabled={busy} onClick={() => void mutate('pin', !detail.conversation.is_pinned)}>{t(detail.conversation.is_pinned ? 'conversation.unpin' : 'conversation.pin')}</button>
-              <button className={button} disabled={busy} onClick={() => void mutate('read', true)}>{t('conversation.markAllRead')}</button>
-              <button className={button} disabled={busy} onClick={() => void mutate('read', false)}>{t('conversation.markAllUnread')}</button>
-              <button className={button} disabled={busy} onClick={() => void mutate('folder', 'trash')}>{t('conversation.moveAllToTrash')}</button>
-              <button className={button} disabled={busy} onClick={() => void mutate('folder', 'archived')}>{t('conversation.archiveAll')}</button>
-              {detail.conversation.trash_count > 0 && <button className={button} disabled={busy} onClick={() => void mutate('folder', 'restore-trash')}>{t('conversation.restoreTrash')}</button>}
-              {detail.conversation.archived_count > 0 && <button className={button} disabled={busy} onClick={() => void mutate('folder', 'restore-archived')}>{t('conversation.restoreArchived')}</button>}
-              {detail.conversation.trash_count > 0 && <button className={button} disabled={busy} onClick={() => void remove()}>{t('conversation.deleteTrashed')}</button>}
+      <div className={`w-full shrink-0 overflow-y-auto border-r border-gray-200 dark:border-gray-700 lg:w-96 ${selected ? 'hidden lg:block' : ''}`}>
+        {rows.map(row => <button type="button" key={row.id} onClick={() => open(row.id)} className={`block w-full border-b border-l-4 border-b-gray-200 p-4 text-left transition-colors dark:border-b-gray-700 ${selected === row.id ? 'border-l-blue-600 bg-blue-50 dark:border-l-blue-400 dark:bg-blue-900/20' : `border-l-transparent hover:bg-gray-50 dark:hover:bg-gray-700 ${row.unread_count ? 'bg-blue-50/30 dark:bg-blue-900/10' : ''}`}`}>
+          <div className="flex items-start gap-3">
+            {row.unread_count ? <Mail className="mt-0.5 h-5 w-5 shrink-0 text-blue-600 dark:text-blue-400" /> : <MailOpen className="mt-0.5 h-5 w-5 shrink-0 text-gray-400 dark:text-gray-500" />}
+            <div className="min-w-0 flex-1">
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <span className={`truncate text-sm text-gray-900 dark:text-white ${row.unread_count ? 'font-semibold' : 'font-medium'}`}>{row.preview.type === 'incoming' ? row.preview.from_email : t('conversation.toAddress', { address: row.preview.to_email })}</span>
+                <time className="shrink-0 text-xs text-gray-500 dark:text-gray-400" dateTime={row.activity_at}>{formatDistanceToNow(new Date(row.activity_at), { addSuffix: true, locale: dateLocale })}</time>
+              </div>
+              <div className={`mb-1 flex items-center gap-1 text-sm text-gray-900 dark:text-white ${row.unread_count ? 'font-semibold' : ''}`}>
+                <span className="truncate">{row.subject}</span>
+                {row.message_count > 1 && <span className="shrink-0 text-xs font-normal text-gray-500 dark:text-gray-400">{t('conversation.messages', { count: row.message_count })}</span>}
+                {row.unread_count > 0 && <span className="shrink-0 text-xs text-blue-600 dark:text-blue-400">{t('conversation.unreadParenthetical', { count: row.unread_count })}</span>}
+                {row.is_pinned && <Pin aria-label={t('detail.pinned')} className="h-3.5 w-3.5 shrink-0 fill-current text-blue-600 dark:text-blue-400" />}
+              </div>
+              <p className="truncate text-sm text-gray-600 dark:text-gray-400">{row.preview.body || t('conversation.noPreview')}</p>
             </div>
           </div>
-          {loaded.current?.id === selected && loaded.current.offset > 0 && <button className={`${button} mb-3`} disabled={busy} onClick={() => void load(selected, true)}>{t('conversation.loadOlder')}</button>}
-          <div className="space-y-3">{detail.messages.map((message, index) => <article key={message.id} className="rounded border dark:border-gray-700">
-            <button type="button" className="w-full p-3 text-left" aria-expanded={expanded.has(message.id)} onClick={() => setExpanded(old => { const next = new Set(old); if (next.has(message.id)) next.delete(message.id); else next.add(message.id); return next; })}>
-              <span className="font-semibold">{message.from_email}</span> → {message.to_email} <span className="text-sm text-gray-500">{new Date(message.original_date || message.received_at || message.sent_at || message.created_at).toLocaleString()} · {t(`${message.folder}.title`)} · {t(message.is_read ? 'conversation.read' : 'conversation.unreadStatus')} {expanded.has(message.id) ? '▲' : '▼'}</span>
-              {!expanded.has(message.id) && <p className="truncate text-sm">{message.body}</p>}
-            </button>
-            {expanded.has(message.id) && <div className="border-t p-3 dark:border-gray-700">
-              {message.cc_email && <p>{t('cc')} {message.cc_email}</p>}
-              {message.html_body ? <MailHtmlFrame email={message} title={t('conversation.messageNumber', { count: index + 1 })} className="my-3 h-64 w-full bg-white" /> : <p className="my-3 whitespace-pre-wrap break-words">{message.body}</p>}
-              {message.attachments?.map((attachment, i) => <a key={i} className="mr-3 underline" href={`/api/emails/${encodeURIComponent(message.id)}/attachments/${i}`}>{attachment.filename}</a>)}
-              <div className="mt-3 flex flex-wrap gap-2">
-                <a className={button} href={composeLink('reply', message, addresses(message.recipients?.from)[0] || message.from_email)}>{t('conversation.reply')}</a>
-                {ownEmail ? <a className={button} href={composeLink('reply-all', message,
-                  unique([...addresses(message.recipients?.from), ...addresses(message.recipients?.to)], ownEmail ? [ownEmail] : []).join(', '),
-                  unique(addresses(message.recipients?.cc), [...addresses(message.recipients?.from), ...addresses(message.recipients?.to), ownEmail].filter(Boolean)).join(', '))}>{t('conversation.replyAll')}</a> : <span className="text-sm text-amber-700 dark:text-amber-300">{t('conversation.replyAllUnavailable')}</span>}
-                <a className={button} href={composeLink('forward', message)}>{t('conversation.forward')}</a>
-                <a className={button} href={`/dashboard/compose?${new URLSearchParams({ action: 'forward-all', source_id: message.id, subject: `Fwd: ${detail.conversation.subject}` })}`}>{t('conversation.forwardAll')}</a>
-                {message.type === 'outgoing' && <span className="text-sm text-amber-700 dark:text-amber-300">{t('conversation.sentReplyNotice')}</span>}
-                {message.folder !== 'trash' && <button className={button} disabled={busy} onClick={() => void changeMessage(message, 'trash')}>{t('conversation.moveMessageToTrash')}</button>}
-                {message.folder !== 'archived' && <button className={button} disabled={busy} onClick={() => void changeMessage(message, 'archived')}>{t('conversation.archiveMessage')}</button>}
-                {message.folder !== 'inbox' && <button className={button} disabled={busy} onClick={() => void changeMessage(message, 'inbox')}>{t('conversation.restoreMessage')}</button>}
-                {message.folder === 'trash' && <button className={button} disabled={busy} onClick={() => void changeMessage(message)}>{t('conversation.deleteMessage')}</button>}
-                <button className={button} disabled={busy} onClick={() => void mutate('read-through', undefined, message.id)}>{t('conversation.readThrough')}</button>
-                <button className={button} disabled={busy} onClick={() => void mutate('unread-from', undefined, message.id)}>{t('conversation.unreadFrom')}</button>
+        </button>)}
+        {!loading && !rows.length && <div className="flex h-64 flex-col items-center justify-center gap-3 text-gray-500 dark:text-gray-400"><Mail className="h-12 w-12 opacity-50" /><p>{t('conversation.empty')}</p></div>}
+        {rows.length < total && <button type="button" className="w-full px-4 py-3 text-sm font-medium text-blue-600 hover:bg-gray-50 disabled:opacity-50 dark:text-blue-400 dark:hover:bg-gray-700" disabled={loading} onClick={() => void list(true)}>{t('conversation.loadMore')}</button>}
+      </div>
+      <div className={`min-w-0 flex-1 overflow-y-auto ${selected ? '' : 'hidden lg:block'}`}>
+        {detail && selected ? <>
+          <div className="border-b border-gray-200 px-4 py-4 dark:border-gray-700 sm:px-6">
+            <div className="flex items-start gap-2">
+              <button type="button" className={`${iconButton} -ml-2 lg:hidden`} onClick={close} title={t('conversation.back')} aria-label={t('conversation.back')}><ArrowLeft className="h-5 w-5" /></button>
+              <div className="min-w-0 flex-1">
+                <h2 className="break-words text-lg font-semibold text-gray-900 dark:text-white sm:text-xl">{detail.conversation.subject}</h2>
+                <p className="mt-2 text-xs leading-5 text-gray-500 dark:text-gray-400 sm:text-sm">{t('conversation.messages', { count: detail.conversation.message_count })} · {t('conversation.unread', { count: detail.conversation.unread_count })} · {t('conversation.inboxCount', { count: detail.conversation.inbox_count })} · {t('conversation.sentCount', { count: detail.conversation.sent_count })} · {t('conversation.archivedCount', { count: detail.conversation.archived_count })} · {t('conversation.trashCount', { count: detail.conversation.trash_count })}</p>
               </div>
-            </div>}
-          </article>)}</div>
-        </> : selected ? <p>{t('conversation.loading')}</p> : <p className="flex h-full items-center justify-center text-gray-500">{t('conversation.select')}</p>}
+              <div className="relative shrink-0" data-mail-menu>
+                <button type="button" className={iconButton} onClick={() => toggleMenu('conversation')} aria-label={t('detail.actions')} title={t('detail.actions')} aria-expanded={openMenu === 'conversation'}><MoreVertical className="h-5 w-5" /></button>
+                {openMenu === 'conversation' && <div className={`${menuClass} top-full mt-1`}>
+                  <button type="button" className={menuItem} onClick={() => run(close)}><ArrowLeft className="h-4 w-4" />{t('detail.close')}</button>
+                  <button type="button" className={menuItem} disabled={busy} onClick={() => run(() => void mutate('pin', !detail.conversation.is_pinned))}><Pin className="h-4 w-4" />{t(detail.conversation.is_pinned ? 'conversation.unpin' : 'conversation.pin')}</button>
+                  <button type="button" className={menuItem} disabled={busy} onClick={() => run(() => void mutate('read', true))}><MailOpen className="h-4 w-4" />{t('conversation.markAllRead')}</button>
+                  <button type="button" className={menuItem} disabled={busy} onClick={() => run(() => void mutate('read', false))}><Mail className="h-4 w-4" />{t('conversation.markAllUnread')}</button>
+                  <button type="button" className={menuItem} disabled={busy} onClick={() => run(() => void mutate('folder', 'archived'))}><Archive className="h-4 w-4" />{t('conversation.archiveAll')}</button>
+                  <button type="button" className={dangerItem} disabled={busy} onClick={() => run(() => void mutate('folder', 'trash'))}><Trash2 className="h-4 w-4" />{t('conversation.moveAllToTrash')}</button>
+                  {detail.conversation.trash_count > 0 && <button type="button" className={menuItem} disabled={busy} onClick={() => run(() => void mutate('folder', 'restore-trash'))}><RotateCcw className="h-4 w-4" />{t('conversation.restoreTrash')}</button>}
+                  {detail.conversation.archived_count > 0 && <button type="button" className={menuItem} disabled={busy} onClick={() => run(() => void mutate('folder', 'restore-archived'))}><RotateCcw className="h-4 w-4" />{t('conversation.restoreArchived')}</button>}
+                  {detail.conversation.trash_count > 0 && <button type="button" className={dangerItem} disabled={busy} onClick={() => run(() => void remove())}><Trash2 className="h-4 w-4" />{t('conversation.deleteTrashed')}</button>}
+                </div>}
+              </div>
+            </div>
+          </div>
+          <div className="space-y-3 p-4 sm:p-6">
+            {loaded.current?.id === selected && loaded.current.offset > 0 && <button type="button" className="rounded-lg px-3 py-2 text-sm font-medium text-blue-600 hover:bg-blue-50 disabled:opacity-50 dark:text-blue-400 dark:hover:bg-blue-900/20" disabled={busy} onClick={() => void load(selected, true)}>{t('conversation.loadOlder')}</button>}
+            {detail.messages.map((message, index) => {
+              const isExpanded = expanded.has(message.id);
+              const replyHref = composeLink('reply', message, addresses(message.recipients?.from)[0] || message.from_email);
+              return <article key={message.id} className="rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                <div className="flex items-start gap-2 px-4 py-3 sm:px-5">
+                  <button type="button" className="min-w-0 flex-1 text-left" aria-expanded={isExpanded} onClick={() => setExpanded(old => { const next = new Set(old); if (next.has(message.id)) next.delete(message.id); else next.add(message.id); return next; })}>
+                    <span className="flex items-center gap-2"><span className="min-w-0 truncate text-sm font-semibold text-gray-900 dark:text-white">{message.from_email}</span>{message.is_pinned && <Pin className="h-3.5 w-3.5 shrink-0 fill-current text-blue-600 dark:text-blue-400" aria-label={t('detail.pinned')} />}</span>
+                    <span className="block truncate text-xs text-gray-600 dark:text-gray-400">{t('to')} {message.to_email}{message.cc_email ? ` · ${t('cc')} ${message.cc_email}` : ''}</span>
+                    {!isExpanded && <span className="mt-2 block truncate text-sm text-gray-600 dark:text-gray-400">{message.body || t('conversation.noPreview')}</span>}
+                  </button>
+                  <div className="flex shrink-0 items-center gap-0.5">
+                    <span className="hidden text-xs text-gray-500 dark:text-gray-400 sm:inline" title={format(new Date(message.original_date || message.received_at || message.sent_at || message.created_at), 'PPpp', { locale: dateLocale })}>{format(new Date(message.original_date || message.received_at || message.sent_at || message.created_at), 'PP', { locale: dateLocale })}</span>
+                    <a className="rounded-lg p-2 text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/20" href={replyHref} title={t('conversation.reply')} aria-label={t('conversation.reply')}><Reply className="h-5 w-5" /></a>
+                    <div className="relative" data-mail-menu>
+                      <button type="button" className={iconButton} onClick={() => toggleMenu(message.id)} title={t('detail.actions')} aria-label={t('detail.actions')} aria-expanded={openMenu === message.id}><MoreVertical className="h-5 w-5" /></button>
+                      {openMenu === message.id && <div className={`${menuClass} ${index >= 2 && index >= detail.messages.length - 2 ? 'bottom-full mb-1' : 'top-full mt-1'}`}>
+                        <button type="button" className={menuItem} disabled={busy} onClick={() => run(() => void mutate('pin', !detail.conversation.is_pinned))}><Pin className="h-4 w-4" />{t(detail.conversation.is_pinned ? 'detail.unpin' : 'detail.pin')}</button>
+                        {ownEmail ? <a className={menuItem} href={composeLink('reply-all', message,
+                          unique([...addresses(message.recipients?.from), ...addresses(message.recipients?.to)], [ownEmail]).join(', '),
+                          unique(addresses(message.recipients?.cc), [...addresses(message.recipients?.from), ...addresses(message.recipients?.to), ownEmail].filter(Boolean)).join(', '))}><ReplyAll className="h-4 w-4" />{t('conversation.replyAll')}</a> : <span className="block px-4 py-2 text-xs text-amber-700 dark:text-amber-300">{t('conversation.replyAllUnavailable')}</span>}
+                        <a className={menuItem} href={composeLink('forward', message)}><Forward className="h-4 w-4" />{t('conversation.forward')}</a>
+                        <a className={menuItem} href={`/dashboard/compose?${new URLSearchParams({ action: 'forward-all', source_id: message.id, subject: `Fwd: ${detail.conversation.subject}` })}`}><Forward className="h-4 w-4" />{t('conversation.forwardAll')}</a>
+                        <button type="button" className={menuItem} disabled={busy} onClick={() => run(() => void mutate('read-through', undefined, message.id))}><MailOpen className="h-4 w-4" />{t('conversation.readThrough')}</button>
+                        <button type="button" className={menuItem} disabled={busy} onClick={() => run(() => void mutate('unread-from', undefined, message.id))}><Mail className="h-4 w-4" />{t('conversation.unreadFrom')}</button>
+                        {message.folder !== 'archived' && <button type="button" className={menuItem} disabled={busy} onClick={() => run(() => void changeMessage(message, 'archived'))}><Archive className="h-4 w-4" />{t('conversation.archiveMessage')}</button>}
+                        {message.folder !== 'inbox' && <button type="button" className={menuItem} disabled={busy} onClick={() => run(() => void changeMessage(message, 'inbox'))}><RotateCcw className="h-4 w-4" />{t('conversation.restoreMessage')}</button>}
+                        {message.folder !== 'trash' && <button type="button" className={dangerItem} disabled={busy} onClick={() => run(() => void changeMessage(message, 'trash'))}><Trash2 className="h-4 w-4" />{t('conversation.moveMessageToTrash')}</button>}
+                        {message.folder === 'trash' && <button type="button" className={dangerItem} disabled={busy} onClick={() => run(() => void changeMessage(message))}><Trash2 className="h-4 w-4" />{t('conversation.deleteMessage')}</button>}
+                      </div>}
+                    </div>
+                    <button type="button" className={iconButton} onClick={() => setExpanded(old => { const next = new Set(old); if (next.has(message.id)) next.delete(message.id); else next.add(message.id); return next; })} aria-label={isExpanded ? t('detail.close') : t('conversation.messageNumber', { count: index + 1 })} aria-expanded={isExpanded}>{isExpanded ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}</button>
+                  </div>
+                </div>
+                {isExpanded && <div className="border-t border-gray-200 px-4 py-4 dark:border-gray-700 sm:px-5">
+                  <p className="mb-3 text-xs text-gray-500 dark:text-gray-400">{format(new Date(message.original_date || message.received_at || message.sent_at || message.created_at), 'PPpp', { locale: dateLocale })} · {t(`${message.folder}.title`)} · {t(message.is_read ? 'conversation.read' : 'conversation.unreadStatus')}</p>
+                  {message.type === 'outgoing' && <p className="mb-3 text-sm text-amber-700 dark:text-amber-300">{t('conversation.sentReplyNotice')}</p>}
+                  {message.html_body && /<\/?[a-z][^>]*>/i.test(message.html_body) ? <MailHtmlFrame email={message} title={t('conversation.messageNumber', { count: index + 1 })} className="min-h-96 w-full border-0 bg-white" /> : <p className="whitespace-pre-wrap break-words text-sm text-gray-800 dark:text-gray-200">{message.html_body || message.body}</p>}
+                  {!!message.attachments?.length && <div className="mt-4 border-t border-gray-200 pt-4 dark:border-gray-700">
+                    <div className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300"><Paperclip className="h-4 w-4" />{t('detail.attachments', { count: message.attachments.length })}</div>
+                    <div className="mt-2 space-y-2">{message.attachments.map((attachment, i) => <div key={i} className="flex flex-wrap items-center justify-between gap-2 text-sm text-gray-600 dark:text-gray-400">
+                      <span className="min-w-0 break-all">{attachment.filename} <span className="whitespace-nowrap text-gray-400 dark:text-gray-500">({sizeFormatter.format(attachment.size / 1024)} {t('detail.kilobytes')})</span></span>
+                      <a className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/20" href={`/api/emails/${encodeURIComponent(message.id)}/attachments/${i}`} download title={t('detail.downloadAttachment', { filename: attachment.filename })} aria-label={t('detail.downloadAttachment', { filename: attachment.filename })}><Download className="h-4 w-4" />{t('detail.download')}</a>
+                    </div>)}</div>
+                  </div>}
+                </div>}
+              </article>;
+            })}
+          </div>
+        </> : selected ? <p className="p-6 text-sm text-gray-500 dark:text-gray-400">{t('conversation.loading')}</p> : <p className="flex h-full items-center justify-center text-gray-500 dark:text-gray-400">{t('conversation.select')}</p>}
       </div>
     </div>
   </div>;

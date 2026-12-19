@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { upload } from '@vercel/blob/client';
 import { useTranslations } from 'next-intl';
 import Header from '@/components/Header';
+import { Send, AlertCircle, CheckCircle, Paperclip, Plus, X } from 'lucide-react';
 import type { CoreSendRequest, SendAttempt } from '@/lib/types';
 
 type ComposeSendRequest = Omit<CoreSendRequest, 'action'> & {
@@ -27,10 +28,15 @@ function ComposeForm() {
   const [to, setTo] = useState(params.get('to') || '');
   const [cc, setCc] = useState(params.get('cc') || '');
   const [bcc, setBcc] = useState('');
+  const [showCc, setShowCc] = useState(Boolean(params.get('cc')));
+  const [showBcc, setShowBcc] = useState(false);
   const [subject, setSubject] = useState(params.get('subject') || '');
   const [body, setBody] = useState('');
-  const [html, setHtml] = useState(false);
+  const [htmlBody, setHtmlBody] = useState('');
+  const [messageFormat, setMessageFormat] = useState<'text' | 'html'>('text');
   const [files, setFiles] = useState<File[]>([]);
+  const [isAttachmentPickerOpen, setIsAttachmentPickerOpen] = useState(false);
+  const fileSizeFormatter = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
   const [attempt, setAttempt] = useState<SendAttempt | null>(null);
   const [checking, setChecking] = useState(true);
   const [statusRefresh, setStatusRefresh] = useState(0);
@@ -81,9 +87,10 @@ function ComposeForm() {
     if (busy.current || checking || (attempt && blocked(attempt.status) && !resend)) return;
     if (resend && (!attempt || ['conflict', 'not-found'].includes(attempt.status))) return;
     if (resend && !window.confirm(t('compose.resendWarning'))) return;
-    if (!to.trim() || !subject.trim() || (!isForward && !body.trim())) return setError(t('compose.requiredFields'));
+    const currentBody = messageFormat === 'html' ? htmlBody : body;
+    if (!to.trim() || !subject.trim() || (!isForward && !currentBody.trim())) return setError(t('compose.requiredFields'));
     if (isForward && !source) return setError('Forward source is missing.');
-    if (new TextEncoder().encode(body).byteLength > 128 * 1024) return setError(t('compose.bodyTooLarge'));
+    if (new TextEncoder().encode(currentBody).byteLength > 128 * 1024) return setError(t('compose.bodyTooLarge'));
     if (files.length > 10) return setError(t('compose.tooManyAttachments', { max: 10 }));
     if (files.reduce((n, f) => n + f.size, 0) > 4 * 1024 * 1024) return setError(t('compose.attachmentsTooLarge', { maxSize: 4 }));
     busy.current = true;
@@ -130,7 +137,7 @@ function ComposeForm() {
       const composition: Pick<ComposeSendRequest, 'action' | 'source_id' | 'to' | 'cc' | 'bcc' | 'subject' | 'body' | 'html_body' | 'attachment_ids'> = {
         action,
         ...(source ? { source_id: source } : {}), to, cc, bcc, subject,
-        ...(html ? { html_body: body } : { body }), attachment_ids: ids,
+        ...(messageFormat === 'html' ? { html_body: htmlBody } : { body }), attachment_ids: ids,
       };
       const signature = JSON.stringify(composition);
       if (resend || frozen.current?.signature !== signature) {
@@ -195,7 +202,8 @@ function ComposeForm() {
       setAttempt(data.attempt);
       if (response.ok && data.success === true && data.attempt.status === 'accepted') {
         sessionStorage.removeItem(ACTIVE_ATTEMPT);
-        setTo(''); setCc(''); setBcc(''); setSubject(''); setBody(''); setFiles([]);
+        setTo(''); setCc(''); setBcc(''); setShowCc(false); setShowBcc(false);
+        setSubject(''); setBody(''); setHtmlBody(''); setFiles([]); setIsAttachmentPickerOpen(false);
         uploads.current.clear(); frozen.current = null; setAttempt(null); setSuccess(true);
       } else {
         setError(t(['partial', 'partially-accepted'].includes(data.attempt.status) ? 'compose.partialWarning' : blocked(data.attempt.status) ? 'compose.unresolvedWarning' : 'compose.sendError'));
@@ -208,43 +216,84 @@ function ComposeForm() {
     }
   }
 
-  const inputClass = 'w-full rounded border border-gray-300 p-2 dark:border-gray-600 dark:bg-gray-700';
+  const inputClass = 'w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-gray-900 outline-none transition-all placeholder-gray-500 focus:border-transparent focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400';
+  const labelClass = 'mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300';
   return <div className="flex h-full flex-col">
     <Header title={isForward ? (action === 'forward-all' ? 'Forward all' : 'Forward') : t(source ? 'compose.replyTitle' : 'compose.title')} />
-    <div className="overflow-auto p-4 sm:p-6">
-      <form className="mx-auto max-w-3xl space-y-4" onSubmit={e => { e.preventDefault(); void send(); }}>
-        <fieldset disabled={sending || checking} className="space-y-4 disabled:opacity-60">
-          {source && !isForward && <p>{t('compose.replyNotice')}</p>}
-          {isForward && <p>{action === 'forward-all' ? 'Forward all messages in this conversation. Add recipients and an optional introduction.' : 'Forward this message. Add recipients and an optional introduction.'}</p>}
-          <label className="block">{t('to')}<input className={inputClass} value={to} onChange={e => setTo(e.target.value)} /></label>
-          <label className="block">{t('cc')}<input className={inputClass} value={cc} onChange={e => setCc(e.target.value)} /></label>
-          <label className="block">{t('bcc')}<input className={inputClass} value={bcc} onChange={e => setBcc(e.target.value)} /></label>
-          <label className="block">{t('compose.subject')}<input className={inputClass} value={subject} onChange={e => setSubject(e.target.value)} /></label>
-          <label className="block"><input type="checkbox" checked={html} onChange={e => setHtml(e.target.checked)} /> {t('compose.html')}</label>
-          <label className="block">{t('compose.message')}<textarea className={inputClass} rows={12} value={body} onChange={e => setBody(e.target.value)} /></label>
-          <label className="block">{t('compose.attachments')}<input className="block" type="file" multiple onChange={e => {
-            const next = [...files, ...Array.from(e.target.files || [])];
-            e.target.value = '';
-            if (next.length > 10) return setError(t('compose.tooManyAttachments', { max: 10 }));
-            if (next.reduce((n, f) => n + f.size, 0) > 4 * 1024 * 1024) return setError(t('compose.attachmentsTooLarge', { maxSize: 4 }));
-            setFiles(next); setError('');
-          }} /></label>
-          <p>{t('compose.attachmentLimits', { maxFiles: 10, maxSize: 4 })}</p>
-          <ul>{files.map((file, index) => <li key={index}>
-            {file.name} <button type="button" onClick={() => setFiles(files.filter((_, i) => i !== index))}>{t('compose.removeAttachment', { filename: file.name })}</button>
-          </li>)}</ul>
+    <div className="flex-1 overflow-auto bg-gray-50 p-4 sm:p-6 lg:p-8 dark:bg-gray-900">
+      <form className="mx-auto max-w-3xl space-y-4 rounded-lg border border-gray-200 bg-white p-4 shadow-sm sm:space-y-6 sm:p-6 dark:border-gray-700 dark:bg-gray-800" onSubmit={e => { e.preventDefault(); void send(); }}>
+        <fieldset disabled={sending || checking} className="space-y-4 sm:space-y-6 disabled:opacity-60">
+          {source && !isForward && <div className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-700 dark:border-blue-800 dark:bg-blue-900/20 dark:text-blue-300">{t('compose.replyNotice')}</div>}
+          {isForward && <div className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-700 dark:border-blue-800 dark:bg-blue-900/20 dark:text-blue-300">{action === 'forward-all' ? 'Forward all messages in this conversation. Add recipients and an optional introduction.' : 'Forward this message. Add recipients and an optional introduction.'}</div>}
+          <div>
+            <div className="mb-2 flex items-center justify-between">
+              <label htmlFor="to" className="text-sm font-medium text-gray-700 dark:text-gray-300">{t('to')}</label>
+              <div className="flex gap-3 text-sm">
+                {!showCc && <button type="button" onClick={() => setShowCc(true)} className="text-blue-600 hover:underline dark:text-blue-400">{t('compose.ccButton')}</button>}
+                {!showBcc && <button type="button" onClick={() => setShowBcc(true)} className="text-blue-600 hover:underline dark:text-blue-400">{t('compose.bccButton')}</button>}
+              </div>
+            </div>
+            <input id="to" className={inputClass} value={to} onChange={e => setTo(e.target.value)} placeholder={t('compose.recipientPlaceholder')} />
+            {showCc && <div className="mt-3"><label htmlFor="cc" className={labelClass}>{t('cc')}</label><input id="cc" className={inputClass} value={cc} onChange={e => setCc(e.target.value)} placeholder={t('compose.recipientPlaceholder')} /></div>}
+            {showBcc && <div className="mt-3"><label htmlFor="bcc" className={labelClass}>{t('bcc')}</label><input id="bcc" className={inputClass} value={bcc} onChange={e => setBcc(e.target.value)} placeholder={t('compose.recipientPlaceholder')} /></div>}
+          </div>
+          <div>
+            <label htmlFor="subject" className={labelClass}>{t('compose.subject')}</label>
+            <input id="subject" className={inputClass} value={subject} onChange={e => setSubject(e.target.value)} placeholder={t('compose.subjectPlaceholder')} />
+          </div>
+          <div>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <label htmlFor={messageFormat === 'html' ? 'html-body' : 'body'} className="text-sm font-medium text-gray-700 dark:text-gray-300">{t('compose.message')}</label>
+              <div className="flex gap-1 rounded-lg bg-gray-100 p-1 dark:bg-gray-700">
+                {(['text', 'html'] as const).map(format => <button
+                  key={format} type="button" onClick={() => setMessageFormat(format)} aria-pressed={messageFormat === format}
+                  className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${messageFormat === format ? 'bg-white text-blue-600 shadow-sm dark:bg-gray-600 dark:text-blue-400' : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'}`}
+                >{t(format === 'text' ? 'compose.plainText' : 'compose.html')}</button>)}
+              </div>
+            </div>
+            {messageFormat === 'text' ? <textarea id="body" className={`${inputClass} h-64 resize-none sm:h-80`} rows={12} value={body} onChange={e => setBody(e.target.value)} placeholder={t('compose.messagePlaceholder')} />
+              : <textarea id="html-body" className={`${inputClass} h-64 resize-none font-mono text-sm sm:h-80`} rows={12} value={htmlBody} onChange={e => setHtmlBody(e.target.value)} placeholder={t('compose.htmlPlaceholder')} />}
+          </div>
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              {files.length > 0 && <p className="text-xs text-gray-500 dark:text-gray-400">{t('compose.attachmentSummary', {
+                count: files.length,
+                size: fileSizeFormatter.format(files.reduce((total, file) => total + file.size, 0) / (1024 * 1024)),
+                maxSize: 4,
+              })}</p>}
+              <button type="button" onClick={() => setIsAttachmentPickerOpen(open => !open)} aria-expanded={isAttachmentPickerOpen} aria-controls="attachment-picker" className="inline-flex items-center gap-2 rounded-lg border border-dashed border-gray-300 px-4 py-2 text-sm font-medium text-blue-700 transition-colors hover:border-blue-400 hover:bg-blue-50 dark:border-gray-600 dark:text-blue-300 dark:hover:border-blue-500 dark:hover:bg-blue-900/20">
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                {t(isAttachmentPickerOpen ? 'compose.chooseAttachments' : files.length ? 'compose.addMoreAttachments' : 'compose.addAttachments')}
+              </button>
+            </div>
+            {isAttachmentPickerOpen && <div id="attachment-picker" className="rounded-lg border border-gray-200 p-3 dark:border-gray-700">
+              <label htmlFor="attachments" className={labelClass}>{t('compose.attachments')}</label>
+              <input id="attachments" type="file" multiple className="block w-full text-sm text-gray-700 file:mr-4 file:rounded-lg file:border-0 file:bg-blue-50 file:px-4 file:py-2 file:font-medium file:text-blue-700 hover:file:bg-blue-100 dark:text-gray-300 dark:file:bg-blue-900/30 dark:file:text-blue-300" onChange={e => {
+                const next = [...files, ...Array.from(e.target.files || [])];
+                e.target.value = '';
+                if (next.length > 10) return setError(t('compose.tooManyAttachments', { max: 10 }));
+                if (next.reduce((n, f) => n + f.size, 0) > 4 * 1024 * 1024) return setError(t('compose.attachmentsTooLarge', { maxSize: 4 }));
+                setFiles(next); setIsAttachmentPickerOpen(false); setError('');
+              }} />
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('compose.attachmentLimits', { maxFiles: 10, maxSize: 4 })}</p>
+            </div>}
+            {files.length > 0 && <ul className="space-y-2" aria-label={t('compose.attachments')}>{files.map((file, index) => <li key={`${file.name}-${file.lastModified}-${index}`} className="flex items-center justify-between gap-3 rounded-lg border border-gray-200 px-3 py-2 text-sm dark:border-gray-700">
+              <span className="flex min-w-0 items-center gap-2 break-all text-gray-700 dark:text-gray-300"><Paperclip className="h-4 w-4 shrink-0" aria-hidden="true" />{file.name}<span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">({fileSizeFormatter.format(file.size / 1024)} {t('detail.kilobytes')})</span></span>
+              <button type="button" onClick={() => setFiles(current => current.filter((_, i) => i !== index))} className="shrink-0 rounded-md p-1 text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:hover:bg-gray-700 dark:hover:text-gray-200" aria-label={t('compose.removeAttachment', { filename: file.name })} title={t('compose.removeAttachment', { filename: file.name })}><X className="h-4 w-4" aria-hidden="true" /></button>
+            </li>)}</ul>}
+          </div>
         </fieldset>
-        {error && <p role="alert" className="text-amber-700 dark:text-amber-400">{error}</p>}
-        {success && <p role="status">{t('compose.acceptedSuccess')}</p>}
-        <Link href="/dashboard/send-status" className="block text-blue-600 underline">{t('sendStatus.title')}</Link>
-        {attempt && blocked(attempt.status) && <div role="alert" className="space-y-2 rounded border border-amber-500 p-3">
+        {error && <div role="alert" className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-4 text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400"><AlertCircle className="h-5 w-5 shrink-0" aria-hidden="true" /><p className="text-sm">{error}</p></div>}
+        {success && <div role="status" className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 p-4 text-green-700 dark:border-green-800 dark:bg-green-900/20 dark:text-green-400"><CheckCircle className="h-5 w-5 shrink-0" aria-hidden="true" /><p className="text-sm">{t('compose.acceptedSuccess')}</p></div>}
+        <Link href="/dashboard/send-status" className="block text-blue-600 underline dark:text-blue-400">{t('sendStatus.title')}</Link>
+        {attempt && blocked(attempt.status) && <div role="alert" className="space-y-2 rounded-lg border border-amber-500 bg-amber-50 p-4 text-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
           <p>{t(attempt.status === 'conflict' ? 'compose.attemptConflict' : attempt.status === 'not-found' ? 'compose.attemptNotFound' : 'compose.unresolvedWarning')}</p>
           <button type="button" disabled={sending || checking} onClick={() => { setChecking(true); setStatusRefresh(value => value + 1); }} className="mr-4 underline disabled:opacity-50">{t('sendStatus.refresh')}</button>
           {!['conflict', 'not-found'].includes(attempt.status) && <button type="button" disabled={sending || checking} onClick={() => void send(true)} className="underline disabled:opacity-50">{t('compose.resendExplicit')}</button>}
         </div>}
-        <div className="flex gap-4">
-          <Link href="/dashboard/inbox">{t('compose.cancel')}</Link>
-          <button type="submit" disabled={sending || checking || Boolean(attempt && blocked(attempt.status))} className="rounded bg-blue-600 px-4 py-2 text-white disabled:opacity-50">{t(sending ? 'compose.sending' : 'compose.send')}</button>
+        <div className="flex flex-col items-stretch justify-end gap-3 border-t border-gray-200 pt-4 sm:flex-row sm:items-center sm:gap-4 dark:border-gray-700">
+          <Link href="/dashboard/inbox" className="rounded-lg border border-gray-300 bg-white px-6 py-2 text-center text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600">{t('compose.cancel')}</Link>
+          <button type="submit" disabled={sending || checking || Boolean(attempt && blocked(attempt.status))} className="flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-6 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"><Send className="h-4 w-4" aria-hidden="true" />{t(sending ? 'compose.sending' : 'compose.send')}</button>
         </div>
       </form>
     </div>
@@ -252,5 +301,9 @@ function ComposeForm() {
 }
 
 export default function ComposePage() {
-  return <Suspense><ComposeForm /></Suspense>;
+  const t = useTranslations('Mail');
+  return <Suspense fallback={<div className="flex h-full flex-col">
+    <Header title={t('compose.title')} />
+    <div className="flex flex-1 items-center justify-center bg-gray-50 dark:bg-gray-900"><div className="text-gray-500 dark:text-gray-400">{t('loading')}</div></div>
+  </div>}><ComposeForm /></Suspense>;
 }
