@@ -21,9 +21,10 @@ export async function GET(request: Request) {
     if (profiles[0]?.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
     const requested = Number(new URL(request.url).searchParams.get('limit') ?? 10);
     const limit = Number.isSafeInteger(requested) ? Math.max(1, Math.min(requested, 100)) : 10;
-    const rows = await sql`SELECT id,from_email,to_email,subject,received_at FROM public.emails WHERE type = 'incoming' ORDER BY created_at DESC LIMIT ${limit}`;
+    const rows = await sql`SELECT id,from_email,to_email,envelope_recipients,subject,received_at FROM public.emails WHERE type = 'incoming' ORDER BY created_at DESC LIMIT ${limit}`;
     return Response.json({ success: true, count: rows.length, webhooks: rows.map(e => ({ id: e.id, from: e.from_email,
-      to: e.to_email, subject: e.subject, received_at: e.received_at, body_preview: '' })) }, { headers: { 'Cache-Control': 'private, no-store' } });
+      to: e.to_email, envelope_recipients: e.envelope_recipients, subject: e.subject,
+      received_at: e.received_at, body_preview: '' })) }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) { return mailErrorResponse(error); }
 }
 async function notify(owner: string, email: Record<string, unknown>) {
@@ -61,6 +62,16 @@ function withDiagnosticId(response: Response, diagnosticId: string): Response {
 function incomingRecipientDiagnostics(payload: unknown) {
   const envelope = field(payload, 'envelope');
   const session = field(payload, 'session');
+  const rawRecipients = field(payload, 'recipients');
+  const recipientsShape = {
+    type: Array.isArray(rawRecipients) ? 'array' : rawRecipients === null ? 'null' : typeof rawRecipients,
+    arrayLength: Array.isArray(rawRecipients) ? rawRecipients.length : null,
+    itemTypes: Array.isArray(rawRecipients) ? rawRecipients.slice(0, 20).map(item =>
+      Array.isArray(item) ? 'array' : item === null ? 'null' : typeof item) : [],
+    objectKeys: Array.isArray(rawRecipients)
+      ? [...new Set(rawRecipients.flatMap(item => Object.keys(record(item) ?? {})))].sort().slice(0, 30)
+      : Object.keys(record(rawRecipients) ?? {}).sort().slice(0, 30),
+  };
   const candidates = {
     recipients: parseAddresses(field(payload, 'recipients')).length,
     envelopeRcptToOrTo: parseAddresses(field(envelope, 'rcptTo', 'to')).length,
@@ -69,7 +80,7 @@ function incomingRecipientDiagnostics(payload: unknown) {
   const selectedSource = field(payload, 'recipients') !== undefined ? 'recipients'
     : field(envelope, 'rcptTo', 'to') !== undefined ? 'envelope'
       : field(session, 'recipient') !== undefined ? 'session' : 'missing';
-  return { topLevelKeys: Object.keys(record(payload) ?? {}).sort(), candidates, selectedSource };
+  return { topLevelKeys: Object.keys(record(payload) ?? {}).sort(), recipientsShape, candidates, selectedSource };
 }
 
 export async function POST(request: Request) {

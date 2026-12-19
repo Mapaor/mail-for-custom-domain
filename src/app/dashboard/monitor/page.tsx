@@ -12,6 +12,7 @@ interface WebhookLog {
   id: string;
   from: string;
   to: string;
+  envelope_recipients: string[];
   subject: string;
   received_at: string;
   body_preview: string;
@@ -155,6 +156,14 @@ export default function WebhookMonitorPage() {
                           <p className="text-gray-700 dark:text-gray-300">
                             <span className="font-medium">{t('monitor.to')}</span> {log.to}
                           </p>
+                          <details className="text-gray-700 dark:text-gray-300">
+                            <summary className="cursor-pointer select-none">
+                              <span className="font-medium">Webhook envelope recipients</span> ({log.envelope_recipients.length})
+                            </summary>
+                            <ul className="ml-5 mt-1 list-disc">
+                              {log.envelope_recipients.map((recipient) => <li key={recipient}>{recipient}</li>)}
+                            </ul>
+                          </details>
                         </div>
                         
                         <p className="text-sm text-gray-600 dark:text-gray-400 truncate">
