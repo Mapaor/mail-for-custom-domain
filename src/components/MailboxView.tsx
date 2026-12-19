@@ -318,7 +318,7 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
             </div>
             <h2 className="break-words px-4 py-4 text-lg font-semibold text-gray-900 dark:text-white sm:px-6 sm:text-xl">{detail.conversation.subject}</h2>
           </div>
-          <div className="flex flex-1 flex-col divide-y divide-gray-200 dark:divide-gray-700">
+          <div className="flex flex-1 flex-col gap-3">
             {loaded.current?.id === selected && loaded.current.offset > 0 && <button type="button" className="w-full px-4 py-3 text-left text-sm font-medium text-blue-600 hover:bg-blue-50 disabled:opacity-50 dark:text-blue-400 dark:hover:bg-blue-900/20 sm:px-6" disabled={busy} onClick={() => void load(selected, true)}>{t('conversation.loadOlder')}</button>}
             {detail.messages.map((message, index) => {
               const isExpanded = expanded.has(message.id);
