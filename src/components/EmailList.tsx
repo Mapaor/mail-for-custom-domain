@@ -7,6 +7,8 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Mail, MailOpen, Pin } from 'lucide-react';
 
+const EMAILS_PER_PAGE = 15;
+
 interface EmailListProps {
   emails: Email[];
   onEmailClick: (email: Email) => void;
@@ -16,7 +18,7 @@ interface EmailListProps {
 
 export default function EmailList({ emails, onEmailClick, selectedEmailId, threadCounts }: EmailListProps) {
   const t = useTranslations('Mail');
-  const [visibleCount, setVisibleCount] = useState(10);
+  const [visibleCount, setVisibleCount] = useState(EMAILS_PER_PAGE);
   const locale = useLocale();
   const dateLocale = locale === 'es' ? es : locale === 'ca' ? ca : enUS;
   const sortedEmails = [...emails].sort((a, b) => Number(Boolean(b.is_pinned)) - Number(Boolean(a.is_pinned)));
@@ -90,7 +92,7 @@ export default function EmailList({ emails, onEmailClick, selectedEmailId, threa
       {visibleCount < emails.length && (
         <button
           type="button"
-          onClick={() => setVisibleCount((count) => count + 10)}
+          onClick={() => setVisibleCount((count) => count + EMAILS_PER_PAGE)}
           className="w-full px-4 py-3 text-sm font-medium text-blue-600 hover:bg-gray-50 dark:text-blue-400 dark:hover:bg-gray-700"
         >
           {t('list.showMore')}
