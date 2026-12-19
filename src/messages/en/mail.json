@@ -96,6 +96,7 @@
       "restore": "Restore to inbox",
       "deleting": "Updating...",
       "deleteError": "Failed to update email",
+      "markRead": "Mark as read",
       "markUnread": "Mark as unread",
       "markingUnread": "Marking as unread...",
       "markUnreadError": "Failed to mark email as unread",

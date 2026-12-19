@@ -96,6 +96,7 @@
       "restore": "Restaurar a la bandeja de entrada",
       "deleting": "Actualizando...",
       "deleteError": "No se pudo actualizar el correo",
+      "markRead": "Marcar como leído",
       "markUnread": "Marcar como no leído",
       "markingUnread": "Marcando como no leído...",
       "markUnreadError": "No se pudo marcar el correo como no leído",

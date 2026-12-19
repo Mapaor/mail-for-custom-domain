@@ -96,6 +96,7 @@
       "restore": "Restaura a la safata d'entrada",
       "deleting": "S'està actualitzant...",
       "deleteError": "No s'ha pogut actualitzar el correu",
+      "markRead": "Marca com a llegit",
       "markUnread": "Marca com a no llegit",
       "markingUnread": "S'està marcant com a no llegit...",
       "markUnreadError": "No s'ha pogut marcar el correu com a no llegit",
