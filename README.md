@@ -2,14 +2,18 @@
 
 A minimalistic, modern email dashboard for sending and receiving mails at a custom domain for free. Using SMTP2GO, ForwardEmail, Neon Database and Cloudflare.
 
-![](/public/screenshots/inbox.png)
+![](/public/screenshots/inbox-page.png)
 
 <details>
 <summary>More screenshots</summary>
 
-![](/public/screenshots/compose.png)
+![](/public/screenshots/sent-page.png)
 
-![](/public/screenshots/settings.png)
+![](/public/screenshots/compose-page.png)
+
+![](/public/screenshots/settings-page.png)
+
+![](/public/screenshots/cerca-page.png)
 
 ![](/public/screenshots/login.png)
 
@@ -18,8 +22,6 @@ A minimalistic, modern email dashboard for sending and receiving mails at a cust
 All pages have a dark mode available as well.
 
 ![](/public/screenshots/singin-dark.png)
-
-![](/public/screenshots/sent-dark.png)
 
 The design is also adapted for mobile
 
@@ -45,11 +47,11 @@ There are admin pages as well, for managing users and alias and for monitoring t
 
 ![](/public/screenshots/user-management.png)
 
-![](/public/screenshots/alias-management.png)
+![](/public/screenshots/alias-management-page.png)
 
 ![](/public/screenshots/monitor.png)
 
-![](/public/screenshots/env-health.png)
+![](/public/screenshots/health-env-page.png)
 
 The whole app can use a deployment-wide appearance, configured with `APP_APPEARANCE`. You can also create your own.
 
