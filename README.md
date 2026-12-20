@@ -51,14 +51,20 @@ There are admin pages as well, for managing users and alias and for monitoring t
 
 ![](/public/screenshots/env-health.png)
 
-The whole app can use a deployment-wide appearance, configured with `APP_APPEARANCE`:
+The whole app can use a deployment-wide appearance, configured with `APP_APPEARANCE`. You can also create your own.
 
-- `default` — the familiar blue, neutral interface.
-- `slate` — a denser, crisp workspace with compact rows.
-- `linen` — warm paper tones and restrained editorial typography.
-- `harbor` — a polished, balanced everyday-mail workspace.
-- `writer` — minimal chrome and a clean, typography-led reading experience.
-- `soft` — rounded surfaces with a gentle purple accent.
+- `default`
+    ![](/public/screenshots/default-1.png)
+- `slate`
+    ![](/public/screenshots/slate-1.png)
+- `linen`
+    ![](/public/screenshots/linen-1.png)
+- `soft`
+    ![](/public/screenshots/soft-1.png)
+- `harbor`
+    ![](/public/screenshots/harbor-1.png)
+- `writer`
+    ![](/public/screenshots/writer-1.png)
 
 </details>
 
