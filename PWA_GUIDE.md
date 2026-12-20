@@ -61,4 +61,6 @@ Also, you can check at any time in the Neon Console that a subscription was save
 
 In `public/manifiest.webmanifest` set your desired app name and description. By default is 'Mail' but you can make it more specific (eg: 'Yourdomain.com Mail').
 
-If you want a specific icon for your app (not the default mail icon) replace `public/pwa-icon.svg` with an SVG icon of your choice. It should be squared and have a transparent background. Then create the equivalent masked version (`public/pwa-icon-masked.svg`), you can use [maskable.app](https://maskable.app/editor) or similar online tools to make the mask version. For iOS the icon used is `public/apple-touch-icon.png`, you'll need to replace that one as well.
+If you want a specific icon for your app (not the default mail icon) replace `public/pwa-icon.svg` with an SVG icon of your choice. It should be squared and have a transparent background. Then create the equivalent masked version (`public/pwa-icon-masked.svg`), you can use [maskable.app](https://maskable.app/editor) or similar online tools to make the mask version. For iOS the icon used is `public/apple-touch-icon.png`, you'll need to replace that one as well. You'll probably want to change the website favicon (`src\app\favicon.ico`) as well and the Open Graph image (`public\logo\og-image.png`). The OG image should ideally be `1200×630`pixels but if you use other dimensions or another file name, update `src\app\layout.tsx` accordingly.
+
+Remember you can also set an appearance theme with `APP_APPEARANCE` or create your own.

@@ -178,8 +178,8 @@ Besides that in the Neon Consosle > Better Auth right click the admin@yourdomain
 ### 6. Optional steps
 
 - Setting up Resend following the [RESEND_GUIDE](RESEND_GUIDE.md).
-- Securing our email with SPF+DKIM+DMARC by following the [DMARC_GUIDE](DMARC_GUIDE.md)
-- Personalizing our Web App icon and name following [PWA_GUIDE](PWA_GUIDE.md)
+- Enhancing mail security with SPF+DKIM+DMARC by following the [DMARC_GUIDE](DMARC_GUIDE.md)
+- Personalizing the Web App icon and name following [PWA_GUIDE](PWA_GUIDE.md#configure-the-pwa)
 - If you want to use a language different than english, spanish or catalan, you'll need to to translate it yourself by creating the necessary translations inside `src/messages/your-locale/` (eg: `fr`) and and then update `src/i18n/config.ts` and `src/i18n/request.ts` accordingly. Then set the `APP_LOCALE` environment variable to that value.
 - If you want to use a different app look, create an appearance CSS file under `src/app/appearances`, import it in `src/app/globals.css`, add it to `src/lib/appearance.ts` and `tests/appearance.test.mjs`, then set the `APP_APPEARANCE` environment variable. You can define a custom color palette, css rules, spacing, layout, custom font and even custom icons. See the existing apperances for reference. To use a local font put the bundled font files in `public/fonts/`.
 
