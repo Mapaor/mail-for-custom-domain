@@ -28,7 +28,7 @@ test('plain Gmail HTML uses app typography, including in dark mode', () => {
 
   const gmailReply = `<style>.gmail_quote{background:#fff}</style><div dir="ltr">Sí que funciona, salutacions!</div><br>
     <div class="gmail_quote gmail_quote_container" style="background-color:#fff"><div dir="ltr" class="gmail_attr">Missatge anterior:<br></div>
-    <blockquote class="gmail_quote"><div class="msg-1888598959544227099"><div dir="ltr">Ara anem a enviar a mails de gmail.</div></div></blockquote></div>`;
+    <blockquote class="gmail_quote"><div class="msg-1888598959544227099"><div class="msg7263800472951980148"><div dir="ltr">Ara anem a enviar a mails de gmail.</div></div></div></blockquote></div>`;
   assert.equal(mailHtmlDisplayMode(gmailReply), 'normal');
   assert.match(sanitizeMailHtml(gmailReply), /Missatge anterior/);
   assert.doesNotMatch(sanitizeMailHtml(gmailReply), /class=/);
@@ -56,6 +56,18 @@ test('plain Outlook replies with known quote wrappers and divider remain themed'
   assert.match(result, /Reply/);
   assert.match(result, /Quoted plain text/);
   assert.doesNotMatch(result, /<style|class=|style=|#000000|Aptos/);
+});
+
+test('mixed Outlook and Gmail plain-text replies remain themed', () => {
+  const html = `<style style="display:none;"> P {margin-top:0;margin-bottom:0;} </style>
+    <div dir="ltr"><div class="elementToProof" style="font-family:Aptos, Calibri, sans-serif;font-size:12pt;color:rgb(0,0,0)">Genial, anem parlant!</div>
+    <div class="x_gmail_quote x_gmail_quote_container"><div class="x_gmail_attr">Missatge anterior:</div>
+    <blockquote class="x_gmail_quote"><div class="x_msg7263800472951980148"><div dir="ltr">Quoted plain text</div></div></blockquote></div></div>`;
+  assert.equal(mailHtmlDisplayMode(html), 'normal');
+  const result = sanitizeMailHtml(html);
+  assert.match(result, /Genial, anem parlant/);
+  assert.match(result, /Quoted plain text/);
+  assert.doesNotMatch(result, /<style|class=|style=|Aptos/);
 });
 
 test('designed mail keeps background, CSS classes and legacy font styling', () => {
