@@ -251,6 +251,15 @@
         "emailsTable": "Taula public.emails",
         "profilesTable": "Taula public.profiles",
         "pushSubscriptionsTable": "Taula public.push_subscriptions",
+        "conversationsTable": "Taula public.conversations",
+        "conversationRedirectsTable": "Taula public.conversation_redirects",
+        "emailReferencesTable": "Taula public.email_references",
+        "mailDeliveryKeysTable": "Taula public.mail_delivery_keys",
+        "mailAttachmentsTable": "Taula public.mail_attachments",
+        "emailAttachmentsTable": "Taula public.email_attachments",
+        "mailCleanupTable": "Taula public.mail_cleanup",
+        "mailSendAttemptsTable": "Taula public.mail_send_attempts",
+        "mailSendAttachmentsTable": "Taula public.mail_send_attachments",
         "adminUserExists": "Existeix un usuari admin"
       }
     },
@@ -297,6 +306,7 @@
       "neonEmailsTableMissing": "Falta la taula public.emails.",
       "neonProfilesTableMissing": "Falta la taula public.profiles.",
       "neonPushSubscriptionsTableMissing": "Falta la taula public.push_subscriptions.",
+      "neonConversationTableMissing": "Falta una taula necessària de converses, fitxers adjunts o processament de correu. Torna a executar database-setup.sql.",
       "adminUserMissing": "Actualment cap usuari té el rol admin.",
       "neonNotEditable": "El rol de base de dades no té permisos INSERT o UPDATE a profiles o emails.",
       "neonRlsDisabled": "RLS està desactivat a profiles o emails. Torna a executar database-setup.sql en aquesta base de dades.",

@@ -251,6 +251,15 @@
         "emailsTable": "Tabla public.emails",
         "profilesTable": "Tabla public.profiles",
         "pushSubscriptionsTable": "Tabla public.push_subscriptions",
+        "conversationsTable": "Tabla public.conversations",
+        "conversationRedirectsTable": "Tabla public.conversation_redirects",
+        "emailReferencesTable": "Tabla public.email_references",
+        "mailDeliveryKeysTable": "Tabla public.mail_delivery_keys",
+        "mailAttachmentsTable": "Tabla public.mail_attachments",
+        "emailAttachmentsTable": "Tabla public.email_attachments",
+        "mailCleanupTable": "Tabla public.mail_cleanup",
+        "mailSendAttemptsTable": "Tabla public.mail_send_attempts",
+        "mailSendAttachmentsTable": "Tabla public.mail_send_attachments",
         "adminUserExists": "Existe un usuario admin"
       }
     },
@@ -297,6 +306,7 @@
       "neonEmailsTableMissing": "Falta la tabla public.emails.",
       "neonProfilesTableMissing": "Falta la tabla public.profiles.",
       "neonPushSubscriptionsTableMissing": "Falta la tabla public.push_subscriptions.",
+      "neonConversationTableMissing": "Falta una tabla necesaria de conversaciones, adjuntos o procesamiento de correo. Vuelve a ejecutar database-setup.sql.",
       "adminUserMissing": "Ningún usuario tiene actualmente el rol admin.",
       "neonNotEditable": "El rol de base de datos no tiene permisos INSERT o UPDATE en profiles o emails.",
       "neonRlsDisabled": "RLS está desactivado en profiles o emails. Vuelve a ejecutar database-setup.sql en esta base de datos.",

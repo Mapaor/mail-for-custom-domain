@@ -12,6 +12,7 @@ type HealthReport = {
 };
 
 function messageKey(message: string): string {
+  if (message.startsWith('Required application table public.')) return 'neonConversationTableMissing';
   switch (message) {
     case 'Invalid format': return 'invalidFormat';
     case 'Cloudflare zone ID is missing': return 'cloudflareZoneMissing';

@@ -660,12 +660,22 @@ async function verifySiteUrl(): Promise<EnvCheck> {
 async function verifyNeonDatabase(): Promise<Record<string, EnvCheck>> {
   const databaseUrl = (process.env.NEON_DATABASE_URL || process.env.DATABASE_URL)?.trim();
   const notChecked = { status: 'not_applicable' as const };
-  const emptyChecks = {
-    'public.emails': notChecked,
-    'public.profiles': notChecked,
-    'public.push_subscriptions': notChecked,
-    adminUserExists: notChecked,
-  };
+  const tableNames = [
+    'public.emails',
+    'public.profiles',
+    'public.push_subscriptions',
+    'public.conversations',
+    'public.conversation_redirects',
+    'public.email_references',
+    'public.mail_delivery_keys',
+    'public.mail_attachments',
+    'public.email_attachments',
+    'public.mail_cleanup',
+    'public.mail_send_attempts',
+    'public.mail_send_attachments',
+  ] as const;
+  const emptyChecks = Object.fromEntries(tableNames.map((name) => [name, notChecked])) as Record<string, EnvCheck>;
+  emptyChecks.adminUserExists = notChecked;
   if (!databaseUrl) return { NEON_DATABASE_URL: { status: 'missing' }, ...emptyChecks };
 
   try {
@@ -682,22 +692,28 @@ async function verifyNeonDatabase(): Promise<Record<string, EnvCheck>> {
     const tableRows = await sql`SELECT
       to_regclass('public.emails') IS NOT NULL AS emails_exists,
       to_regclass('public.profiles') IS NOT NULL AS profiles_exists,
-      to_regclass('public.push_subscriptions') IS NOT NULL AS push_subscriptions_exists`;
+      to_regclass('public.push_subscriptions') IS NOT NULL AS push_subscriptions_exists,
+      to_regclass('public.conversations') IS NOT NULL AS conversations_exists,
+      to_regclass('public.conversation_redirects') IS NOT NULL AS conversation_redirects_exists,
+      to_regclass('public.email_references') IS NOT NULL AS email_references_exists,
+      to_regclass('public.mail_delivery_keys') IS NOT NULL AS mail_delivery_keys_exists,
+      to_regclass('public.mail_attachments') IS NOT NULL AS mail_attachments_exists,
+      to_regclass('public.email_attachments') IS NOT NULL AS email_attachments_exists,
+      to_regclass('public.mail_cleanup') IS NOT NULL AS mail_cleanup_exists,
+      to_regclass('public.mail_send_attempts') IS NOT NULL AS mail_send_attempts_exists,
+      to_regclass('public.mail_send_attachments') IS NOT NULL AS mail_send_attachments_exists`;
     const tables = tableRows[0] as Record<string, boolean> | undefined;
-    const tableChecks: Record<string, EnvCheck> = {
-      'public.emails': tables?.emails_exists
-        ? { status: 'valid' }
-        : { status: 'missing', message: 'Required application table public.emails is missing' },
-      'public.profiles': tables?.profiles_exists
-        ? { status: 'valid' }
-        : { status: 'missing', message: 'Required application table public.profiles is missing' },
-      'public.push_subscriptions': tables?.push_subscriptions_exists
-        ? { status: 'valid' }
-        : { status: 'missing', message: 'Required application table public.push_subscriptions is missing' },
-      adminUserExists: notChecked,
-    };
+    const tableChecks: Record<string, EnvCheck> = Object.fromEntries(
+      tableNames.map((name) => {
+        const key = `${name.slice('public.'.length).replace(/_([a-z])/g, (_, letter: string) => letter.toUpperCase())}_exists`;
+        return [name, tables?.[key]
+          ? { status: 'valid' }
+          : { status: 'missing', message: `Required application table ${name} is missing` }];
+      }),
+    );
+    tableChecks.adminUserExists = notChecked;
 
-    if (!tables?.profiles_exists || !tables.emails_exists || !tables.push_subscriptions_exists) {
+    if (tableNames.some((name) => tableChecks[name].status === 'missing')) {
       return {
         NEON_DATABASE_URL: { status: 'invalid', message: 'Required application tables are missing' },
         ...tableChecks,
@@ -749,9 +765,7 @@ async function verifyNeonDatabase(): Promise<Record<string, EnvCheck>> {
     const unavailable = { status: 'unverified' as const, message: 'Neon database verification request failed' };
     return {
       NEON_DATABASE_URL: unavailable,
-      'public.emails': unavailable,
-      'public.profiles': unavailable,
-      'public.push_subscriptions': unavailable,
+      ...Object.fromEntries(tableNames.map((name) => [name, unavailable])),
       adminUserExists: unavailable,
     };
   }
@@ -785,6 +799,10 @@ export async function GET(request: NextRequest) {
   const checks: Record<string, EnvCheck> = {
     NEXT_PUBLIC_APEX_DOMAIN: configuredEnv('NEXT_PUBLIC_APEX_DOMAIN', () => isValidDomain('NEXT_PUBLIC_APEX_DOMAIN')),
     NEXT_PUBLIC_SITE_URL: siteUrl,
+    CRON_SECRET: configuredEnv('CRON_SECRET'),
+    BLOB_READ_WRITE_TOKEN: configuredEnv('BLOB_READ_WRITE_TOKEN'),
+    BLOB_WEBHOOK_PUBLIC_KEY: configuredEnv('BLOB_WEBHOOK_PUBLIC_KEY'),
+    BLOB_STORE_ID: configuredEnv('BLOB_STORE_ID'),
     SMTP2GO_API_KEY: smtp2go,
     RESEND_API_KEY: resendApiKey,
     CLOUDFLARE_API_KEY: cloudflare.token,
@@ -815,6 +833,15 @@ export async function GET(request: NextRequest) {
     emailsTable: neonDatabaseChecks['public.emails'],
     profilesTable: neonDatabaseChecks['public.profiles'],
     pushSubscriptionsTable: neonDatabaseChecks['public.push_subscriptions'],
+    conversationsTable: neonDatabaseChecks['public.conversations'],
+    conversationRedirectsTable: neonDatabaseChecks['public.conversation_redirects'],
+    emailReferencesTable: neonDatabaseChecks['public.email_references'],
+    mailDeliveryKeysTable: neonDatabaseChecks['public.mail_delivery_keys'],
+    mailAttachmentsTable: neonDatabaseChecks['public.mail_attachments'],
+    emailAttachmentsTable: neonDatabaseChecks['public.email_attachments'],
+    mailCleanupTable: neonDatabaseChecks['public.mail_cleanup'],
+    mailSendAttemptsTable: neonDatabaseChecks['public.mail_send_attempts'],
+    mailSendAttachmentsTable: neonDatabaseChecks['public.mail_send_attachments'],
     adminUserExists: neonDatabaseChecks.adminUserExists,
   };
 
