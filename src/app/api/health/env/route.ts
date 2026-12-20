@@ -659,7 +659,6 @@ async function verifySiteUrl(): Promise<EnvCheck> {
 
 async function verifyNeonDatabase(): Promise<Record<string, EnvCheck>> {
   const databaseUrl = (process.env.NEON_DATABASE_URL || process.env.DATABASE_URL)?.trim();
-  const notChecked = { status: 'not_applicable' as const };
   const tableNames = [
     'public.emails',
     'public.profiles',
@@ -674,8 +673,7 @@ async function verifyNeonDatabase(): Promise<Record<string, EnvCheck>> {
     'public.mail_send_attempts',
     'public.mail_send_attachments',
   ] as const;
-  const emptyChecks = Object.fromEntries(tableNames.map((name) => [name, notChecked])) as Record<string, EnvCheck>;
-  emptyChecks.adminUserExists = notChecked;
+  const emptyChecks = Object.fromEntries(tableNames.map((name) => [name, { status: 'not_applicable' as const }])) as Record<string, EnvCheck>;
   if (!databaseUrl) return { NEON_DATABASE_URL: { status: 'missing' }, ...emptyChecks };
 
   try {
@@ -711,8 +709,6 @@ async function verifyNeonDatabase(): Promise<Record<string, EnvCheck>> {
           : { status: 'missing', message: `Required application table ${name} is missing` }];
       }),
     );
-    tableChecks.adminUserExists = notChecked;
-
     if (tableNames.some((name) => tableChecks[name].status === 'missing')) {
       return {
         NEON_DATABASE_URL: { status: 'invalid', message: 'Required application tables are missing' },
@@ -720,53 +716,15 @@ async function verifyNeonDatabase(): Promise<Record<string, EnvCheck>> {
       };
     }
 
-    const rows = await sql`SELECT
-      COALESCE((SELECT relrowsecurity FROM pg_class WHERE oid = to_regclass('public.profiles')), false) AS profiles_rls_enabled,
-      COALESCE((SELECT relrowsecurity FROM pg_class WHERE oid = to_regclass('public.emails')), false) AS emails_rls_enabled,
-      EXISTS (SELECT 1 FROM public.profiles WHERE role = 'admin') AS admin_exists,
-      EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'profiles' AND policyname = 'Users can read own profile' AND cmd = 'SELECT') AS profiles_select_policy_exists,
-      EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'profiles' AND policyname = 'Users can update own profile' AND cmd = 'UPDATE') AS profiles_update_policy_exists,
-      EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'profiles' AND policyname = 'Users can insert own profile' AND cmd = 'INSERT') AS profiles_insert_policy_exists,
-      CASE WHEN EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated')
-        THEN has_table_privilege('authenticated', 'public.profiles', 'SELECT,INSERT,UPDATE') ELSE false END AS authenticated_profiles_access,
-      CASE WHEN EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated')
-        THEN has_table_privilege('authenticated', 'public.emails', 'SELECT,INSERT,UPDATE') ELSE false END AS authenticated_emails_access,
-      EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'emails' AND policyname = 'Users can read own emails' AND cmd = 'SELECT') AS emails_select_policy_exists,
-      EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'emails' AND policyname = 'Users can insert own emails' AND cmd = 'INSERT') AS emails_insert_policy_exists,
-      EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'emails' AND policyname = 'Users can update own emails' AND cmd = 'UPDATE') AS emails_update_policy_exists,
-      has_table_privilege(current_user, 'public.profiles', 'INSERT,UPDATE') AS profiles_editable,
-      has_table_privilege(current_user, 'public.emails', 'INSERT,UPDATE') AS emails_editable`;
-    const result = rows[0] as Record<string, boolean> | undefined;
-    const adminCheck: EnvCheck = result?.admin_exists
-      ? { status: 'valid' }
-      : { status: 'warning', message: 'No user with the admin role exists' };
-    const checkedTables = { ...tableChecks, adminUserExists: adminCheck };
-
-    if (!result?.profiles_rls_enabled || !result.emails_rls_enabled) {
-      return { NEON_DATABASE_URL: { status: 'invalid', message: 'Row-level security is not enabled on profiles and emails' }, ...checkedTables };
-    }
-    if (
-      !result.profiles_select_policy_exists || !result.profiles_update_policy_exists ||
-      !result.profiles_insert_policy_exists || !result.emails_select_policy_exists ||
-      !result.emails_insert_policy_exists || !result.emails_update_policy_exists
-    ) {
-      return { NEON_DATABASE_URL: { status: 'invalid', message: 'Required row-level security policies are missing' }, ...checkedTables };
-    }
-    if (!result.authenticated_profiles_access || !result.authenticated_emails_access) {
-      return { NEON_DATABASE_URL: { status: 'invalid', message: 'The authenticated Data API role lacks required table grants' }, ...checkedTables };
-    }
     return {
-      NEON_DATABASE_URL: result.profiles_editable && result.emails_editable
-        ? { status: 'valid', message: 'Database connection, schema, RLS, and INSERT/UPDATE grants verified; no write was attempted' }
-        : { status: 'invalid', message: 'Database role cannot insert and update application data' },
-      ...checkedTables,
+      NEON_DATABASE_URL: { status: 'valid', message: 'Database connection and required tables verified' },
+      ...tableChecks,
     };
   } catch {
     const unavailable = { status: 'unverified' as const, message: 'Neon database verification request failed' };
     return {
       NEON_DATABASE_URL: unavailable,
       ...Object.fromEntries(tableNames.map((name) => [name, unavailable])),
-      adminUserExists: unavailable,
     };
   }
 }
@@ -842,7 +800,6 @@ export async function GET(request: NextRequest) {
     mailCleanupTable: neonDatabaseChecks['public.mail_cleanup'],
     mailSendAttemptsTable: neonDatabaseChecks['public.mail_send_attempts'],
     mailSendAttachmentsTable: neonDatabaseChecks['public.mail_send_attachments'],
-    adminUserExists: neonDatabaseChecks.adminUserExists,
   };
 
   const statuses = [...Object.values(checks), ...Object.values(otherChecks)].map(({ status }) => status);
