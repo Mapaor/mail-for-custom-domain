@@ -211,7 +211,7 @@ Core features:
   - [X] Pin
   - [X] Close 
   - [X] Forward all
-  - [ ] Priority (Like pin, it should show a little icon)
+  - [X] Priority icon
 - [ ] Rich text editor for Compose (maybe TipTap?)
 - [ ] HTML signatures
 - [ ] Internal profile picture handling
