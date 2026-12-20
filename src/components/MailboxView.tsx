@@ -4,9 +4,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { format, formatDistanceToNow } from 'date-fns';
 import { ca, enUS, es } from 'date-fns/locale';
-import { Archive, ArrowLeft, ChevronsDownUp, ChevronsUpDown, Download, Flag, Forward, Mail, MailOpen, MoreVertical, Paperclip, Pin, Reply, ReplyAll, RotateCcw, Star, Trash2 } from 'lucide-react';
+import { Archive, ArrowLeft, ChevronsDownUp, ChevronsUpDown, Download, Flag, Forward, Mail, MailOpen, Moon, MoreVertical, Paperclip, Pin, Reply, ReplyAll, RotateCcw, Star, Sun, Trash2 } from 'lucide-react';
 
 import Header from '@/components/Header';
+import { useTheme } from '@/contexts/ThemeContext';
 import MailHtmlFrame from '@/components/MailHtmlFrame';
 import type { ComponentProps } from 'react';
 import type { Email, MailAddress } from '@/lib/types';
@@ -60,6 +61,8 @@ function RecipientLine({ text }: { text: string }) {
 
 export default function MailboxView({ folder, headerProps }: { folder: Folder; headerProps?: Partial<ComponentProps<typeof Header>> }) {
   const t = useTranslations('Mail');
+  const tDashboard = useTranslations('Dashboard');
+  const { toggleTheme } = useTheme();
   const locale = useLocale();
   const dateLocale = locale === 'es' ? es : locale === 'ca' ? ca : enUS;
   const sizeFormatter = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -341,8 +344,8 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
               <button type="button" className={iconButton} disabled={busy} onClick={() => void mutate('pin', !detail.conversation.is_pinned)} aria-label={t(detail.conversation.is_pinned ? 'conversation.unpin' : 'conversation.pin')} title={t(detail.conversation.is_pinned ? 'conversation.unpin' : 'conversation.pin')}><Pin className="h-4 w-4" /></button>
               <button type="button" className={`${iconButton} ${detail.conversation.is_priority ? 'text-rose-600 dark:text-rose-400' : ''}`} disabled={busy} onClick={() => void mutate('priority', !detail.conversation.is_priority)} aria-label={t(detail.conversation.is_priority ? 'conversation.removePriority' : 'conversation.priority')} title={t(detail.conversation.is_priority ? 'conversation.removePriority' : 'conversation.priority')}><Flag className={`h-4 w-4 ${detail.conversation.is_priority ? 'fill-current' : ''}`} /></button>
               {latestMessage && <button type="button" className={`${iconButton} ${detail.conversation.is_starred ? 'text-amber-500' : ''}`} disabled={busy} onClick={() => void mutate('star', !detail.conversation.is_starred)} aria-label={t(detail.conversation.is_starred ? 'detail.unstar' : 'detail.star')} title={t(detail.conversation.is_starred ? 'detail.unstar' : 'detail.star')}><Star className={`h-4 w-4 ${detail.conversation.is_starred ? 'fill-current' : ''}`} /></button>}
-              <button type="button" className={iconButton} disabled={busy} onClick={() => void mutate('read', true)} aria-label={t(singleMessage ? 'detail.markRead' : 'conversation.markAllRead')} title={t(singleMessage ? 'detail.markRead' : 'conversation.markAllRead')}><MailOpen className="h-4 w-4" /></button>
-              <button type="button" className={iconButton} disabled={busy} onClick={() => void mutate('read', false)} aria-label={t(singleMessage ? 'detail.markUnread' : 'conversation.markAllUnread')} title={t(singleMessage ? 'detail.markUnread' : 'conversation.markAllUnread')}><Mail className="h-4 w-4" /></button>
+              <button type="button" className={`${iconButton} hidden sm:inline-flex`} disabled={busy} onClick={() => void mutate('read', true)} aria-label={t(singleMessage ? 'detail.markRead' : 'conversation.markAllRead')} title={t(singleMessage ? 'detail.markRead' : 'conversation.markAllRead')}><MailOpen className="h-4 w-4" /></button>
+              <button type="button" className={`${iconButton} hidden sm:inline-flex`} disabled={busy} onClick={() => void mutate('read', false)} aria-label={t(singleMessage ? 'detail.markUnread' : 'conversation.markAllUnread')} title={t(singleMessage ? 'detail.markUnread' : 'conversation.markAllUnread')}><Mail className="h-4 w-4" /></button>
               {(!singleMessage || detail.messages[0]?.folder !== 'archived') && <button type="button" className={iconButton} disabled={busy} onClick={() => void mutate('folder', 'archived')} aria-label={t(singleMessage ? 'detail.archive' : 'conversation.archiveAll')} title={t(singleMessage ? 'detail.archive' : 'conversation.archiveAll')}><Archive className="h-4 w-4" /></button>}
               {(!singleMessage || detail.messages[0]?.folder !== 'trash') && <button type="button" className={iconButton} disabled={busy} onClick={() => void mutate('folder', 'trash')} aria-label={t(singleMessage ? 'detail.sendToTrash' : 'conversation.moveAllToTrash')} title={t(singleMessage ? 'detail.sendToTrash' : 'conversation.moveAllToTrash')}><Trash2 className="h-4 w-4" /></button>}
               {detail.conversation.trash_count > 0 && <button type="button" className={iconButton} disabled={busy} onClick={() => void mutate('folder', 'restore-trash')} aria-label={t(singleMessage ? 'detail.restore' : 'conversation.restoreTrash')} title={t(singleMessage ? 'detail.restore' : 'conversation.restoreTrash')}><RotateCcw className="h-4 w-4" /></button>}
@@ -350,6 +353,7 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
               <div className="relative shrink-0" data-mail-menu>
                 <button type="button" className={iconButton} onClick={() => toggleMenu('conversation')} aria-label={t('detail.actions')} title={t('detail.actions')} aria-expanded={openMenu === 'conversation'}><MoreVertical className="h-4 w-4" /></button>
                 {openMenu === 'conversation' && <div className={`${menuClass} top-full mt-1`}>
+                  <button type="button" className={`${menuItem} sm:hidden`} onClick={() => run(toggleTheme)}><Moon className="h-4 w-4 dark:hidden" /><Sun className="hidden h-4 w-4 dark:block" />{tDashboard('header.toggleTheme')}</button>
                   <button type="button" className={menuItem} onClick={() => run(close)}><ArrowLeft className="h-4 w-4" />{t('detail.close')}</button>
                   {!singleMessage && detail.messages[0] && <a className={menuItem} href={`/dashboard/compose?${new URLSearchParams({ action: 'forward-all', source_id: detail.messages[0].id, subject: `Fwd: ${detail.conversation.subject}` })}`}><Forward className="h-4 w-4" />{t('conversation.forwardAll')}</a>}
                   {latestMessage && <button type="button" className={menuItem} disabled={busy} onClick={() => run(() => void mutate('star', !detail.conversation.is_starred))}><Star className={`h-4 w-4 ${detail.conversation.is_starred ? 'fill-current text-amber-500' : ''}`} />{t(detail.conversation.is_starred ? 'detail.unstar' : 'detail.star')}</button>}
