@@ -410,7 +410,9 @@ async function verifyDmarcDns(
     : !validSettings
       ? { status: 'invalid', message: 'The DMARC policy has invalid pct or alignment settings' }
       : {
-        status: 'valid',
+        status: policyValue !== 'none' && percentage === 100 && dkimAlignment === 's' && spfAlignment === 's'
+          ? 'valid'
+          : 'warning',
         message: policyValue === 'none'
           ? 'DMARC is in monitoring mode'
           : percentage < 100
