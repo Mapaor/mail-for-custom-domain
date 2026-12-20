@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "./appearances/default.css";
 @import "./appearances/soft.css";
+@import "./appearances/slate.css";
+@import "./appearances/linen.css";
+@import "./appearances/grove.css";
 
 /* Ignore warning (linter is not up to date) */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -60,11 +63,11 @@
   border-radius: var(--appearance-panel-radius);
 }
 
-:root[data-appearance="soft"] .appearance-search-more {
+:root:not([data-appearance="default"]) .appearance-search-more {
   padding-block: 0.625rem;
 }
 
-:root[data-appearance="soft"] .appearance-search-input {
+:root:not([data-appearance="default"]) .appearance-search-input {
   padding-block: 0.625rem;
 }
 
@@ -84,11 +87,11 @@
   }
 }
 
-:root[data-appearance="soft"] .appearance-header-control {
+:root:not([data-appearance="default"]) .appearance-header-control {
   padding-block: 0.625rem;
 }
 
-:root[data-appearance="soft"] .appearance-signout {
+:root:not([data-appearance="default"]) .appearance-signout {
   padding-block: 0.625rem;
 }
 

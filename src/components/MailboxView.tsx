@@ -306,22 +306,22 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
     } catch (cause) { setError(String(cause)); }
     finally { mutating.current = false; setBusy(false); }
   }
-  const menuItem = 'flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-control hover:bg-surface-raised disabled:opacity-50 dark:text-control dark:hover:bg-surface-raised [[data-appearance=soft]_&]:text-control [[data-appearance=soft]_&]:rounded-[var(--appearance-control-radius)]';
-  const dangerItem = 'flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 disabled:opacity-50 dark:text-red-400 dark:hover:bg-red-900/20 [[data-appearance=soft]_&]:rounded-[var(--appearance-control-radius)]';
-  const iconButton = 'appearance-icon-control p-2 text-subtle transition-colors hover:bg-surface-raised hover:text-control dark:hover:bg-surface-raised dark:hover:text-control [[data-appearance=soft]_&]:hover:text-control disabled:opacity-50';
-  const menuClass = 'absolute right-0 z-20 w-60 max-h-80 overflow-y-auto rounded-md border border-border bg-surface py-1 shadow-lg [[data-appearance=soft]_&]:rounded-[var(--appearance-panel-radius)] [[data-appearance=soft]_&]:shadow-none';
+  const menuItem = 'flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-control hover:bg-surface-raised disabled:opacity-50 dark:text-control dark:hover:bg-surface-raised [[data-appearance]:not([data-appearance=default])_&]:text-control [[data-appearance]:not([data-appearance=default])_&]:rounded-[var(--appearance-control-radius)]';
+  const dangerItem = 'flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 disabled:opacity-50 dark:text-red-400 dark:hover:bg-red-900/20 [[data-appearance]:not([data-appearance=default])_&]:rounded-[var(--appearance-control-radius)]';
+  const iconButton = 'appearance-icon-control p-2 text-subtle transition-colors hover:bg-surface-raised hover:text-control dark:hover:bg-surface-raised dark:hover:text-control [[data-appearance]:not([data-appearance=default])_&]:hover:text-control disabled:opacity-50';
+  const menuClass = 'absolute right-0 z-20 w-60 max-h-80 overflow-y-auto rounded-md border border-border bg-surface py-1 shadow-lg [[data-appearance]:not([data-appearance=default])_&]:rounded-[var(--appearance-panel-radius)] [[data-appearance]:not([data-appearance=default])_&]:shadow-none';
   const toggleMenu = (id: string) => setOpenMenu(current => current === id ? null : id);
   const run = (action: () => void) => { setOpenMenu(null); action(); };
   const singleMessage = detail?.conversation.message_count === 1;
   const latestMessage = detail?.messages[detail.messages.length - 1];
-  return <div className="flex h-full flex-col bg-surface text-foreground dark:text-search-foreground [[data-appearance=soft]_&]:text-foreground [[data-appearance=soft]_&]:font-[family-name:var(--appearance-font)]">
+  return <div className="flex h-full flex-col bg-surface text-foreground dark:text-search-foreground [[data-appearance]:not([data-appearance=default])_&]:text-foreground [[data-appearance]:not([data-appearance=default])_&]:font-[family-name:var(--appearance-font)]">
     <Header {...headerProps} title={t(`${folder}.title`)} onRefresh={() => { void list(); if (current.current) void load(current.current); }} isRefreshing={loading} />
     {error && <div role="alert" className="border-b border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-900/20 dark:text-red-300">{error}</div>}
     <div className="flex min-h-0 flex-1">
       <div className={`w-full shrink-0 overflow-y-auto border-r border-border lg:w-96 ${selected ? 'hidden lg:block' : ''}`}>
-        {rows.map(row => <button type="button" key={row.id} onClick={() => open(row.id)} className={`block w-full border-b border-l-4 border-b-border p-4 text-left transition-colors [[data-appearance=soft]_&]:rounded-[var(--appearance-panel-radius)] [[data-appearance=soft]_&]:p-[var(--appearance-panel-padding)] ${selected === row.id ? 'border-l-accent bg-accent-soft dark:border-l-accent-strong dark:bg-accent-soft/20 [[data-appearance=soft]_&]:border-l-accent [[data-appearance=soft]_&]:dark:bg-accent-soft' : `border-l-transparent hover:bg-canvas dark:hover:bg-surface-raised ${row.unread_count ? 'bg-accent-soft/30 dark:bg-accent-soft/10 [[data-appearance=soft]_&]:dark:bg-accent-soft/10' : ''}`}`}>
+        {rows.map(row => <button type="button" key={row.id} onClick={() => open(row.id)} className={`block w-full border-b border-l-4 border-b-border p-4 text-left transition-colors [[data-appearance]:not([data-appearance=default])_&]:rounded-[var(--appearance-panel-radius)] [[data-appearance]:not([data-appearance=default])_&]:p-[var(--appearance-panel-padding)] ${selected === row.id ? 'border-l-accent bg-accent-soft dark:border-l-accent-strong dark:bg-accent-soft/20 [[data-appearance]:not([data-appearance=default])_&]:border-l-accent [[data-appearance]:not([data-appearance=default])_&]:dark:bg-accent-soft' : `border-l-transparent hover:bg-canvas dark:hover:bg-surface-raised ${row.unread_count ? 'bg-accent-soft/30 dark:bg-accent-soft/10 [[data-appearance]:not([data-appearance=default])_&]:dark:bg-accent-soft/10' : ''}`}`}>
           <div className="flex items-start gap-3">
-            {row.unread_count ? <Mail className="mt-0.5 h-5 w-5 shrink-0 text-accent" /> : <MailOpen className="mt-0.5 h-5 w-5 shrink-0 text-dim dark:text-subtle [[data-appearance=soft]_&]:dark:text-dim" />}
+            {row.unread_count ? <Mail className="mt-0.5 h-5 w-5 shrink-0 text-accent" /> : <MailOpen className="mt-0.5 h-5 w-5 shrink-0 text-dim dark:text-subtle [[data-appearance]:not([data-appearance=default])_&]:dark:text-dim" />}
             <div className="min-w-0 flex-1">
               <div className="mb-1 flex items-center justify-between gap-2">
                 <span className={`truncate text-sm text-foreground ${row.unread_count ? 'font-semibold' : 'font-medium'}`}>{row.preview.type === 'incoming' ? row.preview.from_email : t('conversation.toAddress', { address: row.preview.to_email })}</span>
@@ -340,12 +340,12 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
           </div>
         </button>)}
         {!loading && !rows.length && <div className="flex h-64 flex-col items-center justify-center gap-3 text-subtle"><Mail className="h-12 w-12 opacity-50" /><p>{t('conversation.empty')}</p></div>}
-        {rows.length < total && <button type="button" className="w-full px-4 py-3 text-sm font-medium text-accent hover:bg-canvas disabled:opacity-50 dark:hover:bg-surface-raised [[data-appearance=soft]_&]:rounded-[var(--appearance-control-radius)]" disabled={loading} onClick={() => void list(true)}>{t('conversation.loadMore')}</button>}
+        {rows.length < total && <button type="button" className="w-full px-4 py-3 text-sm font-medium text-accent hover:bg-canvas disabled:opacity-50 dark:hover:bg-surface-raised [[data-appearance]:not([data-appearance=default])_&]:rounded-[var(--appearance-control-radius)]" disabled={loading} onClick={() => void list(true)}>{t('conversation.loadMore')}</button>}
       </div>
       <div className={`min-w-0 flex-1 flex-col overflow-y-auto ${selected ? 'flex' : 'hidden lg:flex'}`}>
         {detail && selected ? <>
           <div>
-            <div className="flex items-end gap-1 border-b border-border px-2 py-2 sm:px-4 [[data-appearance=soft]_&]:py-[var(--appearance-control-padding-block)]">
+            <div className="flex items-end gap-1 border-b border-border px-2 py-2 sm:px-4 [[data-appearance]:not([data-appearance=default])_&]:py-[var(--appearance-control-padding-block)]">
               <button type="button" className={iconButton} onClick={close} aria-label={t('detail.close')} title={t('detail.close')}><ArrowLeft className="h-4 w-4" /></button>
               <button type="button" className={iconButton} disabled={busy} onClick={() => void mutate('pin', !detail.conversation.is_pinned)} aria-label={t(detail.conversation.is_pinned ? 'conversation.unpin' : 'conversation.pin')} title={t(detail.conversation.is_pinned ? 'conversation.unpin' : 'conversation.pin')}><Pin className="h-4 w-4" /></button>
               <button type="button" className={iconButton} disabled={busy} onClick={() => void mutate('priority', !detail.conversation.is_priority)} aria-label={t(detail.conversation.is_priority ? 'conversation.removePriority' : 'conversation.priority')} title={t(detail.conversation.is_priority ? 'conversation.removePriority' : 'conversation.priority')}><Flag className={`h-4 w-4 ${detail.conversation.is_priority ? 'fill-current text-rose-600 dark:text-rose-400' : ''}`} /></button>
@@ -375,10 +375,10 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
                 </div>}
               </div>
             </div>
-            <h2 className="appearance-heading break-words px-4 py-4 text-lg text-foreground sm:px-6 sm:text-xl [[data-appearance=soft]_&]:py-[var(--appearance-panel-padding)]">{detail.conversation.subject}</h2>
+            <h2 className="appearance-heading break-words px-4 py-4 text-lg text-foreground sm:px-6 sm:text-xl [[data-appearance]:not([data-appearance=default])_&]:py-[var(--appearance-panel-padding)]">{detail.conversation.subject}</h2>
           </div>
           <div className="flex flex-1 flex-col gap-3">
-            {loaded.current?.id === selected && loaded.current.offset > 0 && <button type="button" className="w-full px-4 py-3 text-left text-sm font-medium text-accent hover:bg-accent-soft disabled:opacity-50 dark:hover:bg-surface-raised/20 sm:px-6 [[data-appearance=soft]_&]:rounded-[var(--appearance-control-radius)] [[data-appearance=soft]_&]:dark:hover:bg-accent-soft" disabled={busy} onClick={() => void load(selected, true)}>{t('conversation.loadOlder')}</button>}
+            {loaded.current?.id === selected && loaded.current.offset > 0 && <button type="button" className="w-full px-4 py-3 text-left text-sm font-medium text-accent hover:bg-accent-soft disabled:opacity-50 dark:hover:bg-surface-raised/20 sm:px-6 [[data-appearance]:not([data-appearance=default])_&]:rounded-[var(--appearance-control-radius)] [[data-appearance]:not([data-appearance=default])_&]:dark:hover:bg-accent-soft" disabled={busy} onClick={() => void load(selected, true)}>{t('conversation.loadOlder')}</button>}
             {detail.messages.map((message, index) => {
               const isExpanded = expanded.has(message.id);
               const replyHref = composeLink('reply', message, addresses(message.recipients?.from)[0] || message.from_email);
@@ -392,7 +392,7 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
                   </button>
                   <div className="flex shrink-0 items-center gap-0.5">
                     <button type="button" className={iconButton} disabled={busy} onClick={() => void mutate('star', !message.is_starred, message.id)} title={t(message.is_starred ? 'detail.unstar' : 'detail.star')} aria-label={t(message.is_starred ? 'detail.unstar' : 'detail.star')}><Star className={`h-[18px] w-[18px] ${message.is_starred ? 'fill-current text-amber-500' : ''}`} /></button>
-                    <a className="appearance-icon-control inline-flex items-center justify-center p-2 text-accent hover:bg-accent-soft dark:hover:bg-surface-raised/20 [[data-appearance=soft]_&]:dark:hover:bg-accent-soft" href={replyHref} title={t('conversation.reply')} aria-label={t('conversation.reply')}><Reply className="h-[18px] w-[18px]" /></a>
+                    <a className="appearance-icon-control inline-flex items-center justify-center p-2 text-accent hover:bg-accent-soft dark:hover:bg-surface-raised/20 [[data-appearance]:not([data-appearance=default])_&]:dark:hover:bg-accent-soft" href={replyHref} title={t('conversation.reply')} aria-label={t('conversation.reply')}><Reply className="h-[18px] w-[18px]" /></a>
                     <div className="relative" data-mail-menu>
                       <button type="button" className={iconButton} onClick={() => toggleMenu(message.id)} title={t('detail.actions')} aria-label={t('detail.actions')} aria-expanded={openMenu === message.id}><MoreVertical className="h-[18px] w-[18px]" /></button>
                       {openMenu === message.id && <div className={`${menuClass} ${index >= 2 && index >= detail.messages.length - 2 ? 'bottom-full mb-1' : 'top-full mt-1'}`}>
@@ -416,12 +416,12 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
                   </div>
                 </div>
                 {isExpanded && <div className="px-4 py-4 sm:px-6">
-                  {message.html_body && /<\/?[a-z][^>]*>/i.test(message.html_body) ? <MailHtmlFrame email={message} title={t('conversation.messageNumber', { count: index + 1 })} className="w-full border-0 bg-transparent" /> : <p className="whitespace-pre-wrap break-words text-sm text-foreground dark:text-control [[data-appearance=soft]_&]:text-foreground">{message.html_body || message.body}</p>}
+                  {message.html_body && /<\/?[a-z][^>]*>/i.test(message.html_body) ? <MailHtmlFrame email={message} title={t('conversation.messageNumber', { count: index + 1 })} className="w-full border-0 bg-transparent" /> : <p className="whitespace-pre-wrap break-words text-sm text-foreground dark:text-control [[data-appearance]:not([data-appearance=default])_&]:text-foreground">{message.html_body || message.body}</p>}
                   {!!message.attachments?.length && <div className="mt-4 border-t border-border pt-4">
-                    <div className="flex items-center gap-2 text-sm font-medium text-control dark:text-muted [[data-appearance=soft]_&]:text-muted"><Paperclip className="h-4 w-4" />{t('detail.attachments', { count: message.attachments.length })}</div>
+                    <div className="flex items-center gap-2 text-sm font-medium text-control dark:text-muted [[data-appearance]:not([data-appearance=default])_&]:text-muted"><Paperclip className="h-4 w-4" />{t('detail.attachments', { count: message.attachments.length })}</div>
                     <div className="mt-2 space-y-2">{message.attachments.map((attachment, i) => <div key={i} className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted dark:text-subtle">
-                      <span className="min-w-0 break-all">{attachment.filename} <span className="whitespace-nowrap text-dim dark:text-subtle [[data-appearance=soft]_&]:dark:text-dim">({sizeFormatter.format(attachment.size / 1024)} {t('detail.kilobytes')})</span></span>
-                      <a className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium text-accent hover:bg-accent-soft dark:hover:bg-surface-raised/20 [[data-appearance=soft]_&]:rounded-[var(--appearance-control-radius)] [[data-appearance=soft]_&]:dark:hover:bg-accent-soft" href={`/api/emails/${encodeURIComponent(message.id)}/attachments/${i}`} download title={t('detail.downloadAttachment', { filename: attachment.filename })} aria-label={t('detail.downloadAttachment', { filename: attachment.filename })}><Download className="h-4 w-4" />{t('detail.download')}</a>
+                      <span className="min-w-0 break-all">{attachment.filename} <span className="whitespace-nowrap text-dim dark:text-subtle [[data-appearance]:not([data-appearance=default])_&]:dark:text-dim">({sizeFormatter.format(attachment.size / 1024)} {t('detail.kilobytes')})</span></span>
+                      <a className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium text-accent hover:bg-accent-soft dark:hover:bg-surface-raised/20 [[data-appearance]:not([data-appearance=default])_&]:rounded-[var(--appearance-control-radius)] [[data-appearance]:not([data-appearance=default])_&]:dark:hover:bg-accent-soft" href={`/api/emails/${encodeURIComponent(message.id)}/attachments/${i}`} download title={t('detail.downloadAttachment', { filename: attachment.filename })} aria-label={t('detail.downloadAttachment', { filename: attachment.filename })}><Download className="h-4 w-4" />{t('detail.download')}</a>
                     </div>)}</div>
                   </div>}
                 </div>}

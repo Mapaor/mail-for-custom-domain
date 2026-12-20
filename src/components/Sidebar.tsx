@@ -98,7 +98,7 @@ export default function Sidebar() {
       {/* Mobile Menu Button */}
       <button
         onClick={() => setIsMobileMenuOpen(true)}
-        className="lg:hidden fixed top-3 left-3 mt-auto mb-auto  z-40 p-2 bg-surface border border-outline appearance-icon-control shadow-lg [[data-appearance=soft]_&]:shadow-none"
+        className="lg:hidden fixed top-3 left-3 mt-auto mb-auto  z-40 p-2 bg-surface border border-outline appearance-icon-control shadow-lg [[data-appearance]:not([data-appearance=default])_&]:shadow-none"
         aria-label={t('sidebar.openMenu')}
       >
         <Menu className="w-6 h-6 mr-auto ml-auto text-control" />

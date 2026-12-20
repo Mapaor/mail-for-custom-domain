@@ -281,7 +281,7 @@ export default function SettingsPage() {
       <div className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8 bg-canvas">
         <div className="max-w-2xl mx-auto">
           {/* Profile Info */}
-          <div className="bg-surface rounded-[var(--appearance-panel-radius)] shadow [html[data-appearance=soft]_&]:shadow-none p-6 mb-6">
+          <div className="bg-surface rounded-[var(--appearance-panel-radius)] shadow [html:not([data-appearance=default])_&]:shadow-none p-6 mb-6">
         <h2 className="text-xl appearance-heading mb-4 text-foreground">{t('settings.emailAccount')}</h2>
         <div className="space-y-3">
           <div>
@@ -306,7 +306,7 @@ export default function SettingsPage() {
 
 
       {/* Forwarding Settings */}
-      <div className="bg-surface rounded-[var(--appearance-panel-radius)] shadow [html[data-appearance=soft]_&]:shadow-none p-6">
+      <div className="bg-surface rounded-[var(--appearance-panel-radius)] shadow [html:not([data-appearance=default])_&]:shadow-none p-6">
         <h2 className="text-xl appearance-heading mb-4 text-foreground">{t('settings.emailForwarding')}</h2>
         <p className="text-muted dark:text-subtle mb-4">
           {t('settings.forwardingDescription')}
@@ -376,7 +376,7 @@ export default function SettingsPage() {
       </div>
 
       {/* Password Settings */}
-      <div className="mt-6 bg-surface rounded-[var(--appearance-panel-radius)] shadow [html[data-appearance=soft]_&]:shadow-none p-6">
+      <div className="mt-6 bg-surface rounded-[var(--appearance-panel-radius)] shadow [html:not([data-appearance=default])_&]:shadow-none p-6">
         <h2 className="text-xl appearance-heading mb-4 text-foreground">{t('settings.security')}</h2>
         <form onSubmit={handleChangePassword} className="space-y-4">
           {passwordMessage && (
@@ -403,7 +403,7 @@ export default function SettingsPage() {
       </div>
 
       {/* Danger Zone */}
-      <div className="mt-8 bg-surface rounded-[var(--appearance-panel-radius)] shadow [html[data-appearance=soft]_&]:shadow-none p-6 border border-red-600 dark:border-red-800">
+      <div className="mt-8 bg-surface rounded-[var(--appearance-panel-radius)] shadow [html:not([data-appearance=default])_&]:shadow-none p-6 border border-red-600 dark:border-red-800">
         <h2 className="text-xl appearance-heading text-red-600 dark:text-red-500 mb-4">{t('settings.dangerZone')}</h2>
         <p className="text-muted dark:text-subtle mb-4">
           {t('settings.dangerDescription')}

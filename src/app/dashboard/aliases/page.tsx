@@ -296,7 +296,7 @@ export default function AliasManagementPage() {
             </div>
           )}
 
-          <section ref={formSectionRef} className="scroll-mt-4 rounded-[var(--appearance-panel-radius)] border border-border bg-surface p-4 shadow-sm [html[data-appearance=soft]_&]:shadow-none sm:p-6">
+          <section ref={formSectionRef} className="scroll-mt-4 rounded-[var(--appearance-panel-radius)] border border-border bg-surface p-4 shadow-sm [html:not([data-appearance=default])_&]:shadow-none sm:p-6">
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
                 <h2 className="text-lg appearance-heading text-foreground">
@@ -357,7 +357,7 @@ export default function AliasManagementPage() {
             </form>
           </section>
 
-          <section className="overflow-hidden rounded-[var(--appearance-panel-radius)] border border-border bg-surface shadow-sm [html[data-appearance=soft]_&]:shadow-none dark:border-border dark:bg-surface">
+          <section className="overflow-hidden rounded-[var(--appearance-panel-radius)] border border-border bg-surface shadow-sm [html:not([data-appearance=default])_&]:shadow-none dark:border-border dark:bg-surface">
             <div className="flex items-center justify-between border-b border-border px-4 py-4 dark:border-border sm:px-6">
               <div>
                 <h2 className="text-lg appearance-heading text-foreground">{t('aliases.activeRules')}</h2>

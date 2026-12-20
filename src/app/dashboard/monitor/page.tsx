@@ -94,7 +94,7 @@ export default function WebhookMonitorPage() {
 
           {/* Webhook Logs */}
           {logs.length === 0 ? (
-            <div className="bg-surface rounded-[var(--appearance-panel-radius)] shadow-sm [html[data-appearance=soft]_&]:shadow-none border border-border p-12 text-center">
+            <div className="bg-surface rounded-[var(--appearance-panel-radius)] shadow-sm [html:not([data-appearance=default])_&]:shadow-none border border-border p-12 text-center">
               <Clock className="w-16 h-16 mx-auto mb-4 text-dim" />
               <h3 className="text-lg appearance-heading text-foreground mb-2">{t('monitor.empty')}</h3>
               <p className="text-muted dark:text-subtle mb-4">
@@ -108,7 +108,7 @@ export default function WebhookMonitorPage() {
               </button>
             </div>
           ) : (
-            <div className="bg-surface rounded-[var(--appearance-panel-radius)] shadow-sm [html[data-appearance=soft]_&]:shadow-none border border-border overflow-hidden">
+            <div className="bg-surface rounded-[var(--appearance-panel-radius)] shadow-sm [html:not([data-appearance=default])_&]:shadow-none border border-border overflow-hidden">
               <div className="px-6 py-4 border-b border-border bg-canvas">
                 <h3 className="font-semibold text-foreground">
                   {t('monitor.recentDeliveries', {count: logs.length})}

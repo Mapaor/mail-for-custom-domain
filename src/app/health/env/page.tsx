@@ -215,7 +215,7 @@ export default function EnvironmentHealthPage() {
 
   return (
     <main className="min-h-screen bg-canvas px-4 py-12 text-foreground">
-      <section className="mx-auto w-full max-w-2xl rounded-xl border border-border bg-surface p-6 shadow-sm [[data-appearance=soft]_&]:shadow-none dark:border-border sm:p-8">
+      <section className="mx-auto w-full max-w-2xl rounded-xl border border-border bg-surface p-6 shadow-sm [[data-appearance]:not([data-appearance=default])_&]:shadow-none dark:border-border sm:p-8">
         <h1 className="text-2xl font-semibold">{t('title')}</h1>
         <p className="mt-2 text-sm text-muted dark:text-subtle">
           {t('description')}

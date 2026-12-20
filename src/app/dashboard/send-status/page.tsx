@@ -36,7 +36,7 @@ export default function SendStatusPage() {
     <Header title={t('title')} onRefresh={() => void refresh()} isRefreshing={loading} />
     <div className="flex-1 overflow-auto bg-canvas p-4 sm:p-6 lg:p-8">
       <div className="mx-auto max-w-3xl space-y-5">
-        <div className="appearance-panel border border-border bg-surface shadow-sm [html[data-appearance=soft]_&]:shadow-none sm:p-6">
+        <div className="appearance-panel border border-border bg-surface shadow-sm [html:not([data-appearance=default])_&]:shadow-none sm:p-6">
           <div className="flex items-start gap-3">
             <FileText className="mt-0.5 h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
             <div>
@@ -49,14 +49,14 @@ export default function SendStatusPage() {
         </div>
         {error && <div role="alert" className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-900/20 dark:text-red-300"><AlertCircle className="h-5 w-5 shrink-0" aria-hidden="true" />{t('error')}</div>}
         {loading && attempts.length === 0 && !error && <p role="status" className="p-4 text-sm text-subtle">{t('loading')}</p>}
-        {!loading && !error && attempts.length === 0 && <div className="rounded-lg border border-border bg-surface px-4 py-10 text-center text-subtle shadow-sm [html[data-appearance=soft]_&]:shadow-none"><Clock3 className="mx-auto mb-3 h-10 w-10 opacity-50" aria-hidden="true" /><p>{t('empty')}</p></div>}
+        {!loading && !error && attempts.length === 0 && <div className="rounded-lg border border-border bg-surface px-4 py-10 text-center text-subtle shadow-sm [html:not([data-appearance=default])_&]:shadow-none"><Clock3 className="mx-auto mb-3 h-10 w-10 opacity-50" aria-hidden="true" /><p>{t('empty')}</p></div>}
         {!error && attempts.length > 0 && <ul className="space-y-3">{attempts.map(attempt => {
           const accepted = attempt.status === 'accepted';
           const failed = attempt.status === 'failed' || attempt.status === 'rejected';
           const pending = attempt.status === 'prepared' || attempt.status === 'pending' || attempt.status === 'submitting';
           const statusClass = accepted ? 'bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-300' : failed ? 'bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-300' : pending ? 'bg-accent-soft text-accent-hover dark:bg-[var(--appearance-accent-soft)]/20 dark:text-[color-mix(in_srgb,var(--appearance-accent-soft-foreground),var(--appearance-accent-strong)_30%)]' : 'bg-amber-50 text-amber-800 dark:bg-amber-900/20 dark:text-amber-300';
           const StatusIcon = accepted ? CheckCircle2 : failed ? XCircle : pending ? Clock3 : AlertTriangle;
-          return <li key={attempt.id} className="appearance-panel border border-border bg-surface shadow-sm [html[data-appearance=soft]_&]:shadow-none sm:p-5">
+          return <li key={attempt.id} className="appearance-panel border border-border bg-surface shadow-sm [html:not([data-appearance=default])_&]:shadow-none sm:p-5">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <h3 className="min-w-0 flex-1 break-words font-medium text-foreground">{attempt.subject || t('noSubject')}</h3>
               <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${statusClass}`}><StatusIcon className="h-4 w-4" aria-hidden="true" />{labels[attempt.status] || t('unknown')}</span>

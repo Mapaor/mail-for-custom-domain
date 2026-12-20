@@ -235,7 +235,7 @@ function ComposeForm() {
   return <div className="flex h-full flex-col">
     <Header title={isForward ? (action === 'forward-all' ? 'Forward all' : 'Forward') : t(source ? 'compose.replyTitle' : 'compose.title')} />
     <div className="flex-1 overflow-auto bg-canvas p-4 sm:p-6 lg:p-8">
-      <form className="mx-auto max-w-3xl space-y-4 appearance-panel border border-border bg-surface shadow-sm [html[data-appearance=soft]_&]:shadow-none sm:space-y-6 sm:p-6" onSubmit={e => { e.preventDefault(); void send(); }}>
+      <form className="mx-auto max-w-3xl space-y-4 appearance-panel border border-border bg-surface shadow-sm [html:not([data-appearance=default])_&]:shadow-none sm:space-y-6 sm:p-6" onSubmit={e => { e.preventDefault(); void send(); }}>
         <fieldset disabled={sending || checking} className="space-y-4 sm:space-y-6 disabled:opacity-60">
           {source && !isForward && <div className="rounded-lg border border-[color-mix(in_srgb,var(--appearance-accent-soft),var(--appearance-accent)_25%)] bg-accent-soft px-4 py-3 text-sm text-accent-hover dark:border-accent-soft dark:bg-[var(--appearance-accent-soft)]/20 dark:text-[color-mix(in_srgb,var(--appearance-accent-soft-foreground),var(--appearance-accent-strong)_30%)]">{t('compose.replyNotice')}</div>}
           {isForward && <div className="rounded-lg border border-[color-mix(in_srgb,var(--appearance-accent-soft),var(--appearance-accent)_25%)] bg-accent-soft px-4 py-3 text-sm text-accent-hover dark:border-accent-soft dark:bg-[var(--appearance-accent-soft)]/20 dark:text-[color-mix(in_srgb,var(--appearance-accent-soft-foreground),var(--appearance-accent-strong)_30%)]">{action === 'forward-all' ? 'Forward all messages in this conversation. Add recipients and an optional introduction.' : 'Forward this message. Add recipients and an optional introduction.'}</div>}
@@ -262,7 +262,7 @@ function ComposeForm() {
               <div className="flex gap-1 rounded-lg bg-surface-raised p-1 dark:bg-surface-raised">
                 {(['text', 'html'] as const).map(format => <button
                   key={format} type="button" onClick={() => setMessageFormat(format)} aria-pressed={messageFormat === format}
-                  className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${messageFormat === format ? 'bg-surface text-accent shadow-sm [html[data-appearance=soft]_&]:shadow-none dark:bg-border-strong' : 'text-muted hover:text-foreground dark:hover:text-control'}`}
+                  className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${messageFormat === format ? 'bg-surface text-accent shadow-sm [html:not([data-appearance=default])_&]:shadow-none dark:bg-border-strong' : 'text-muted hover:text-foreground dark:hover:text-control'}`}
                 >{t(format === 'text' ? 'compose.plainText' : 'compose.html')}</button>)}
               </div>
             </div>
