@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { neon } from '@neondatabase/serverless';
 import { NextRequest, NextResponse } from 'next/server';
 import { isPushConfigured } from '@/lib/push';
+import { findAliasWebhookUrl } from '@/lib/mail/webhook-endpoints';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -148,7 +149,7 @@ async function verifyCloudflare(): Promise<{
       return {
         token: { status: 'valid' },
         zone: { status: 'valid', message: 'Cloudflare token can read DNS records in this zone; DNS edit permission was not tested' },
-        adminDns: checkAdminForwardEmailDns(records, apexDomain),
+        adminDns: await checkAdminForwardEmailDns(records, apexDomain),
         spf: checkSpfDns(records, apexDomain),
         dkim,
         dmarc,
@@ -210,7 +211,7 @@ async function verifyCloudflare(): Promise<{
   }
 }
 
-function checkAdminForwardEmailDns(records: unknown[], apexDomain: string): EnvCheck {
+async function checkAdminForwardEmailDns(records: unknown[], apexDomain: string): Promise<EnvCheck> {
   const normalizedApex = (apexDomain.endsWith('.') ? apexDomain.slice(0, -1) : apexDomain).toLowerCase();
   const adminRecords: string[][] = [];
 
@@ -246,13 +247,22 @@ function checkAdminForwardEmailDns(records: unknown[], apexDomain: string): EnvC
     return { status: 'warning', message: 'Multiple admin ForwardEmail TXT records exist; remove the old manual record after app signup' };
   }
 
-  const expectedWebhook = `${process.env.NEXT_PUBLIC_SITE_URL || 'https://mail.example.com'}/api/webhooks/incomingMail`;
+  let expectedWebhook: string | null;
+  try {
+    expectedWebhook = await findAliasWebhookUrl('admin');
+  } catch {
+    return { status: 'unverified', message: 'Neon database verification request failed' };
+  }
+  // Health checks must never provision a token or change the delivery configuration.
+  if (!expectedWebhook) {
+    return { status: 'warning', message: 'The admin alias has no stored per-user webhook endpoint; run the admin webhook DNS migration' };
+  }
   if (adminRecords[0].includes(expectedWebhook)) return { status: 'valid' };
   if (adminRecords[0].some((target) => {
     const normalizedTarget = target.toLowerCase();
     return normalizedTarget.startsWith('https://') || normalizedTarget.startsWith('http://');
   })) {
-    return { status: 'warning', message: 'The admin TXT webhook URL does not match the configured site URL' };
+    return { status: 'warning', message: 'The admin TXT webhook URL does not match the admin-owned per-user endpoint; run the admin webhook DNS migration' };
   }
   return { status: 'warning', message: 'The admin TXT only contains the manual forward; it has no app webhook' };
 }
@@ -667,6 +677,7 @@ async function verifyNeonDatabase(): Promise<Record<string, EnvCheck>> {
     'public.conversation_redirects',
     'public.email_references',
     'public.mail_delivery_keys',
+    'public.mail_webhook_endpoints',
     'public.mail_attachments',
     'public.email_attachments',
     'public.mail_cleanup',
@@ -695,6 +706,7 @@ async function verifyNeonDatabase(): Promise<Record<string, EnvCheck>> {
       to_regclass('public.conversation_redirects') IS NOT NULL AS conversation_redirects_exists,
       to_regclass('public.email_references') IS NOT NULL AS email_references_exists,
       to_regclass('public.mail_delivery_keys') IS NOT NULL AS mail_delivery_keys_exists,
+      to_regclass('public.mail_webhook_endpoints') IS NOT NULL AS mail_webhook_endpoints_exists,
       to_regclass('public.mail_attachments') IS NOT NULL AS mail_attachments_exists,
       to_regclass('public.email_attachments') IS NOT NULL AS email_attachments_exists,
       to_regclass('public.mail_cleanup') IS NOT NULL AS mail_cleanup_exists,
@@ -791,6 +803,7 @@ export async function GET(request: NextRequest) {
     emailsTable: neonDatabaseChecks['public.emails'],
     profilesTable: neonDatabaseChecks['public.profiles'],
     pushSubscriptionsTable: neonDatabaseChecks['public.push_subscriptions'],
+    mailWebhookEndpointsTable: neonDatabaseChecks['public.mail_webhook_endpoints'],
     conversationsTable: neonDatabaseChecks['public.conversations'],
     conversationRedirectsTable: neonDatabaseChecks['public.conversation_redirects'],
     emailReferencesTable: neonDatabaseChecks['public.email_references'],

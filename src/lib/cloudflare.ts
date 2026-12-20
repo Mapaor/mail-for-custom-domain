@@ -2,6 +2,8 @@
  * Cloudflare API integration for managing DNS records
  */
 
+import { getAliasWebhookUrl, isAppWebhookUrl } from '@/lib/mail/webhook-endpoints';
+
 import {
   isEmailForwardingTarget,
   MAX_FORWARD_EMAIL_DESTINATIONS_PER_RECORD,
@@ -15,17 +17,19 @@ import {
 const CLOUDFLARE_API_KEY = process.env.CLOUDFLARE_API_KEY;
 const CLOUDFLARE_ZONE_ID = process.env.CLOUDFLARE_ZONE_ID;
 const CLOUDFLARE_API_URL = 'https://api.cloudflare.com/client/v4';
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://mail.example.com';
+
 const APEX_DOMAIN = (process.env.NEXT_PUBLIC_APEX_DOMAIN || 'example.com').replace(/\.$/, '').toLowerCase();
 
 type CloudflareDNSRecord = ForwardEmailDnsRecord;
 
-export function getForwardEmailWebhookUrl(): string {
-  return `${SITE_URL.replace(/\/$/, '')}/api/webhooks/incomingMail`;
-}
 
 function normalizeRecipientKey(recipient: string): string {
-  return recipient.trim().toLowerCase().replace(/\/{2,}api\/webhooks\/incomingmail\/?$/, '/api/webhooks/incomingmail');
+  const trimmed = recipient.trim();
+  if (/^https?:\/\//i.test(trimmed)) {
+    // URL paths (including base64url routing tokens) are case-sensitive.
+    return new URL(trimmed).href;
+  }
+  return trimmed.toLowerCase();
 }
 
 /**
@@ -38,8 +42,8 @@ export function isAutoRegisterEnabled(): boolean {
 /**
  * Build ForwardEmail DNS record content
  */
-export function buildForwardEmailDNS(alias: string, forwardTo?: string): string {
-  const webhookUrl = getForwardEmailWebhookUrl();
+export async function buildForwardEmailDNS(alias: string, forwardTo?: string): Promise<string> {
+  const webhookUrl = await getAliasWebhookUrl(alias);
   
   if (forwardTo) {
     return `"forward-email=${alias}:${forwardTo},${alias}:${webhookUrl}"`;
@@ -145,10 +149,10 @@ export async function createForwardEmailDNS(
     };
   }
 
-  const content = buildForwardEmailDNS(alias, forwardTo);
+  const content = await buildForwardEmailDNS(alias, forwardTo);
 
   try {
-    console.log('Creating Cloudflare DNS record:', { alias, content });
+    console.log('Creating Cloudflare DNS record:', { alias });
 
     const response = await fetch(
       `${CLOUDFLARE_API_URL}/zones/${CLOUDFLARE_ZONE_ID}/dns_records`,
@@ -436,19 +440,17 @@ export async function ensureForwardEmailAlias(
     return { success: false, error: listed.error || 'Failed to list DNS records' };
   }
 
-  const additions = [forwardTo, getForwardEmailWebhookUrl()].filter((value): value is string => !!value);
-  const result = await updateForwardEmailRecords(alias, () => false, additions);
+  const webhookUrl = await getAliasWebhookUrl(alias);
+  const additions = [forwardTo, webhookUrl].filter((value): value is string => !!value);
+  // Replace legacy and stale app endpoints, preserving external forwarding targets.
+  const result = await updateForwardEmailRecords(alias, isAppWebhookUrl, additions);
   if (!result.success) return result;
   const record = listed.records.find((candidate) => parseForwardEmailRecord(candidate).some((entry) => entry.alias === alias.toLowerCase()));
   return { success: true, record };
 }
 
 export async function removeForwardEmailAppWebhook(alias: string): Promise<{ success: boolean; error?: string }> {
-  const webhook = normalizeRecipientKey(getForwardEmailWebhookUrl());
-  const result = await updateForwardEmailRecords(
-    alias,
-    (recipient) => normalizeRecipientKey(recipient) === webhook,
-  );
+  const result = await updateForwardEmailRecords(alias, isAppWebhookUrl);
   return { success: result.success, error: result.error };
 }
 

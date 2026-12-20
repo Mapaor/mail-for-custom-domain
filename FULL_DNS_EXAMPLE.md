@@ -39,11 +39,9 @@ default._bimi.fisica.cat | TXT | "v=BIMI1; l=https://mail.fisica.cat/bimi/logo.s
 ```
 
 FORWARD EMAIL EXAMPLE RECORDS
-
-*Remember these are added automatically when users sing up or when they modify their forward email in settings, always via the web app, you do not add these manually.*
 ```
-fisica.cat | TXT | "forward-email=admin:pardo.marti@gmail.com,admin:https://mail.fisica.cat/api/webhooks/incomingMail" | DNS Only | 1h
-fisica.cat | TXT | "forward-email=marti:marti.pardo.02@gmail.com,marti:https://mail.fisica.cat/api/webhooks/incomingMail" | DNS Only | 1h
+fisica.cat | TXT | "forward-email=admin:pardo.marti@gmail.com,admin:https://mail.fisica.cat/api/webhooks/incomingMail/<admin-token>" | DNS Only | 1h
+fisica.cat | TXT | "forward-email=marti:marti.pardo.02@gmail.com,marti:https://mail.fisica.cat/api/webhooks/incomingMail/<marti-token>" | DNS Only | 1h
 ```
 
 RESEND SETUP (OPTIONAL)

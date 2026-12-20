@@ -158,7 +158,6 @@ After running the query the user will have access to admin pages such as User Ma
 
 Besides that in the Neon Consosle > Better Auth right click the admin@yourdomain.com user and choose 'Make admin'. This makes it a "superadmin", preventing other admins deleting  this user. ->  {Needs manual checking}
 
-
 ### 6. Optional steps
 
 - Setting up Resend following the [RESEND_GUIDE](RESEND_GUIDE.md).

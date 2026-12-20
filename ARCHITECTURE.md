@@ -37,16 +37,21 @@ sequenceDiagram
     participant DB as Neon
 
     Sender->>FE: Send to alias@example.com
-    FE->>Hook: POST /api/webhooks/incomingMail
+    FE->>Hook: POST /api/webhooks/incomingMail/{user-token}
     Hook->>Hook: Bound raw bytes and authenticate provider
     Hook->>Hook: Parse headers and full envelope addresses
-    Hook->>DB: Resolve managed owner addresses
+    Hook->>DB: Resolve token owner and validate managed envelope addresses
     Hook->>Hook: Stage attachment bytes privately when present
     Hook->>DB: Atomically deduplicate, assign conversation and store references
     DB-->>Hook: Durable message result
     Hook-->>FE: 200 OK only after persistence
     Note over Hook,DB: Push runs after commit and cannot roll back mail
 ```
+
+Each profile has a stable 16-character endpoint token in the server-only
+`public.mail_webhook_endpoints` table. ForwardEmail DNS rules use that profile’s
+URL. The webhook authenticates ForwardEmail and verifies envelope recipients
+against the token owner. `GET /api/webhooks/incomingMail` is the admin log API.
 
 ## Sending email
 
