@@ -78,17 +78,17 @@ export default function SearchPage() {
     <Header title={t('title')} />
     <div className="min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6">
-        <form onSubmit={submit} className="flex gap-2">
+        <form onSubmit={submit} className="appearance-form-panel flex gap-2">
           <label htmlFor="mail-search" className="sr-only">{t('label')}</label>
-          <input id="mail-search" type="search" value={input} onChange={event => setInput(event.target.value)} maxLength={200} placeholder={t('placeholder')} className="appearance-search-input min-w-0 flex-1 border border-control-border bg-surface text-foreground focus:border-search-focus focus:outline-none dark:bg-canvas" />
-          <button type="submit" className="appearance-control flex items-center gap-2 bg-action font-medium text-accent-foreground hover:bg-action-hover"><Search className="h-4 w-4" />{t('button')}</button>
+          <input id="mail-search" type="search" value={input} onChange={event => setInput(event.target.value)} maxLength={200} placeholder={t('placeholder')} className="appearance-form-field appearance-search-input min-w-0 flex-1 border border-control-border bg-surface text-foreground focus:border-search-focus focus:outline-none dark:bg-canvas" />
+          <button type="submit" className="appearance-form-action appearance-control flex items-center gap-2 bg-action font-medium text-accent-foreground hover:bg-action-hover"><Search className="h-4 w-4" />{t('button')}</button>
         </form>
         {error && <p role="alert" className="mt-4 text-sm text-red-600 dark:text-red-400">{error}</p>}
         {loading && !results.length && <p role="status" className="mt-8 text-center text-subtle">{t('loading')}</p>}
         {!loading && query && !error && !total && <p className="mt-8 text-center text-subtle">{t('empty')}</p>}
         {results.length > 0 && <div className="mt-6 space-y-2">
           <p className="mb-4 text-sm text-subtle">{t('count', { count: total })}</p>
-          {results.map(row => <Link key={row.id} href={row.href} className="appearance-panel block border border-border hover:bg-control-hover">
+          {results.map(row => <Link key={row.id} href={row.href} className="appearance-search-result appearance-panel block border border-border hover:bg-control-hover">
             <div className="flex items-start gap-3">
               {row.unread_count ? <Mail className="mt-0.5 h-5 w-5 shrink-0 text-accent" /> : <MailOpen className="mt-0.5 h-5 w-5 shrink-0 text-dim" />}
               <div className="min-w-0 flex-1">

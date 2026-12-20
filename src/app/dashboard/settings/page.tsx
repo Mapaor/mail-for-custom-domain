@@ -281,7 +281,7 @@ export default function SettingsPage() {
       <div className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8 bg-canvas">
         <div className="max-w-2xl mx-auto">
           {/* Profile Info */}
-          <div className="bg-surface rounded-[var(--appearance-panel-radius)] shadow [html:not([data-appearance=default])_&]:shadow-none p-6 mb-6">
+          <div className="appearance-form-panel bg-surface rounded-[var(--appearance-panel-radius)] shadow [html:not([data-appearance=default])_&]:shadow-none p-6 mb-6">
         <h2 className="text-xl appearance-heading mb-4 text-foreground">{t('settings.emailAccount')}</h2>
         <div className="space-y-3">
           <div>
@@ -294,26 +294,26 @@ export default function SettingsPage() {
           </div>
         </div>
         <form onSubmit={handleSaveDisplayName} className="mt-5 space-y-3">
-          <div>
+          <div className="appearance-form-field">
             <label htmlFor="display-name" className="block text-sm font-medium text-control dark:text-muted mb-2">{t('settings.displayName')}</label>
             <input id="display-name" type="text" maxLength={200} value={displayName} onChange={event => setDisplayName(event.target.value)} className="w-full border border-border-strong dark:border-control-border appearance-control !px-4 bg-surface dark:bg-surface-raised text-foreground" />
             <p className="mt-1 text-sm text-subtle">{t('settings.displayNameDescription')}</p>
           </div>
           {displayNameMessage && <p role="status" className={`text-sm ${displayNameMessage.type === 'success' ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'}`}>{displayNameMessage.text}</p>}
-          <button type="submit" disabled={savingDisplayName} className="appearance-control !px-6 bg-action text-accent-foreground hover:bg-action-hover disabled:opacity-50 disabled:cursor-not-allowed">{savingDisplayName ? t('settings.saving') : t('settings.saveDisplayName')}</button>
+          <button type="submit" disabled={savingDisplayName} className="appearance-form-action appearance-control !px-6 bg-action text-accent-foreground hover:bg-action-hover disabled:opacity-50 disabled:cursor-not-allowed">{savingDisplayName ? t('settings.saving') : t('settings.saveDisplayName')}</button>
         </form>
       </div>
 
 
       {/* Forwarding Settings */}
-      <div className="bg-surface rounded-[var(--appearance-panel-radius)] shadow [html:not([data-appearance=default])_&]:shadow-none p-6">
+      <div className="appearance-form-panel bg-surface rounded-[var(--appearance-panel-radius)] shadow [html:not([data-appearance=default])_&]:shadow-none p-6">
         <h2 className="text-xl appearance-heading mb-4 text-foreground">{t('settings.emailForwarding')}</h2>
         <p className="text-muted dark:text-subtle mb-4">
           {t('settings.forwardingDescription')}
         </p>
 
         <form onSubmit={handleSave} className="space-y-4">
-          <div>
+          <div className="appearance-form-field">
             <label htmlFor="forward_to" className="block text-sm font-medium text-control dark:text-muted mb-2">
               {t('settings.forwardTo')}
             </label>
@@ -339,7 +339,7 @@ export default function SettingsPage() {
             </div>
           )}
 
-          <div className="flex flex-col sm:flex-row gap-3">
+          <div className="appearance-form-action flex flex-col sm:flex-row gap-3">
             <button
               type="submit"
               disabled={saving}
@@ -376,7 +376,7 @@ export default function SettingsPage() {
       </div>
 
       {/* Password Settings */}
-      <div className="mt-6 bg-surface rounded-[var(--appearance-panel-radius)] shadow [html:not([data-appearance=default])_&]:shadow-none p-6">
+      <div className="appearance-form-panel mt-6 bg-surface rounded-[var(--appearance-panel-radius)] shadow [html:not([data-appearance=default])_&]:shadow-none p-6">
         <h2 className="text-xl appearance-heading mb-4 text-foreground">{t('settings.security')}</h2>
         <form onSubmit={handleChangePassword} className="space-y-4">
           {passwordMessage && (
@@ -384,19 +384,19 @@ export default function SettingsPage() {
               {passwordMessage.text}
             </p>
           )}
-          <div>
+          <div className="appearance-form-field">
             <label htmlFor="current-password" className="block text-sm font-medium text-control dark:text-muted mb-2">{t('settings.currentPassword')}</label>
             <input id="current-password" type="password" autoComplete="current-password" required value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} className="w-full border border-border-strong dark:border-control-border appearance-control !px-4 bg-surface dark:bg-surface-raised text-foreground" />
           </div>
-          <div>
+          <div className="appearance-form-field">
             <label htmlFor="new-password" className="block text-sm font-medium text-control dark:text-muted mb-2">{t('settings.newPassword')}</label>
             <input id="new-password" type="password" minLength={8} autoComplete="new-password" required value={newPassword} onChange={(event) => setNewPassword(event.target.value)} className="w-full border border-border-strong dark:border-control-border appearance-control !px-4 bg-surface dark:bg-surface-raised text-foreground" />
           </div>
-          <div>
+          <div className="appearance-form-field">
             <label htmlFor="confirm-new-password" className="block text-sm font-medium text-control dark:text-muted mb-2">{t('settings.confirmNewPassword')}</label>
             <input id="confirm-new-password" type="password" minLength={8} autoComplete="new-password" required value={confirmNewPassword} onChange={(event) => setConfirmNewPassword(event.target.value)} className="w-full border border-border-strong dark:border-control-border appearance-control !px-4 bg-surface dark:bg-surface-raised text-foreground" />
           </div>
-          <button type="submit" disabled={changingPassword} className="appearance-control !px-6 bg-action text-accent-foreground hover:bg-action-hover disabled:opacity-50 disabled:cursor-not-allowed">
+          <button type="submit" disabled={changingPassword} className="appearance-form-action appearance-control !px-6 bg-action text-accent-foreground hover:bg-action-hover disabled:opacity-50 disabled:cursor-not-allowed">
             {changingPassword ? t('settings.changingPassword') : t('settings.changePassword')}
           </button>
         </form>

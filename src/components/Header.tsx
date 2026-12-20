@@ -1,6 +1,6 @@
 'use client';
 
-import { Bell, RefreshCw, Moon, Sun } from 'lucide-react';
+import AppIcon from '@/components/AppIcon';
 import { useTranslations } from 'next-intl';
 import { useTheme } from '@/contexts/ThemeContext';
 
@@ -33,10 +33,10 @@ export default function Header({
   console.log('Header rendered');
 
   return (
-    <header className="bg-surface border-b border-outline px-4 sm:px-6 lg:px-8 py-3 sm:py-4 flex items-center justify-between">
-      <h2 className="ml-14 text-lg sm:text-xl lg:text-2xl appearance-heading font-semibold text-foreground lg:ml-0">{title}</h2>
+    <header className="appearance-page-header bg-surface border-b border-outline px-4 sm:px-6 lg:px-8 py-3 sm:py-4 flex items-center justify-between">
+      <h2 className="appearance-page-title ml-14 text-lg sm:text-xl lg:text-2xl appearance-heading font-semibold text-foreground lg:ml-0">{title}</h2>
       
-      <div className="flex items-center gap-2 sm:gap-3">
+      <div className="appearance-page-actions flex items-center gap-2 sm:gap-3">
         {onEnableNotifications && (
           <button
             onClick={onEnableNotifications}
@@ -44,9 +44,9 @@ export default function Header({
             aria-pressed={Boolean(isPushSubscribed)}
             aria-label={isPushSubscribed ? t('header.turnOffAlerts') : t('header.turnOnAlerts')}
             title={notificationError || undefined}
-            className="appearance-header-control flex items-center justify-center gap-2 text-xs sm:text-sm font-medium text-control bg-control-surface border border-control-border hover:bg-control-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="appearance-header-button appearance-header-control flex items-center justify-center gap-2 text-xs sm:text-sm font-medium text-control bg-control-surface border border-control-border hover:bg-control-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
-            <Bell className={`block w-4 h-4 shrink-0 ${isPushSubscribed ? 'text-green-600 dark:text-green-400' : ''}`} />
+            <AppIcon name="notification" className={`block w-4 h-4 shrink-0 ${isPushSubscribed ? 'text-green-600 dark:text-green-400' : ''}`} />
             <span className="hidden sm:inline">
               {isEnablingNotifications
                 ? t('header.updating')
@@ -73,9 +73,9 @@ export default function Header({
           <button
             onClick={onRefresh}
             disabled={isRefreshing}
-            className="appearance-header-control flex items-center gap-2 text-xs sm:text-sm font-medium text-control bg-control-surface border border-control-border hover:bg-control-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="appearance-header-button appearance-header-control flex items-center gap-2 text-xs sm:text-sm font-medium text-control bg-control-surface border border-control-border hover:bg-control-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
-            <RefreshCw className={`ml-auto mr-auto w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+            <AppIcon name="refresh" className={`ml-auto mr-auto w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
             <span className="hidden sm:inline">{t('header.refresh')}</span>
           </button>
         )}
@@ -86,11 +86,11 @@ export default function Header({
             console.log('Theme button clicked!');
             toggleTheme();
           }}
-          className="appearance-icon-control p-2 text-control bg-control-surface border border-control-border hover:bg-control-hover transition-colors"
+          className="appearance-header-button appearance-icon-control p-2 text-control bg-control-surface border border-control-border hover:bg-control-hover transition-colors"
           aria-label={t('header.toggleTheme')}
         >
-          <Moon className="w-5 h-5 ml-auto mr-auto dark:hidden" />
-          <Sun className="w-5 h-5 ml-auto mr-auto hidden dark:block" />
+          <AppIcon name="themeDark" className="w-5 h-5 ml-auto mr-auto dark:hidden" />
+          <AppIcon name="themeLight" className="w-5 h-5 ml-auto mr-auto hidden dark:block" />
         </button>
       </div>
     </header>

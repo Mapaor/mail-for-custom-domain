@@ -1,6 +1,7 @@
 import "./globals.css";
 import { getDeploymentAppearance } from "@/lib/appearance";
 import { ThemeProvider } from "@/contexts/ThemeContext";
+import { AppearanceProvider } from "@/contexts/AppearanceContext";
 import { PwaRegistration } from "@/components/PwaRegistration";
 import type { Metadata, Viewport } from "next";
 import { NextIntlClientProvider } from "next-intl";
@@ -71,9 +72,10 @@ export default async function RootLayout({
 }>) {
   const locale = await getLocale();
   const messages = await getMessages();
+  const appearance = getDeploymentAppearance();
 
   return (
-    <html lang={locale} data-appearance={getDeploymentAppearance()} suppressHydrationWarning>
+    <html lang={locale} data-appearance={appearance} suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5" />
@@ -99,12 +101,14 @@ export default async function RootLayout({
         />
       </head>
       <body>
-        <NextIntlClientProvider locale={locale} messages={messages}>
-          <ThemeProvider>
-            <PwaRegistration />
-            {children}
-          </ThemeProvider>
-        </NextIntlClientProvider>
+        <AppearanceProvider appearance={appearance}>
+          <NextIntlClientProvider locale={locale} messages={messages}>
+            <ThemeProvider>
+              <PwaRegistration />
+              {children}
+            </ThemeProvider>
+          </NextIntlClientProvider>
+        </AppearanceProvider>
       </body>
     </html>
   );

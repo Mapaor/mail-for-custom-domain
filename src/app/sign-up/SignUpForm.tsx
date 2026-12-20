@@ -371,7 +371,7 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
   };
 
   return (
-    <div className="bg-surface rounded-xl shadow-lg in-data-[appearance=soft]:shadow-none p-6 sm:p-8">
+    <div className="appearance-auth-panel bg-surface rounded-xl shadow-lg in-data-[appearance=soft]:shadow-none p-6 sm:p-8">
       {invitationMode && !invitation ? (
         <div role="status" className="text-center text-sm text-muted">
           {invitationLoading ? t('validatingInvitation') : error || t('invitationInvalid')}
@@ -386,9 +386,9 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
           </Link>
         </div>
       ) : (
-      <form onSubmit={handleSignUp} className="space-y-5 sm:space-y-6">
+      <form onSubmit={handleSignUp} className="appearance-form-panel space-y-5 sm:space-y-6">
         {/* Alias Field */}
-        <div>
+        <div className="appearance-form-field">
           <label htmlFor="alias" className="block text-sm font-medium text-muted mb-2">
             {t('chooseAlias')} *
           </label>
@@ -429,7 +429,7 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
         </div>
 
         {/* Password Field */}
-        <div>
+        <div className="appearance-form-field">
           <label htmlFor="password" className="block text-sm font-medium text-muted mb-2">
             {t('password')} *
           </label>
@@ -459,7 +459,7 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
         </div>
 
         {/* Confirm Password Field */}
-        <div>
+        <div className="appearance-form-field">
           <label htmlFor="confirmPassword" className="block text-sm font-medium text-muted mb-2">
             {t('confirmPassword')} *
           </label>
@@ -488,7 +488,7 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
         </div>
 
         {invitationMode ? (
-          <div>
+          <div className="appearance-form-field">
             <p className="block text-sm font-medium text-muted mb-2">{t('existingForwarding')}</p>
             {invitation?.emailRecipients.length ? (
               <ul className="flex flex-wrap gap-2">
@@ -500,7 +500,7 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
             <p className="text-xs text-subtle mt-2">{t('forwardingWillBePreserved')}</p>
           </div>
         ) : (
-          <div>
+          <div className="appearance-form-field">
             <label htmlFor="forwardTo" className="block text-sm font-medium text-muted mb-2">
               {t('forwardTo')}
             </label>
@@ -523,7 +523,7 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
         )}
 
         {!invitationMode && (
-          <div>
+          <div className="appearance-form-field">
             <label htmlFor="orgPassphrase" className="block text-sm font-medium text-muted mb-2">
               {t('organizationPassphrase')} *
             </label>
@@ -566,7 +566,7 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
         <button
           type="submit"
           disabled={loading}
-          className="w-full py-3 bg-action text-accent-foreground font-medium rounded-lg hover:bg-action-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className="appearance-form-action w-full py-3 bg-action text-accent-foreground font-medium rounded-lg hover:bg-action-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
           {loading ? t('creatingAccount') : invitationMode ? t('completeInvitationSignUp') : t('signUp')}
         </button>

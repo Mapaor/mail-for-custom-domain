@@ -4,8 +4,9 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Inbox, Send, Mail, Search, Activity, Clock3, LogOut, Settings, Users, Menu, X, AtSign, Archive, Trash2, Star, ChevronRight, ChevronDown } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import AppIcon from '@/components/AppIcon';
+import { useAppearance } from '@/contexts/AppearanceContext';
 import { authClient } from '@/lib/auth/client';
 import type { Profile } from '@/lib/types/auth';
 import { organizationLogoSvgPath, shouldShowOrganizationLogo } from '@/lib/branding';
@@ -31,6 +32,7 @@ export default function Sidebar() {
   const router = useRouter();
   const t = useTranslations('Dashboard');
   const mailT = useTranslations('Mail');
+  const { appearance } = useAppearance();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -77,31 +79,65 @@ export default function Sidebar() {
 
   const isAdmin = profile?.role === 'admin';
 
-  const baseNavItems = [
-    { href: '/dashboard/inbox', icon: Inbox, label: t('sidebar.inbox'), adminOnly: false },
-    { href: '/dashboard/sent', icon: Send, label: t('sidebar.sent'), adminOnly: false },
-    { href: '/dashboard/compose', icon: Mail, label: t('sidebar.compose'), adminOnly: false },
-    { href: '/dashboard/search', icon: Search, label: t('sidebar.search'), adminOnly: false },
-    { href: '/dashboard/settings', icon: Settings, label: t('sidebar.settings'), adminOnly: false },
-  ];
+  const navItems = [
+    { href: '/dashboard/inbox', icon: 'inbox', label: t('sidebar.inbox') },
+    { href: '/dashboard/sent', icon: 'sent', label: t('sidebar.sent') },
+    { href: '/dashboard/compose', icon: 'compose', label: t('sidebar.compose') },
+    { href: '/dashboard/search', icon: 'search', label: t('sidebar.search') },
+    { href: '/dashboard/settings', icon: 'settings', label: t('sidebar.settings') },
+  ] as const;
 
   const adminNavItems = [
-    { href: '/dashboard/aliases', icon: AtSign, label: t('aliases.title'), adminOnly: true },
-    { href: '/dashboard/users', icon: Users, label: t('users.title'), adminOnly: true },
-    { href: '/dashboard/monitor', icon: Activity, label: t('monitor.title'), adminOnly: true },
-  ];
+    { href: '/dashboard/aliases', icon: 'aliases', label: t('aliases.title') },
+    { href: '/dashboard/users', icon: 'users', label: t('users.title') },
+    { href: '/dashboard/monitor', icon: 'monitor', label: t('monitor.title') },
+  ] as const;
 
-  const navItems = baseNavItems;
+  const otherNavItems = [
+    { href: '/dashboard/trash', icon: 'trash', label: t('sidebar.trash') },
+    { href: '/dashboard/archived', icon: 'archived', label: t('sidebar.archived') },
+    { href: '/dashboard/starred', icon: 'starred', label: t('sidebar.starred') },
+    { href: '/dashboard/send-status', icon: 'sendStatus', label: mailT('sendStatus.title') },
+  ] as const;
+
+  const renderNavItem = (item: (typeof navItems | typeof adminNavItems | typeof otherNavItems)[number]) => {
+    const active = pathname === item.href;
+    return (
+      <li key={item.href}>
+        <Link
+          href={item.href}
+          onClick={closeMobileMenu}
+          aria-current={active ? 'page' : undefined}
+          className={`appearance-nav-item appearance-sidebar-link flex items-center gap-3 ${active ? 'bg-accent-subtle text-accent' : 'text-control hover:bg-control-hover'}${navItems.some((navItem) => navItem.href === item.href) ? ' transition-colors' : ''}`}
+        >
+          <AppIcon name={item.icon} className="appearance-sidebar-icon h-5 w-5" />
+          <span className="font-medium">{item.label}</span>
+        </Link>
+      </li>
+    );
+  };
+
+  const otherInboxes = (
+    <li className="appearance-sidebar-other-inboxes">
+      <button type="button" onClick={() => setOtherInboxesOpen((open) => !open)} aria-expanded={otherInboxesOpen} aria-controls={otherInboxesOpen ? 'sidebar-other-inboxes' : undefined} className="appearance-nav-item appearance-sidebar-toggle flex w-full items-center gap-3 text-control hover:bg-control-hover">
+        <AppIcon name={otherInboxesOpen ? 'chevronDown' : 'chevronRight'} className="appearance-sidebar-chevron h-4 w-4 shrink-0" />
+        <span className="font-medium">{t('sidebar.otherInboxes')}</span>
+      </button>
+      {otherInboxesOpen && <ul id="sidebar-other-inboxes" className="appearance-sidebar-sublist mt-1 space-y-1 pl-3">
+        {otherNavItems.map(renderNavItem)}
+      </ul>}
+    </li>
+  );
 
   return (
     <>
       {/* Mobile Menu Button */}
       <button
         onClick={() => setIsMobileMenuOpen(true)}
-        className="lg:hidden fixed top-3 left-3 mt-auto mb-auto  z-40 p-2 bg-surface border border-outline appearance-icon-control shadow-lg [[data-appearance]:not([data-appearance=default])_&]:shadow-none"
+        className="appearance-sidebar-mobile-open lg:hidden fixed top-3 left-3 mt-auto mb-auto  z-40 p-2 bg-surface border border-outline appearance-icon-control shadow-lg [[data-appearance]:not([data-appearance=default])_&]:shadow-none"
         aria-label={t('sidebar.openMenu')}
       >
-        <Menu className="w-6 h-6 mr-auto ml-auto text-control" />
+        <AppIcon name="menu" className="w-6 h-6 mr-auto ml-auto text-control" />
       </button>
 
       {/* Overlay */}
@@ -113,13 +149,13 @@ export default function Sidebar() {
       )}
 
       {/* Sidebar */}
-      <aside className={`w-64 bg-surface border-r border-outline flex flex-col fixed lg:static inset-y-0 left-0 z-50 transform transition-transform duration-300 ease-in-out ${
+      <aside className={`appearance-sidebar w-64 bg-surface border-r border-outline flex flex-col fixed lg:static inset-y-0 left-0 z-50 transform transition-transform duration-300 ease-in-out ${
         isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
       }`}>
-      <div className="appearance-sidebar-padding border-b border-outline flex items-center justify-between gap-3">
+      <div className="appearance-sidebar-header appearance-sidebar-padding border-b border-outline flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="appearance-heading text-xl font-semibold text-foreground">{APEX_DOMAIN}</h1>
-          <p className="text-sm text-muted mt-1">{t('sidebar.mailDashboard')}</p>
+          <h1 className="appearance-sidebar-title appearance-heading text-xl font-semibold text-foreground">{APEX_DOMAIN}</h1>
+          <p className="appearance-sidebar-subtitle text-sm text-muted mt-1">{t('sidebar.mailDashboard')}</p>
         </div>
         {shouldShowOrganizationLogo && (
           <div className="shrink-0">
@@ -136,69 +172,44 @@ export default function Sidebar() {
         {/* Close button for mobile */}
         <button
           onClick={closeMobileMenu}
-          className="lg:hidden p-1 hover:bg-control-hover rounded"
+          className="appearance-sidebar-mobile-close lg:hidden p-1 hover:bg-control-hover rounded"
           aria-label={t('sidebar.closeMenu')}
         >
-          <X className="w-5 h-5 mr-auto ml-auto text-control" />
+          <AppIcon name="close" className="w-5 h-5 mr-auto ml-auto text-control" />
         </button>
       </div>
 
-      <nav className="flex-1 appearance-nav-padding overflow-y-auto">
-        <ul className="space-y-2">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = pathname === item.href;
-
-            return (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  onClick={closeMobileMenu}
-                  className={`appearance-nav-item flex items-center gap-3 transition-colors ${
-                    isActive
-                      ? 'bg-accent-subtle text-accent'
-                      : 'text-control hover:bg-control-hover'
-                  }`}
-                >
-                  <Icon className="w-5 h-5" />
-                  <span className="font-medium">{item.label}</span>
-                </Link>
-              </li>
-            );
-          })}
-          <li>
-            <button type="button" onClick={() => setOtherInboxesOpen((open) => !open)} aria-expanded={otherInboxesOpen} className="appearance-nav-item flex w-full items-center gap-3 text-control hover:bg-control-hover">
-              {otherInboxesOpen ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}
-              <span className="font-medium">{t('sidebar.otherInboxes')}</span>
-            </button>
-            {otherInboxesOpen && <ul className="mt-1 space-y-1 pl-3">
-              {[
-                { href: '/dashboard/trash', icon: Trash2, label: t('sidebar.trash') },
-                { href: '/dashboard/archived', icon: Archive, label: t('sidebar.archived') },
-                { href: '/dashboard/starred', icon: Star, label: t('sidebar.starred') },
-                { href: '/dashboard/send-status', icon: Clock3, label: mailT('sendStatus.title') },
-              ].map((item) => {
-                const Icon = item.icon;
-                const active = pathname === item.href;
-                return <li key={item.href}><Link href={item.href} onClick={closeMobileMenu} className={`appearance-nav-item flex items-center gap-3 ${active ? 'bg-accent-subtle text-accent' : 'text-control hover:bg-control-hover'}`}><Icon className="h-5 w-5" /><span className="font-medium">{item.label}</span></Link></li>;
-              })}
-            </ul>}
-          </li>
-          {isAdmin && adminNavItems.map((item) => {
-            const Icon = item.icon;
-            const active = pathname === item.href;
-            return <li key={item.href}><Link href={item.href} onClick={closeMobileMenu} className={`appearance-nav-item flex items-center gap-3 ${active ? 'bg-accent-subtle text-accent' : 'text-control hover:bg-control-hover'}`}><Icon className="h-5 w-5" /><span className="font-medium">{item.label}</span></Link></li>;
-          })}
-        </ul>
+      <nav className="appearance-sidebar-nav flex-1 appearance-nav-padding overflow-y-auto" aria-label={t('sidebar.mailDashboard')}>
+        {appearance === 'default' ? (
+          <ul className="space-y-2">
+            {navItems.map(renderNavItem)}
+            {otherInboxes}
+            {isAdmin && adminNavItems.map(renderNavItem)}
+          </ul>
+        ) : (
+          <div className="appearance-sidebar-sections">
+            <div className="appearance-sidebar-section appearance-sidebar-section-primary">
+              <ul className="appearance-sidebar-list space-y-2">{navItems.map(renderNavItem)}</ul>
+            </div>
+            <div className="appearance-sidebar-section appearance-sidebar-section-other">
+              <ul className="appearance-sidebar-list space-y-2">{otherInboxes}</ul>
+            </div>
+            {isAdmin && (
+              <div className="appearance-sidebar-section appearance-sidebar-section-admin">
+                <ul className="appearance-sidebar-list space-y-2">{adminNavItems.map(renderNavItem)}</ul>
+              </div>
+            )}
+          </div>
+        )}
       </nav>
 
-      <div className="appearance-nav-padding border-t border-outline space-y-3">
+      <div className="appearance-sidebar-footer appearance-nav-padding border-t border-outline space-y-3">
         {loading ? (
           <div className="animate-pulse">
             <div className="h-4 bg-outline rounded w-3/4 mx-auto" />
           </div>
         ) : profile ? (
-          <div className="text-center">
+          <div className="appearance-sidebar-profile text-center">
             <p className="text-sm font-medium text-foreground">{profile.email}</p>
             {isAdmin && (
               <span className="inline-block mt-1 px-2 py-0.5 bg-accent-subtle text-accent-strong text-xs font-medium rounded">
@@ -212,9 +223,9 @@ export default function Sidebar() {
 
         <button
           onClick={handleSignOut}
-          className="appearance-signout flex w-full items-center justify-center gap-2 text-sm font-medium text-control hover:bg-control-hover transition-colors"
+          className="appearance-sidebar-signout appearance-signout flex w-full items-center justify-center gap-2 text-sm font-medium text-control hover:bg-control-hover transition-colors"
         >
-          <LogOut className="w-4 h-4" />
+          <AppIcon name="signOut" className="w-4 h-4" />
           {t('sidebar.signOut')}
         </button>
       </div>

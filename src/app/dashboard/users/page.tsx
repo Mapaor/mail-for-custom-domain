@@ -240,7 +240,7 @@ export default function UserManagementPage() {
           {/* Users Table */}
           <div className="bg-surface border border-border rounded-[var(--appearance-panel-radius)] overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full">
+              <table className="appearance-data-table w-full">
                 <thead className="bg-canvas border-b border-border">
                   <tr>
                     <th className="px-6 py-3 text-left text-xs font-medium text-subtle uppercase tracking-wider">

@@ -4,16 +4,19 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { format, formatDistanceToNow } from 'date-fns';
 import { ca, enUS, es } from 'date-fns/locale';
-import { Archive, ArrowLeft, ChevronsDownUp, ChevronsUpDown, Download, Flag, Forward, Mail, MailOpen, Moon, MoreVertical, Paperclip, Pin, Reply, ReplyAll, RotateCcw, Star, Sun, Trash2 } from 'lucide-react';
+import { Archive, ArrowLeft, Flag, Forward, Mail, MailOpen, Moon, Pin, Reply, ReplyAll, RotateCcw, Star, Sun, Trash2 } from 'lucide-react';
 
 import Header from '@/components/Header';
+import AppIcon from '@/components/AppIcon';
+import ConversationRow, { type Summary } from '@/components/ConversationRow';
+import { useAppearance } from '@/contexts/AppearanceContext';
+import type { AppAppearance } from '@/lib/appearance';
 import { useTheme } from '@/contexts/ThemeContext';
 import MailHtmlFrame from '@/components/MailHtmlFrame';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import type { Email, MailAddress } from '@/lib/types';
 
 type Folder = 'inbox' | 'sent' | 'trash' | 'archived' | 'starred';
-type Summary = { id: string; subject: string; preview: Email; message_count: number; unread_count: number; inbox_count: number; sent_count: number; trash_count: number; archived_count: number; is_pinned: boolean; is_priority: boolean; is_starred: boolean; activity_at: string };
 type Detail = { canonical_id: string; conversation: Summary; messages: Email[] };
 const PAGE = 50;
 const addresses = (items: MailAddress[] | undefined) => (Array.isArray(items) ? items : [])
@@ -33,6 +36,11 @@ const composeLink = (action: string, message: Email, to = '', cc = '') => {
   if (cc) query.set('cc', cc);
   return `/dashboard/compose?${query}`;
 };
+
+function ToolbarGroup({ appearance, kind, children }: { appearance: AppAppearance; kind: string; children: ReactNode }) {
+  if (appearance === 'default') return <>{children}</>;
+  return <div className={`appearance-mail-toolbar-group appearance-mail-toolbar-group--${kind} items-center gap-1 ${kind === 'read' ? 'hidden sm:flex' : 'flex'}`}>{children}</div>;
+}
 
 function RecipientLine({ text }: { text: string }) {
   const textRef = useRef<HTMLSpanElement>(null);
@@ -63,6 +71,7 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
   const t = useTranslations('Mail');
   const tDashboard = useTranslations('Dashboard');
   const { toggleTheme } = useTheme();
+  const { appearance } = useAppearance();
   const locale = useLocale();
   const dateLocale = locale === 'es' ? es : locale === 'ca' ? ca : enUS;
   const sizeFormatter = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -318,46 +327,45 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
     <Header {...headerProps} title={t(`${folder}.title`)} onRefresh={() => { void list(); if (current.current) void load(current.current); }} isRefreshing={loading} />
     {error && <div role="alert" className="border-b border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-900/20 dark:text-red-300">{error}</div>}
     <div className="flex min-h-0 flex-1">
-      <div className={`w-full shrink-0 overflow-y-auto border-r border-border lg:w-96 ${selected ? 'hidden lg:block' : ''}`}>
-        {rows.map(row => <button type="button" key={row.id} onClick={() => open(row.id)} className={`block w-full border-b border-l-4 border-b-border p-4 text-left transition-colors [[data-appearance]:not([data-appearance=default])_&]:rounded-[var(--appearance-panel-radius)] [[data-appearance]:not([data-appearance=default])_&]:p-[var(--appearance-panel-padding)] ${selected === row.id ? 'border-l-accent bg-accent-soft dark:border-l-accent-strong dark:bg-accent-soft/20 [[data-appearance]:not([data-appearance=default])_&]:border-l-accent [[data-appearance]:not([data-appearance=default])_&]:dark:bg-accent-soft' : `border-l-transparent hover:bg-canvas dark:hover:bg-surface-raised ${row.unread_count ? 'bg-accent-soft/30 dark:bg-accent-soft/10 [[data-appearance]:not([data-appearance=default])_&]:dark:bg-accent-soft/10' : ''}`}`}>
-          <div className="flex items-start gap-3">
-            {row.unread_count ? <Mail className="mt-0.5 h-5 w-5 shrink-0 text-accent" /> : <MailOpen className="mt-0.5 h-5 w-5 shrink-0 text-dim dark:text-subtle [[data-appearance]:not([data-appearance=default])_&]:dark:text-dim" />}
-            <div className="min-w-0 flex-1">
-              <div className="mb-1 flex items-center justify-between gap-2">
-                <span className={`truncate text-sm text-foreground ${row.unread_count ? 'font-semibold' : 'font-medium'}`}>{row.preview.type === 'incoming' ? row.preview.from_email : t('conversation.toAddress', { address: row.preview.to_email })}</span>
-                <time className="shrink-0 text-xs text-subtle" dateTime={row.activity_at}>{formatDistanceToNow(new Date(row.activity_at), { addSuffix: true, locale: dateLocale })}</time>
-              </div>
-              <div className={`mb-1 flex items-center gap-1 text-sm text-foreground ${row.unread_count ? 'font-semibold' : ''}`}>
-                <span className="truncate">{row.subject}</span>
-                {row.message_count > 1 && <span className="shrink-0 text-xs font-normal text-subtle">{t('conversation.messages', { count: row.message_count })}</span>}
-                {row.unread_count > 0 && <span className="shrink-0 text-xs text-accent">{t('conversation.unreadParenthetical', { count: row.unread_count })}</span>}
-                {row.is_pinned && <Pin aria-label={t('detail.pinned')} className="h-3.5 w-3.5 shrink-0 fill-current text-accent" />}
-                {row.is_starred && <Star aria-label={t('detail.star')} className="h-3.5 w-3.5 shrink-0 fill-current text-amber-500" />}
-                {row.is_priority && <Flag aria-label={t('conversation.priority')} className="h-3.5 w-3.5 shrink-0 fill-current text-rose-600 dark:text-rose-400" />}
-              </div>
-              <p className="truncate text-sm text-muted dark:text-subtle">{row.preview.body || t('conversation.noPreview')}</p>
-            </div>
-          </div>
-        </button>)}
+      <div className={`w-full shrink-0 overflow-y-auto border-r border-border lg:w-96 ${selected ? 'hidden lg:block' : ''} ${appearance === 'default' ? '' : `appearance-mail-list appearance-mail-list--${appearance}`}`}>
+        {rows.map(row => <ConversationRow key={row.id} row={row} active={selected === row.id} onOpen={open} appearance={appearance} labels={{
+          sender: row.preview.type === 'incoming' ? row.preview.from_email : t('conversation.toAddress', { address: row.preview.to_email }),
+          date: formatDistanceToNow(new Date(row.activity_at), { addSuffix: true, locale: dateLocale }),
+          messages: row.message_count > 1 ? t('conversation.messages', { count: row.message_count }) : '',
+          unread: row.unread_count > 0 ? t('conversation.unreadParenthetical', { count: row.unread_count }) : '',
+          pinned: row.is_pinned ? t('detail.pinned') : '',
+          starred: row.is_starred ? t('detail.star') : '',
+          priority: row.is_priority ? t('conversation.priority') : '',
+          preview: row.preview.body || t('conversation.noPreview'),
+        }} />)}
         {!loading && !rows.length && <div className="flex h-64 flex-col items-center justify-center gap-3 text-subtle"><Mail className="h-12 w-12 opacity-50" /><p>{t('conversation.empty')}</p></div>}
         {rows.length < total && <button type="button" className="w-full px-4 py-3 text-sm font-medium text-accent hover:bg-canvas disabled:opacity-50 dark:hover:bg-surface-raised [[data-appearance]:not([data-appearance=default])_&]:rounded-[var(--appearance-control-radius)]" disabled={loading} onClick={() => void list(true)}>{t('conversation.loadMore')}</button>}
       </div>
-      <div className={`min-w-0 flex-1 flex-col overflow-y-auto ${selected ? 'flex' : 'hidden lg:flex'}`}>
+      <div className={`min-w-0 flex-1 flex-col overflow-y-auto ${selected ? 'flex' : 'hidden lg:flex'} ${appearance === 'default' ? '' : `appearance-mail-detail appearance-mail-detail--${appearance}`}`}>
         {detail && selected ? <>
           <div>
-            <div className="flex items-end gap-1 border-b border-border px-2 py-2 sm:px-4 [[data-appearance]:not([data-appearance=default])_&]:py-[var(--appearance-control-padding-block)]">
-              <button type="button" className={iconButton} onClick={close} aria-label={t('detail.close')} title={t('detail.close')}><ArrowLeft className="h-4 w-4" /></button>
-              <button type="button" className={iconButton} disabled={busy} onClick={() => void mutate('pin', !detail.conversation.is_pinned)} aria-label={t(detail.conversation.is_pinned ? 'conversation.unpin' : 'conversation.pin')} title={t(detail.conversation.is_pinned ? 'conversation.unpin' : 'conversation.pin')}><Pin className="h-4 w-4" /></button>
-              <button type="button" className={iconButton} disabled={busy} onClick={() => void mutate('priority', !detail.conversation.is_priority)} aria-label={t(detail.conversation.is_priority ? 'conversation.removePriority' : 'conversation.priority')} title={t(detail.conversation.is_priority ? 'conversation.removePriority' : 'conversation.priority')}><Flag className={`h-4 w-4 ${detail.conversation.is_priority ? 'fill-current text-rose-600 dark:text-rose-400' : ''}`} /></button>
-              {latestMessage && <button type="button" className={iconButton} disabled={busy} onClick={() => void mutate('star', !detail.conversation.is_starred)} aria-label={t(detail.conversation.is_starred ? 'detail.unstar' : 'detail.star')} title={t(detail.conversation.is_starred ? 'detail.unstar' : 'detail.star')}><Star className={`h-4 w-4 ${detail.conversation.is_starred ? 'fill-current text-amber-500' : ''}`} /></button>}
-              <button type="button" className={`${iconButton} hidden sm:inline-flex`} disabled={busy} onClick={() => void mutate('read', true)} aria-label={t(singleMessage ? 'detail.markRead' : 'conversation.markAllRead')} title={t(singleMessage ? 'detail.markRead' : 'conversation.markAllRead')}><MailOpen className="h-4 w-4" /></button>
-              <button type="button" className={`${iconButton} hidden sm:inline-flex`} disabled={busy} onClick={() => void mutate('read', false)} aria-label={t(singleMessage ? 'detail.markUnread' : 'conversation.markAllUnread')} title={t(singleMessage ? 'detail.markUnread' : 'conversation.markAllUnread')}><Mail className="h-4 w-4" /></button>
-              {(!singleMessage || detail.messages[0]?.folder !== 'archived') && <button type="button" className={iconButton} disabled={busy} onClick={() => void mutate('folder', 'archived')} aria-label={t(singleMessage ? 'detail.archive' : 'conversation.archiveAll')} title={t(singleMessage ? 'detail.archive' : 'conversation.archiveAll')}><Archive className="h-4 w-4" /></button>}
-              {(!singleMessage || detail.messages[0]?.folder !== 'trash') && <button type="button" className={iconButton} disabled={busy} onClick={() => void mutate('folder', 'trash')} aria-label={t(singleMessage ? 'detail.sendToTrash' : 'conversation.moveAllToTrash')} title={t(singleMessage ? 'detail.sendToTrash' : 'conversation.moveAllToTrash')}><Trash2 className="h-4 w-4" /></button>}
-              {detail.conversation.trash_count > 0 && <button type="button" className={iconButton} disabled={busy} onClick={() => void mutate('folder', 'restore-trash')} aria-label={t(singleMessage ? 'detail.restore' : 'conversation.restoreTrash')} title={t(singleMessage ? 'detail.restore' : 'conversation.restoreTrash')}><RotateCcw className="h-4 w-4" /></button>}
-              {detail.conversation.archived_count > 0 && <button type="button" className={iconButton} disabled={busy} onClick={() => void mutate('folder', 'restore-archived')} aria-label={t(singleMessage ? 'detail.restore' : 'conversation.restoreArchived')} title={t(singleMessage ? 'detail.restore' : 'conversation.restoreArchived')}><RotateCcw className="h-4 w-4" /></button>}
-              <div className="relative shrink-0" data-mail-menu>
-                <button type="button" className={iconButton} onClick={() => toggleMenu('conversation')} aria-label={t('detail.actions')} title={t('detail.actions')} aria-expanded={openMenu === 'conversation'}><MoreVertical className="h-4 w-4" /></button>
+            <div className={`flex items-end gap-1 border-b border-border px-2 py-2 sm:px-4 [[data-appearance]:not([data-appearance=default])_&]:py-[var(--appearance-control-padding-block)] ${appearance === 'default' ? '' : `appearance-mail-toolbar appearance-mail-toolbar--${appearance} flex-wrap`}`}>
+              <ToolbarGroup appearance={appearance} kind="navigation">
+                <button type="button" className={iconButton} onClick={close} aria-label={t('detail.close')} title={t('detail.close')}><AppIcon name="back" className="h-4 w-4" /></button>
+              </ToolbarGroup>
+              <ToolbarGroup appearance={appearance} kind="flags">
+                <button type="button" className={iconButton} disabled={busy} onClick={() => void mutate('pin', !detail.conversation.is_pinned)} aria-label={t(detail.conversation.is_pinned ? 'conversation.unpin' : 'conversation.pin')} title={t(detail.conversation.is_pinned ? 'conversation.unpin' : 'conversation.pin')}><AppIcon name="pin" className="h-4 w-4" /></button>
+              <button type="button" className={iconButton} disabled={busy} onClick={() => void mutate('priority', !detail.conversation.is_priority)} aria-label={t(detail.conversation.is_priority ? 'conversation.removePriority' : 'conversation.priority')} title={t(detail.conversation.is_priority ? 'conversation.removePriority' : 'conversation.priority')}><AppIcon name="priority" className={`h-4 w-4 ${detail.conversation.is_priority ? 'fill-current text-rose-600 dark:text-rose-400' : ''}`} /></button>
+              {latestMessage && <button type="button" className={iconButton} disabled={busy} onClick={() => void mutate('star', !detail.conversation.is_starred)} aria-label={t(detail.conversation.is_starred ? 'detail.unstar' : 'detail.star')} title={t(detail.conversation.is_starred ? 'detail.unstar' : 'detail.star')}><AppIcon name="star" className={`h-4 w-4 ${detail.conversation.is_starred ? 'fill-current text-amber-500' : ''}`} /></button>}
+              </ToolbarGroup>
+              <ToolbarGroup appearance={appearance} kind="read">
+                <button type="button" className={`${iconButton} hidden sm:inline-flex`} disabled={busy} onClick={() => void mutate('read', true)} aria-label={t(singleMessage ? 'detail.markRead' : 'conversation.markAllRead')} title={t(singleMessage ? 'detail.markRead' : 'conversation.markAllRead')}><AppIcon name="mailOpen" className="h-4 w-4" /></button>
+              <button type="button" className={`${iconButton} hidden sm:inline-flex`} disabled={busy} onClick={() => void mutate('read', false)} aria-label={t(singleMessage ? 'detail.markUnread' : 'conversation.markAllUnread')} title={t(singleMessage ? 'detail.markUnread' : 'conversation.markAllUnread')}><AppIcon name="mail" className="h-4 w-4" /></button>
+              </ToolbarGroup>
+              <ToolbarGroup appearance={appearance} kind="folders">
+                {(!singleMessage || detail.messages[0]?.folder !== 'archived') && <button type="button" className={iconButton} disabled={busy} onClick={() => void mutate('folder', 'archived')} aria-label={t(singleMessage ? 'detail.archive' : 'conversation.archiveAll')} title={t(singleMessage ? 'detail.archive' : 'conversation.archiveAll')}><AppIcon name="archive" className="h-4 w-4" /></button>}
+              {(!singleMessage || detail.messages[0]?.folder !== 'trash') && <button type="button" className={iconButton} disabled={busy} onClick={() => void mutate('folder', 'trash')} aria-label={t(singleMessage ? 'detail.sendToTrash' : 'conversation.moveAllToTrash')} title={t(singleMessage ? 'detail.sendToTrash' : 'conversation.moveAllToTrash')}><AppIcon name="delete" className="h-4 w-4" /></button>}
+              {detail.conversation.trash_count > 0 && <button type="button" className={iconButton} disabled={busy} onClick={() => void mutate('folder', 'restore-trash')} aria-label={t(singleMessage ? 'detail.restore' : 'conversation.restoreTrash')} title={t(singleMessage ? 'detail.restore' : 'conversation.restoreTrash')}><AppIcon name="restore" className="h-4 w-4" /></button>}
+              {detail.conversation.archived_count > 0 && <button type="button" className={iconButton} disabled={busy} onClick={() => void mutate('folder', 'restore-archived')} aria-label={t(singleMessage ? 'detail.restore' : 'conversation.restoreArchived')} title={t(singleMessage ? 'detail.restore' : 'conversation.restoreArchived')}><AppIcon name="restore" className="h-4 w-4" /></button>}
+              </ToolbarGroup>
+              <ToolbarGroup appearance={appearance} kind="more">
+                <div className="relative shrink-0" data-mail-menu>
+                <button type="button" className={iconButton} onClick={() => toggleMenu('conversation')} aria-label={t('detail.actions')} title={t('detail.actions')} aria-expanded={openMenu === 'conversation'}><AppIcon name="actions" className="h-4 w-4" /></button>
                 {openMenu === 'conversation' && <div className={`${menuClass} top-full mt-1`}>
                   <button type="button" className={`${menuItem} sm:hidden`} onClick={() => run(toggleTheme)}><Moon className="h-4 w-4 dark:hidden" /><Sun className="hidden h-4 w-4 dark:block" />{tDashboard('header.toggleTheme')}</button>
                   <button type="button" className={menuItem} onClick={() => run(close)}><ArrowLeft className="h-4 w-4" />{t('detail.close')}</button>
@@ -374,8 +382,9 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
                   {detail.conversation.trash_count > 0 && <button type="button" className={dangerItem} disabled={busy} onClick={() => run(() => void remove())}><Trash2 className="h-4 w-4" />{t(singleMessage ? 'detail.deletePermanently' : 'conversation.deleteTrashed')}</button>}
                 </div>}
               </div>
+              </ToolbarGroup>
             </div>
-            <h2 className="appearance-heading break-words px-4 py-4 text-lg text-foreground sm:px-6 sm:text-xl [[data-appearance]:not([data-appearance=default])_&]:py-[var(--appearance-panel-padding)]">{detail.conversation.subject}</h2>
+            <h2 className={`appearance-heading break-words px-4 py-4 text-lg text-foreground sm:px-6 sm:text-xl [[data-appearance]:not([data-appearance=default])_&]:py-[var(--appearance-panel-padding)] ${appearance === 'default' ? '' : 'appearance-mail-subject'}`}>{detail.conversation.subject}</h2>
           </div>
           <div className="flex flex-1 flex-col gap-3">
             {loaded.current?.id === selected && loaded.current.offset > 0 && <button type="button" className="w-full px-4 py-3 text-left text-sm font-medium text-accent hover:bg-accent-soft disabled:opacity-50 dark:hover:bg-surface-raised/20 sm:px-6 [[data-appearance]:not([data-appearance=default])_&]:rounded-[var(--appearance-control-radius)] [[data-appearance]:not([data-appearance=default])_&]:dark:hover:bg-accent-soft" disabled={busy} onClick={() => void load(selected, true)}>{t('conversation.loadOlder')}</button>}
@@ -391,10 +400,10 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
                     {!isExpanded && <span className="mt-2 block truncate text-sm text-muted dark:text-subtle">{message.body || t('conversation.noPreview')}</span>}
                   </button>
                   <div className="flex shrink-0 items-center gap-0.5">
-                    <button type="button" className={iconButton} disabled={busy} onClick={() => void mutate('star', !message.is_starred, message.id)} title={t(message.is_starred ? 'detail.unstar' : 'detail.star')} aria-label={t(message.is_starred ? 'detail.unstar' : 'detail.star')}><Star className={`h-[18px] w-[18px] ${message.is_starred ? 'fill-current text-amber-500' : ''}`} /></button>
-                    <a className="appearance-icon-control inline-flex items-center justify-center p-2 text-accent hover:bg-accent-soft dark:hover:bg-surface-raised/20 [[data-appearance]:not([data-appearance=default])_&]:dark:hover:bg-accent-soft" href={replyHref} title={t('conversation.reply')} aria-label={t('conversation.reply')}><Reply className="h-[18px] w-[18px]" /></a>
+                    <button type="button" className={iconButton} disabled={busy} onClick={() => void mutate('star', !message.is_starred, message.id)} title={t(message.is_starred ? 'detail.unstar' : 'detail.star')} aria-label={t(message.is_starred ? 'detail.unstar' : 'detail.star')}><AppIcon name="star" className={`h-[18px] w-[18px] ${message.is_starred ? 'fill-current text-amber-500' : ''}`} /></button>
+                    <a className="appearance-icon-control inline-flex items-center justify-center p-2 text-accent hover:bg-accent-soft dark:hover:bg-surface-raised/20 [[data-appearance]:not([data-appearance=default])_&]:dark:hover:bg-accent-soft" href={replyHref} title={t('conversation.reply')} aria-label={t('conversation.reply')}><AppIcon name="reply" className="h-[18px] w-[18px]" /></a>
                     <div className="relative" data-mail-menu>
-                      <button type="button" className={iconButton} onClick={() => toggleMenu(message.id)} title={t('detail.actions')} aria-label={t('detail.actions')} aria-expanded={openMenu === message.id}><MoreVertical className="h-[18px] w-[18px]" /></button>
+                      <button type="button" className={iconButton} onClick={() => toggleMenu(message.id)} title={t('detail.actions')} aria-label={t('detail.actions')} aria-expanded={openMenu === message.id}><AppIcon name="actions" className="h-[18px] w-[18px]" /></button>
                       {openMenu === message.id && <div className={`${menuClass} ${index >= 2 && index >= detail.messages.length - 2 ? 'bottom-full mb-1' : 'top-full mt-1'}`}>
                         <button type="button" className={menuItem} disabled={busy} onClick={() => run(() => void mutate('star', !message.is_starred, message.id))}><Star className={`h-4 w-4 ${message.is_starred ? 'fill-current text-amber-500' : ''}`} />{t(message.is_starred ? 'detail.unstar' : 'detail.star')}</button>
                         <a className={menuItem} href={replyHref}><Reply className="h-4 w-4" />{t('conversation.reply')}</a>
@@ -412,16 +421,16 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
                         {message.folder === 'trash' && <button type="button" className={dangerItem} disabled={busy} onClick={() => run(() => void changeMessage(message))}><Trash2 className="h-4 w-4" />{t('conversation.deleteMessage')}</button>}
                       </div>}
                     </div>
-                    <button type="button" className={iconButton} onClick={() => setExpanded(old => { const next = new Set(old); if (next.has(message.id)) next.delete(message.id); else next.add(message.id); return next; })} aria-label={isExpanded ? t('detail.close') : t('conversation.messageNumber', { count: index + 1 })} aria-expanded={isExpanded}>{isExpanded ? <ChevronsDownUp className="h-[18px] w-[18px]" /> : <ChevronsUpDown className="h-[18px] w-[18px]" />}</button>
+                    <button type="button" className={iconButton} onClick={() => setExpanded(old => { const next = new Set(old); if (next.has(message.id)) next.delete(message.id); else next.add(message.id); return next; })} aria-label={isExpanded ? t('detail.close') : t('conversation.messageNumber', { count: index + 1 })} aria-expanded={isExpanded}>{isExpanded ? <AppIcon name="collapse" className="h-[18px] w-[18px]" /> : <AppIcon name="expand" className="h-[18px] w-[18px]" />}</button>
                   </div>
                 </div>
                 {isExpanded && <div className="px-4 py-4 sm:px-6">
                   {message.html_body && /<\/?[a-z][^>]*>/i.test(message.html_body) ? <MailHtmlFrame email={message} title={t('conversation.messageNumber', { count: index + 1 })} className="w-full border-0 bg-transparent" /> : <p className="whitespace-pre-wrap break-words text-sm text-foreground dark:text-control [[data-appearance]:not([data-appearance=default])_&]:text-foreground">{message.html_body || message.body}</p>}
                   {!!message.attachments?.length && <div className="mt-4 border-t border-border pt-4">
-                    <div className="flex items-center gap-2 text-sm font-medium text-control dark:text-muted [[data-appearance]:not([data-appearance=default])_&]:text-muted"><Paperclip className="h-4 w-4" />{t('detail.attachments', { count: message.attachments.length })}</div>
+                    <div className="flex items-center gap-2 text-sm font-medium text-control dark:text-muted [[data-appearance]:not([data-appearance=default])_&]:text-muted"><AppIcon name="attachment" className="h-4 w-4" />{t('detail.attachments', { count: message.attachments.length })}</div>
                     <div className="mt-2 space-y-2">{message.attachments.map((attachment, i) => <div key={i} className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted dark:text-subtle">
                       <span className="min-w-0 break-all">{attachment.filename} <span className="whitespace-nowrap text-dim dark:text-subtle [[data-appearance]:not([data-appearance=default])_&]:dark:text-dim">({sizeFormatter.format(attachment.size / 1024)} {t('detail.kilobytes')})</span></span>
-                      <a className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium text-accent hover:bg-accent-soft dark:hover:bg-surface-raised/20 [[data-appearance]:not([data-appearance=default])_&]:rounded-[var(--appearance-control-radius)] [[data-appearance]:not([data-appearance=default])_&]:dark:hover:bg-accent-soft" href={`/api/emails/${encodeURIComponent(message.id)}/attachments/${i}`} download title={t('detail.downloadAttachment', { filename: attachment.filename })} aria-label={t('detail.downloadAttachment', { filename: attachment.filename })}><Download className="h-4 w-4" />{t('detail.download')}</a>
+                      <a className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium text-accent hover:bg-accent-soft dark:hover:bg-surface-raised/20 [[data-appearance]:not([data-appearance=default])_&]:rounded-[var(--appearance-control-radius)] [[data-appearance]:not([data-appearance=default])_&]:dark:hover:bg-accent-soft" href={`/api/emails/${encodeURIComponent(message.id)}/attachments/${i}`} download title={t('detail.downloadAttachment', { filename: attachment.filename })} aria-label={t('detail.downloadAttachment', { filename: attachment.filename })}><AppIcon name="download" className="h-4 w-4" />{t('detail.download')}</a>
                     </div>)}</div>
                   </div>}
                 </div>}

@@ -1,0 +1,178 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const require = createRequire(import.meta.url);
+const React = require('react');
+const { renderToStaticMarkup } = require('react-dom/server');
+const ts = require('typescript');
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+function loadTsx(path, dependencies = {}) {
+  const source = readFileSync(join(root, path), 'utf8');
+  const { outputText } = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
+  });
+  const loaded = { exports: {} };
+  const localRequire = (name) => dependencies[name] ?? require(name);
+  new Function('require', 'module', 'exports', outputText)(localRequire, loaded, loaded.exports);
+  return loaded.exports;
+}
+
+const context = loadTsx('src/contexts/AppearanceContext.tsx');
+const { default: AppIcon } = loadTsx('src/components/AppIcon.tsx', {
+  '@/contexts/AppearanceContext': context,
+});
+const { default: ConversationRow } = loadTsx('src/components/ConversationRow.tsx', {
+  '@/components/AppIcon': { default: AppIcon },
+});
+
+function render(appearance, props) {
+  return renderToStaticMarkup(React.createElement(context.AppearanceProvider, { appearance },
+    React.createElement(AppIcon, props)));
+}
+
+const row = {
+  id: 'conversation-1', subject: 'Project update', activity_at: '2026-01-02T03:04:05Z',
+  message_count: 3, unread_count: 2, is_pinned: true, is_starred: true, is_priority: true,
+};
+const labels = {
+  sender: 'Alice', date: 'yesterday', messages: '3 messages', unread: '2 unread',
+  pinned: 'Pinned', starred: 'Starred', priority: 'Priority', preview: 'See you soon',
+};
+
+function renderRow(appearance, overrides = {}, active = false) {
+  return renderToStaticMarkup(React.createElement(context.AppearanceProvider, { appearance },
+    React.createElement(ConversationRow, {
+      row: { ...row, ...overrides }, labels, active, appearance, onOpen: () => {},
+    })));
+}
+
+test('conversation row keeps distinct default, linen, and slate hierarchies with shared labels', () => {
+  const classic = renderRow('default');
+  const linen = renderRow('linen');
+  const slate = renderRow('slate');
+  for (const markup of [classic, linen, slate]) {
+    assert.match(markup, /^<button type="button"/);
+    for (const text of [labels.sender, labels.date, labels.messages, labels.unread,
+      labels.preview, row.subject]) assert.ok(markup.includes(text), text);
+    assert.match(markup, /dateTime="2026-01-02T03:04:05Z"/i);
+  }
+  assert.match(classic, /border-l-4/);
+  assert.doesNotMatch(classic, /appearance-mail-row--|appearance-mail-status|aria-current=/);
+  assert.match(classic, /<div class="flex items-start gap-3"/);
+  assert.ok(classic.indexOf('Alice') < classic.indexOf('Project update'));
+  assert.match(linen, /appearance-mail-row--linen/);
+  assert.ok(linen.indexOf('Project update') < linen.indexOf('Alice'));
+  assert.match(linen, /appearance-mail-meta mt-2 flex/);
+  assert.match(slate, /appearance-mail-row--slate/);
+  assert.ok(slate.indexOf('Alice') < slate.indexOf('Project update'));
+  assert.match(slate, /appearance-mail-meta grid/);
+  assert.match(linen, /appearance-mail-status/);
+  assert.match(slate, /appearance-mail-status/);
+  assert.notEqual(linen, slate);
+});
+
+test('conversation row keeps selected, read, and status icon semantics', () => {
+  for (const appearance of ['default', 'linen', 'slate']) {
+    const selected = renderRow(appearance, {}, true);
+    const read = renderRow(appearance, {
+      message_count: 1, unread_count: 0, is_pinned: false, is_starred: false, is_priority: false,
+    });
+    for (const label of [labels.pinned, labels.starred, labels.priority]) {
+      assert.match(selected, new RegExp(`aria-label="${label}"`));
+      assert.doesNotMatch(read, new RegExp(`aria-label="${label}"`));
+    }
+    assert.match(selected, /lucide-mail/);
+    assert.match(read, /lucide-mail-open/);
+    assert.doesNotMatch(read, /3 messages|2 unread|appearance-mail-status/);
+    if (appearance === 'default') {
+      assert.match(selected, /border-l-accent bg-accent-soft/);
+      assert.doesNotMatch(selected, /aria-current=/);
+    } else {
+      assert.match(selected, /aria-current="true"/);
+      assert.doesNotMatch(read, /aria-current=/);
+      assert.match(selected, /aria-hidden="true"/);
+    }
+  }
+});
+
+test('conversation row opens the same id for every appearance', () => {
+  for (const appearance of ['default', 'soft', 'slate', 'linen', 'grove']) {
+    const opened = [];
+    const button = ConversationRow({ row, active: false, appearance, labels,
+      onOpen: id => opened.push(id) });
+    assert.equal(button.type, 'button');
+    button.props.onClick();
+    assert.deepEqual(opened, [row.id]);
+  }
+});
+
+test('appearance hook requires the server-provided context', () => {
+  assert.throws(() => renderToStaticMarkup(React.createElement(AppIcon, { name: 'inbox' })),
+    /useAppearance must be used within an AppearanceProvider/);
+  const Probe = () => React.createElement('span', null, context.useAppearance().appearance);
+  assert.equal(renderToStaticMarkup(React.createElement(context.AppearanceProvider, { appearance: 'grove' },
+    React.createElement(Probe))), '<span>grove</span>');
+});
+
+test('every semantic name has a default icon and forwards SVG accessibility and active-state props', () => {
+  const names = ['inbox', 'sent', 'compose', 'search', 'settings', 'aliases', 'users', 'monitor',
+    'trash', 'archived', 'starred', 'sendStatus', 'menu', 'close', 'signOut', 'chevronRight',
+    'chevronDown', 'mail', 'mailOpen', 'star', 'priority', 'pin', 'reply', 'replyAll', 'refresh',
+    'themeDark', 'themeLight', 'actions', 'back', 'archive', 'restore', 'delete', 'forward',
+    'attachment', 'download', 'notification', 'expand', 'collapse'];
+  for (const name of names) {
+    assert.match(render('default', { name }), /<svg\b/, name);
+  }
+  const active = render('soft', { name: 'star', className: 'fill-current text-amber-500',
+    fill: 'currentColor', 'aria-label': 'Starred', size: 20, strokeWidth: 2.5 });
+  assert.match(active, /lucide-star/);
+  assert.match(active, /fill="currentColor"/);
+  assert.match(active, /aria-label="Starred"/);
+  assert.match(active, /width="20"/);
+  assert.match(active, /stroke-width="2.5"/);
+  assert.match(active, /fill-current text-amber-500/);
+  assert.match(render('slate', { name: 'priority', 'aria-hidden': true }), /aria-hidden="true"/);
+});
+
+test('presets change silhouettes and fall back to the default for unmapped names', () => {
+  assert.match(render('default', { name: 'inbox' }), /lucide-inbox/);
+  assert.match(render('soft', { name: 'inbox' }), /lucide-mailbox/);
+  assert.match(render('slate', { name: 'inbox' }), /lucide-mails/);
+  assert.match(render('grove', { name: 'compose' }), /lucide-pen-line/);
+  assert.equal(render('default', { name: 'star' }), render('grove', { name: 'star' }));
+  assert.equal(render('default', { name: 'priority' }), render('linen', { name: 'priority' }));
+});
+
+test('local preset icons use distinct shapes and forward SVG, labeling, and fill props', () => {
+  const linen = render('linen', { name: 'compose', size: 20, color: 'rebeccapurple',
+    strokeWidth: 3, className: 'fill-current editorial', fill: 'currentColor',
+    'aria-label': 'Compose message', 'data-testid': 'compose-icon' });
+  assert.match(linen, /class="app-icon fill-current editorial"/);
+  assert.match(linen, /role="img"/);
+  assert.match(linen, /aria-label="Compose message"/);
+  assert.match(linen, /data-testid="compose-icon"/);
+  assert.match(linen, /width="20" height="20"/);
+  assert.match(linen, /stroke="rebeccapurple" stroke-width="3"/);
+  assert.match(linen, /fill="currentColor"/);
+  assert.match(linen, /m14 7 5-5 3 3-5 5-4 1z/);
+  assert.doesNotMatch(linen, /lucide-/);
+
+  const grove = render('grove', { name: 'inbox', 'aria-hidden': true,
+    size: 16, strokeWidth: 2, absoluteStrokeWidth: true });
+  assert.match(grove, /aria-hidden="true"/);
+  assert.match(grove, /stroke-width="3"/);
+  assert.match(grove, /M15 8c1-3 4-4 7-4/);
+  assert.doesNotMatch(grove, /lucide-mailbox/);
+
+  const slate = render('slate', { name: 'monitor', 'aria-labelledby': 'monitor-title' });
+  assert.match(slate, /role="img"/);
+  assert.match(slate, /aria-labelledby="monitor-title"/);
+  assert.match(slate, /M3 9h18M3 15h18M9 3v18/);
+  assert.doesNotMatch(slate, /lucide-/);
+  assert.match(render('default', { name: 'monitor' }), /lucide-activity/);
+});

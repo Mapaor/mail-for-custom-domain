@@ -235,11 +235,11 @@ function ComposeForm() {
   return <div className="flex h-full flex-col">
     <Header title={isForward ? (action === 'forward-all' ? 'Forward all' : 'Forward') : t(source ? 'compose.replyTitle' : 'compose.title')} />
     <div className="flex-1 overflow-auto bg-canvas p-4 sm:p-6 lg:p-8">
-      <form className="mx-auto max-w-3xl space-y-4 appearance-panel border border-border bg-surface shadow-sm [html:not([data-appearance=default])_&]:shadow-none sm:space-y-6 sm:p-6" onSubmit={e => { e.preventDefault(); void send(); }}>
+      <form className="appearance-form-panel mx-auto max-w-3xl space-y-4 appearance-panel border border-border bg-surface shadow-sm [html:not([data-appearance=default])_&]:shadow-none sm:space-y-6 sm:p-6" onSubmit={e => { e.preventDefault(); void send(); }}>
         <fieldset disabled={sending || checking} className="space-y-4 sm:space-y-6 disabled:opacity-60">
           {source && !isForward && <div className="rounded-lg border border-[color-mix(in_srgb,var(--appearance-accent-soft),var(--appearance-accent)_25%)] bg-accent-soft px-4 py-3 text-sm text-accent-hover dark:border-accent-soft dark:bg-[var(--appearance-accent-soft)]/20 dark:text-[color-mix(in_srgb,var(--appearance-accent-soft-foreground),var(--appearance-accent-strong)_30%)]">{t('compose.replyNotice')}</div>}
           {isForward && <div className="rounded-lg border border-[color-mix(in_srgb,var(--appearance-accent-soft),var(--appearance-accent)_25%)] bg-accent-soft px-4 py-3 text-sm text-accent-hover dark:border-accent-soft dark:bg-[var(--appearance-accent-soft)]/20 dark:text-[color-mix(in_srgb,var(--appearance-accent-soft-foreground),var(--appearance-accent-strong)_30%)]">{action === 'forward-all' ? 'Forward all messages in this conversation. Add recipients and an optional introduction.' : 'Forward this message. Add recipients and an optional introduction.'}</div>}
-          <div>
+          <div className="appearance-form-field">
             <div className="mb-2 flex items-center justify-between">
               <label htmlFor="to" className="text-sm font-medium text-muted">{t('to')}</label>
               <div className="flex gap-3 text-sm">
@@ -249,14 +249,14 @@ function ComposeForm() {
             </div>
             <input id="to" className={inputClass} value={to} onChange={e => setTo(e.target.value)} placeholder={t('compose.recipientPlaceholder')} />
             {isSendingToSelf && <p role="status" className="mt-2 text-sm text-amber-700 dark:text-amber-300">{t('compose.selfRecipientWarning')}</p>}
-            {showCc && <div className="mt-3"><label htmlFor="cc" className={labelClass}>{t('cc')}</label><input id="cc" className={inputClass} value={cc} onChange={e => setCc(e.target.value)} placeholder={t('compose.recipientPlaceholder')} /></div>}
-            {showBcc && <div className="mt-3"><label htmlFor="bcc" className={labelClass}>{t('bcc')}</label><input id="bcc" className={inputClass} value={bcc} onChange={e => setBcc(e.target.value)} placeholder={t('compose.recipientPlaceholder')} /></div>}
+            {showCc && <div className="appearance-form-field mt-3"><label htmlFor="cc" className={labelClass}>{t('cc')}</label><input id="cc" className={inputClass} value={cc} onChange={e => setCc(e.target.value)} placeholder={t('compose.recipientPlaceholder')} /></div>}
+            {showBcc && <div className="appearance-form-field mt-3"><label htmlFor="bcc" className={labelClass}>{t('bcc')}</label><input id="bcc" className={inputClass} value={bcc} onChange={e => setBcc(e.target.value)} placeholder={t('compose.recipientPlaceholder')} /></div>}
           </div>
-          <div>
+          <div className="appearance-form-field">
             <label htmlFor="subject" className={labelClass}>{t('compose.subject')}</label>
             <input id="subject" className={inputClass} value={subject} onChange={e => setSubject(e.target.value)} placeholder={t('compose.subjectPlaceholder')} />
           </div>
-          <div>
+          <div className="appearance-form-field">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <label htmlFor={messageFormat === 'html' ? 'html-body' : 'body'} className="text-sm font-medium text-muted">{t('compose.message')}</label>
               <div className="flex gap-1 rounded-lg bg-surface-raised p-1 dark:bg-surface-raised">
@@ -269,7 +269,7 @@ function ComposeForm() {
             {messageFormat === 'text' ? <textarea id="body" className={`${inputClass} h-64 resize-none sm:h-80`} rows={12} value={body} onChange={e => setBody(e.target.value)} placeholder={t('compose.messagePlaceholder')} />
               : <textarea id="html-body" className={`${inputClass} h-64 resize-none font-mono text-sm sm:h-80`} rows={12} value={htmlBody} onChange={e => setHtmlBody(e.target.value)} placeholder={t('compose.htmlPlaceholder')} />}
           </div>
-          <div className="space-y-3">
+          <div className="appearance-form-field space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               {files.length > 0 && <p className="text-xs text-subtle">{t('compose.attachmentSummary', {
                 count: files.length,
@@ -305,7 +305,7 @@ function ComposeForm() {
           <button type="button" disabled={sending || checking} onClick={() => { setChecking(true); setStatusRefresh(value => value + 1); }} className="mr-4 underline disabled:opacity-50">{t('sendStatus.refresh')}</button>
           {!['conflict', 'not-found'].includes(attempt.status) && <button type="button" disabled={sending || checking} onClick={() => void send(true)} className="underline disabled:opacity-50">{t('compose.resendExplicit')}</button>}
         </div>}
-        <div className="flex flex-col items-stretch justify-end gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:gap-4">
+        <div className="appearance-form-action flex flex-col items-stretch justify-end gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:gap-4">
           <Link href="/dashboard/inbox" className="rounded-lg border border-control-border bg-surface px-6 py-2 text-center text-sm font-medium text-muted transition-colors hover:bg-control-hover dark:border-border-strong dark:bg-surface-raised dark:hover:bg-border-strong">{t('compose.cancel')}</Link>
           <button type="submit" disabled={sending || checking || Boolean(attempt && blocked(attempt.status))} className="flex items-center justify-center gap-2 rounded-lg bg-action px-6 py-2 text-sm font-medium text-accent-foreground transition-colors hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-50"><Send className="h-4 w-4" aria-hidden="true" />{t(sending ? 'compose.sending' : 'compose.send')}</button>
         </div>

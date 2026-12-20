@@ -74,10 +74,10 @@ export default function SignInPage() {
         </div>
 
         {/* Sign In Form */}
-        <div className="bg-surface rounded-xl shadow-lg in-data-[appearance=soft]:shadow-none p-6 sm:p-8">
-          <form onSubmit={handleSignIn} className="space-y-5 sm:space-y-6">
+        <div className="appearance-auth-panel bg-surface rounded-xl shadow-lg in-data-[appearance=soft]:shadow-none p-6 sm:p-8">
+          <form onSubmit={handleSignIn} className="appearance-form-panel space-y-5 sm:space-y-6">
             {/* Email Field */}
-            <div>
+            <div className="appearance-form-field">
               <label htmlFor="email" className="block text-sm font-medium text-muted mb-2">
                 {t('email')}
               </label>
@@ -97,7 +97,7 @@ export default function SignInPage() {
             </div>
 
             {/* Password Field */}
-            <div>
+            <div className="appearance-form-field">
               <label htmlFor="password" className="block text-sm font-medium text-muted mb-2">
                 {t('password')}
               </label>
@@ -137,7 +137,7 @@ export default function SignInPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 bg-action text-accent-foreground font-medium rounded-lg hover:bg-action-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="appearance-form-action w-full py-3 bg-action text-accent-foreground font-medium rounded-lg hover:bg-action-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               {loading ? t('signingIn') : t('signIn')}
             </button>
