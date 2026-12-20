@@ -290,7 +290,7 @@ export default function SettingsPage() {
           </div>
           <div>
             <label className="text-sm font-medium text-muted dark:text-subtle">{t('settings.emailAddress')}</label>
-            <p className="text-lg font-mono text-foreground">{profile?.email}</p>
+            <p className="text-base text-foreground break-all">{profile?.email}</p>
           </div>
         </div>
         <form onSubmit={handleSaveDisplayName} className="mt-5 space-y-3">
