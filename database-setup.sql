@@ -75,9 +75,14 @@ CREATE INDEX IF NOT EXISTS idx_profiles_role ON public.profiles(role);
 -- Private per-user incoming-mail routing. Never grant this table to the Data API.
 CREATE TABLE IF NOT EXISTS public.mail_webhook_endpoints (
   user_id UUID PRIMARY KEY REFERENCES public.profiles(id) ON DELETE CASCADE,
-  token TEXT NOT NULL UNIQUE CHECK (token ~ '^[a-f0-9]{64}$'),
+  token TEXT NOT NULL UNIQUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+ALTER TABLE public.mail_webhook_endpoints
+  DROP CONSTRAINT IF EXISTS mail_webhook_endpoints_token_check;
+ALTER TABLE public.mail_webhook_endpoints
+  ADD CONSTRAINT mail_webhook_endpoints_token_check
+  CHECK (token ~ '^[A-Za-z0-9_-]{16}$');
 ALTER TABLE public.mail_webhook_endpoints ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.mail_webhook_endpoints FROM PUBLIC, authenticated;
 

@@ -7,7 +7,7 @@ import vm from 'node:vm';
 import ts from 'typescript';
 
 const shared = 'https://mail.example.test/api/webhooks/incomingMail';
-const token = 'ab'.repeat(32);
+const token = 'AbCdEf01234567_-';
 const current = `${shared}/${token}`;
 const secretError = `Provider secret failure: token=${token}`;
 

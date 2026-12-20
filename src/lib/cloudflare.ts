@@ -24,7 +24,12 @@ type CloudflareDNSRecord = ForwardEmailDnsRecord;
 
 
 function normalizeRecipientKey(recipient: string): string {
-  return recipient.trim().toLowerCase().replace(/\/{2,}api\/webhooks\/incomingmail\/?$/, '/api/webhooks/incomingmail');
+  const trimmed = recipient.trim();
+  if (/^https?:\/\//i.test(trimmed)) {
+    // URL paths (including base64url routing tokens) are case-sensitive.
+    return new URL(trimmed).href;
+  }
+  return trimmed.toLowerCase();
 }
 
 /**

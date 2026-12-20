@@ -7,10 +7,10 @@ import vm from 'node:vm';
 import ts from 'typescript';
 
 const shared = 'https://mail.example.test/api/webhooks/incomingMail';
-const stale = `${shared}/${'ab'.repeat(32)}`;
-const current = `${shared}/${'cd'.repeat(32)}`;
+const stale = `${shared}/StAlEtOkEn012345`;
+const current = `${shared}/AbCdEf01234567_-`;
 const external = 'archive@external.test';
-const thirdParty = `https://third-party.test/api/webhooks/incomingMail/${'ef'.repeat(32)}`;
+const thirdParty = 'https://third-party.test/api/webhooks/incomingMail/AbCdEf01234567_-';
 
 function setup() {
   const records = [
@@ -48,7 +48,7 @@ function setup() {
       sql: async (strings, ...values) => {
         assert.match(strings.join('?'), /INSERT INTO public\.mail_webhook_endpoints/);
         aliases.push(values[1]);
-        return [{ token: 'cd'.repeat(32) }];
+        return [{ token: 'AbCdEf01234567_-' }];
       },
     },
   });

@@ -25,7 +25,7 @@ function load(sql, siteUrl = 'https://mail.example.test/') {
   return exports;
 }
 
-const token = 'ab'.repeat(32);
+const token = 'AbCdEf01234567_-';
 
 test('webhookUrl uses a stable configured origin and removes its trailing slash', () => {
   const api = load(() => assert.fail('Unexpected SQL'));
@@ -44,7 +44,8 @@ test('isAppWebhookUrl recognizes only application webhook paths on the configure
     'https://mail.example.test:8443/api/webhooks/incomingMail',
     'https://mail.example.test/api/webhooks/incomingMail?x=1',
     'https://mail.example.test/api/webhooks/incomingMail#fragment',
-    `https://mail.example.test/api/webhooks/incomingMail/${'g'.repeat(64)}`,
+    `https://mail.example.test/api/webhooks/incomingMail/${'g'.repeat(16)}`,
+    `https://mail.example.test/api/webhooks/incomingMail/${'ab'.repeat(32)}`, 
     `https://mail.example.test/api/webhooks/incomingMail/${token.slice(1)}`,
     `https://mail.example.test/api/webhooks/incomingMail/${token}/extra`,
     'https://mail.example.test/other',
@@ -72,7 +73,7 @@ test('concurrent provisioning preserves the winning token with a non-token confl
     calls.push({ query, values });
     assert.match(query, /INSERT INTO public\.mail_webhook_endpoints\(user_id, token\)/);
     assert.match(query, /ON CONFLICT \(user_id\) DO UPDATE SET user_id = EXCLUDED\.user_id RETURNING token/);
-    assert.match(values[0], /^[a-f0-9]{64}$/);
+    assert.match(values[0], /^[A-Za-z0-9_-]{16}$/);
     assert.equal(values[1], 'alice');
     if (calls.length === 2) release();
     await barrier;

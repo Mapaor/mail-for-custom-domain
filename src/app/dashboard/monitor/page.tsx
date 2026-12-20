@@ -39,7 +39,7 @@ export default function WebhookMonitorPage() {
       const response = await fetch('/api/admin/webhooks/reconcile', { method: 'POST' });
       const data: unknown = await response.json();
       // Migration diagnostics may include DNS values; do not reveal endpoint tokens.
-      const result = JSON.stringify(data, null, 2).replace(/[a-f0-9]{64}/gi, '[redacted token]');
+      const result = JSON.stringify(data, null, 2).replace(/(\/api\/webhooks\/incomingMail\/)[A-Za-z0-9_-]{16}(?=[/\s"?#]|$)/g, '$1[redacted token]');
       setReconcileResult(result);
       if (!response.ok || response.status === 207) {
         setReconcileError(`Migration incomplete (HTTP ${response.status}). Review the results and retry deferred or failed aliases.`);

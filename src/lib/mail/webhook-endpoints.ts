@@ -14,7 +14,7 @@ export function isAppWebhookUrl(recipient: string): boolean {
     const base = new URL(siteUrl);
     return candidate.origin === base.origin
       && !candidate.search && !candidate.hash
-      && /^\/api\/webhooks\/incomingMail(?:\/[a-f0-9]{64})?\/?$/i.test(candidate.pathname);
+      && /^\/api\/webhooks\/incomingMail(?:\/[A-Za-z0-9_-]{16})?\/?$/i.test(candidate.pathname);
   } catch {
     return false;
   }
@@ -30,7 +30,7 @@ export async function getAliasWebhookUrl(alias: string): Promise<string> {
   // A dedicated server-only table keeps routing tokens out of profile/Data API reads.
   // The conflict update returns the winner's stable token under concurrent provisioning.
   const rows = await sql`INSERT INTO public.mail_webhook_endpoints(user_id, token)
-    SELECT id, ${randomBytes(32).toString('hex')} FROM public.profiles WHERE lower(alias) = ${alias.toLowerCase()}
+    SELECT id, ${randomBytes(12).toString('base64url')} FROM public.profiles WHERE lower(alias) = ${alias.toLowerCase()}
     ON CONFLICT (user_id) DO UPDATE SET user_id = EXCLUDED.user_id
     RETURNING token`;
   if (!rows[0]) throw new Error('A managed profile is required to provision a webhook');
