@@ -59,6 +59,8 @@ The whole app can have different appearances.
 
 ![](/public/screenshots/slate-1.png)
 
+![](/public/screenshots/soft-1.png)
+
 </details>
 
 ### Features
