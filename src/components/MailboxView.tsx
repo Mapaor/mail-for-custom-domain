@@ -330,7 +330,9 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
     <div className="flex min-h-0 flex-1">
       <div className={`w-full shrink-0 overflow-y-auto border-r border-border lg:w-96 ${selected ? 'hidden lg:block' : ''} ${appearance === 'default' ? '' : `appearance-mail-list appearance-mail-list--${appearance}`}`}>
         {rows.map(row => <ConversationRow key={row.id} row={row} active={selected === row.id} onOpen={open} appearance={appearance} labels={{
-          sender: row.preview.type === 'incoming' ? row.preview.from_email : t('conversation.toAddress', { address: row.preview.to_email }),
+          sender: row.preview.type === 'incoming'
+            ? row.preview.from_email.replace(/^\"([^\"]+)\"(?=\s*<)/, '$1')
+            : t('conversation.toAddress', { address: row.preview.to_email }),
           date: formatDistanceToNow(new Date(row.activity_at), { addSuffix: true, locale: dateLocale }),
           messages: row.message_count > 1 ? t('conversation.messages', { count: row.message_count }) : '',
           unread: row.unread_count > 0 ? t('conversation.unreadParenthetical', { count: row.unread_count }) : '',
