@@ -178,18 +178,18 @@ And open [http://localhost:3000](http://localhost:3000) (or similar) to see the 
 If you encounter a deployment error in Vercel, run `npm run build` and `npm start` locally (prod server instead of dev server) and fix the errors that appear in the terminal.
 
 ## Roadmap
-Core features:
 - [X] Inbox, Sent, Compose and Settings pages
 - [X] Reply feature 
 - [X] Dark mode
 - [X] Responsive design for mobile
-- [X] User management and webhook monitor
+- [X] User management
+- [X] Webhook monitor
 - [X] Alias management and multiple email forwarding
 - [X] Health page to check env vars
 - [X] PWA with push notifications
 - [X] Password reset option
-- [X] CC and BCC support
 - [X] HTML support
+- [X] CC and BCC support
 - [X] Basic thread handling for replies (using email headers)
 - [X] Basic actions for emails
   - [X] Close 
@@ -201,23 +201,23 @@ Core features:
   - [X] Trash
   - [X] Star
 - [X] Advanced actions for emails
-  - [X] Reply All
-    - [X] With proper CC/BCC handling
+  - [X] Reply All (with proper CC/BCC handling)
   - [X] Forward
 - [X] Actions for email conversations
+  - [X] Close
   - [X] Mark all as read/unread
-  - [X] Archive all 
-  - [X] Trash all
-  - [X] Pin
-  - [X] Close 
+  - [X] Archive all, Trash all, Delete all
+  - [X] Pin, Star, Mark as priority
   - [X] Forward all
-  - [X] Priority icon
 - [ ] Basic search for each inbox that searches mail's subject, recipients and body.
-- [ ] Rich text editor for Compose (maybe TipTap?)
+- [ ] User downgrading to alias
+- [ ] Profile names (for name-addr)
+- [ ] Internal profile picture handling (not bimi, simply between internal emails)
+- [ ] Cloudflare R2 integration (STORAGE_METHOD deployment wide config env var with options "cloudflare-r2" or "vercel-blob")
+- [ ] Cloudflare Email Routing + Cloudflare Worker integration (FORWARDING_METHOD deployment wide config env var with options "cloudflare-worker" or "forward-email"). Forwarding to personal inbox will require verification (not necessarly a bad thing).
 - [ ] HTML signatures
-- [ ] Internal profile picture handling
-- [ ] Cloudflare R2 integration
-- [ ] Cloudflare Email Routing Integration (Option to choose between ForwardEmail or Cloudflare Email Routing, the core difference is in Cloudflare forward adresses must be manually verified).
+- [ ] Rich text editor for Compose (maybe TipTap?)
+- [ ] Overall frontend and UI redesign (without changing the backend or app logic)
 
 ## Questions
 If you have any questions contact me at [marti@fisica.cat](mailto:marti@fisica.cat) ;)
