@@ -199,7 +199,7 @@ Core features:
 - [X] More actions for emails
   - [X] Archive
   - [X] Trash
-  - [ ] Star
+  - [X] Star
 - [X] Advanced actions for emails
   - [X] Reply All
     - [X] With proper CC/BCC handling
@@ -210,7 +210,8 @@ Core features:
   - [X] Trash all
   - [X] Pin
   - [X] Close 
-  - [ ] Forward all
+  - [X] Forward all
+  - [ ] Priority (Like pin, it should show a little icon)
 - [ ] Rich text editor for Compose (maybe TipTap?)
 - [ ] HTML signatures
 - [ ] Internal profile picture handling

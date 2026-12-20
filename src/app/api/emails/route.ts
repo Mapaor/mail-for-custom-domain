@@ -43,14 +43,16 @@ export async function PATCH(request: Request) {
     const owner = session.user.id;
     const input = await readMailJson(request);
     if (!uuid(input.id)) throw new MailError('Invalid email ID');
-    const operations = [typeof input.is_read === 'boolean', typeof input.is_pinned === 'boolean', input.folder !== undefined].filter(Boolean).length;
+    const operations = [typeof input.is_read === 'boolean', typeof input.is_starred === 'boolean', typeof input.is_pinned === 'boolean', input.folder !== undefined].filter(Boolean).length;
     if (operations !== 1 || (input.folder !== undefined && !['inbox', 'trash', 'archived'].includes(String(input.folder)))) throw new MailError('Provide exactly one valid message operation');
     const id = input.id;
     const query = input.folder !== undefined
       ? sql`UPDATE public.emails SET folder = ${String(input.folder)} WHERE user_id = ${owner}::uuid AND id = ${id}::uuid RETURNING *`
       : typeof input.is_read === 'boolean'
         ? sql`UPDATE public.emails SET is_read = ${input.is_read} WHERE user_id = ${owner}::uuid AND id = ${id}::uuid RETURNING *`
-        : sql`UPDATE public.conversations c SET is_pinned = ${input.is_pinned as boolean} FROM public.emails e
+        : typeof input.is_starred === 'boolean'
+          ? sql`UPDATE public.emails SET is_starred = ${input.is_starred} WHERE user_id = ${owner}::uuid AND id = ${id}::uuid RETURNING *`
+          : sql`UPDATE public.conversations c SET is_pinned = ${input.is_pinned as boolean} FROM public.emails e
             WHERE e.user_id = ${owner}::uuid AND e.id = ${id}::uuid AND c.user_id = e.user_id AND c.id = e.conversation_id RETURNING c.id`;
     const results = await retryTransaction(() => sql.transaction([
       sql`SELECT public.mail_lock(${owner}::uuid)`, query,

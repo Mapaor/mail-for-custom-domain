@@ -4,7 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Inbox, Send, Mail, Activity, Clock3, LogOut, Settings, Users, Menu, X, AtSign, Archive, Trash2, ChevronRight, ChevronDown } from 'lucide-react';
+import { Inbox, Send, Mail, Activity, Clock3, LogOut, Settings, Users, Menu, X, AtSign, Archive, Trash2, Star, ChevronRight, ChevronDown } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { authClient } from '@/lib/auth/client';
 import type { Profile } from '@/lib/types/auth';
@@ -174,6 +174,7 @@ export default function Sidebar() {
               {[
                 { href: '/dashboard/trash', icon: Trash2, label: t('sidebar.trash') },
                 { href: '/dashboard/archived', icon: Archive, label: t('sidebar.archived') },
+                { href: '/dashboard/starred', icon: Star, label: t('sidebar.starred') },
                 { href: '/dashboard/send-status', icon: Clock3, label: mailT('sendStatus.title') },
               ].map((item) => {
                 const Icon = item.icon;

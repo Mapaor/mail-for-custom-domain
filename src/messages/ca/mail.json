@@ -20,6 +20,9 @@
     "archived": {
       "title": "Arxivats"
     },
+    "starred": {
+      "title": "Preferits"
+    },
     "notifications": {
       "verifyServerError": "No s'ha pogut verificar la configuració de les notificacions amb el servidor.",
       "verifyError": "No s'ha pogut verificar la configuració de les notificacions. Comprova la connexió i torna-ho a provar.",
@@ -104,6 +107,8 @@
       "pin": "Fixa el correu",
       "pinned": "Correu fixat",
       "unpin": "Desfixa el correu",
+      "star": "Destaca",
+      "unstar": "Treu l’estrella",
       "updatingPin": "S'està actualitzant...",
       "pinError": "No s'ha pogut actualitzar la fixació del correu",
       "attachments": "{count, plural, one {# fitxer adjunt} other {# fitxers adjunts}}",

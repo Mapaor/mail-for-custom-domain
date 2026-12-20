@@ -20,6 +20,9 @@
     "archived": {
       "title": "Archivados"
     },
+    "starred": {
+      "title": "Favoritos"
+    },
     "notifications": {
       "verifyServerError": "No se pudo verificar la configuración de las notificaciones con el servidor.",
       "verifyError": "No se pudo verificar la configuración de las notificaciones. Comprueba tu conexión e inténtalo de nuevo.",
@@ -104,6 +107,8 @@
       "pin": "Fijar correo",
       "pinned": "Correo fijado",
       "unpin": "Desfijar correo",
+      "star": "Destacar",
+      "unstar": "Quitar estrella",
       "updatingPin": "Actualizando...",
       "pinError": "No se pudo actualizar la fijación del correo",
       "attachments": "{count, plural, one {# archivo adjunto} other {# archivos adjuntos}}",

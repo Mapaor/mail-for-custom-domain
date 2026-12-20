@@ -136,6 +136,7 @@ CREATE TABLE IF NOT EXISTS public.emails (
   sent_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
   is_read boolean NOT NULL DEFAULT false,
+  is_starred boolean NOT NULL DEFAULT false,
   folder text NOT NULL DEFAULT 'inbox' CHECK (folder IN ('inbox','trash','archived')),
   type text NOT NULL CHECK (type IN ('incoming','outgoing')),
   UNIQUE (user_id, id),
@@ -145,6 +146,7 @@ CREATE TABLE IF NOT EXISTS public.emails (
   CHECK (jsonb_typeof(recipients) = 'object'),
   CHECK (jsonb_typeof(attachments) = 'array')
 );
+ALTER TABLE public.emails ADD COLUMN IF NOT EXISTS is_starred boolean NOT NULL DEFAULT false;
 CREATE INDEX IF NOT EXISTS emails_owner_conversation ON public.emails(user_id,conversation_id);
 CREATE INDEX IF NOT EXISTS emails_owner_folder ON public.emails(user_id,folder,created_at DESC);
 CREATE INDEX IF NOT EXISTS emails_owner_message_id ON public.emails(user_id,normalized_message_id)

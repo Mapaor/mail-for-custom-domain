@@ -20,6 +20,9 @@
     "archived": {
       "title": "Archived"
     },
+    "starred": {
+      "title": "Starred"
+    },
     "notifications": {
       "verifyServerError": "Could not verify notification settings with the server.",
       "verifyError": "Could not verify notification settings. Check your connection and try again.",
@@ -104,6 +107,8 @@
       "pin": "Pin email",
       "pinned": "Pinned email",
       "unpin": "Unpin email",
+      "star": "Star",
+      "unstar": "Remove star",
       "updatingPin": "Updating pin...",
       "pinError": "Failed to update email pin",
       "attachments": "{count, plural, one {# attachment} other {# attachments}}",

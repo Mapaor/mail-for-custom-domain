@@ -38,10 +38,11 @@ export async function PATCH(request: Request, context: Context) {
     const requested = id((await context.params).id);
     const input = await readMailJson(request);
     const action = input.action;
-    if (!['pin','read','folder','ack','read-through','unread-from'].includes(String(action))) throw new MailError('Invalid action');
-    if ((action === 'pin' || action === 'read') && typeof input.value !== 'boolean') throw new MailError('Boolean value required');
+    if (!['pin','read','star','folder','ack','read-through','unread-from'].includes(String(action))) throw new MailError('Invalid action');
+    if ((action === 'pin' || action === 'read' || action === 'star') && typeof input.value !== 'boolean') throw new MailError('Boolean value required');
     if (action === 'folder' && !['trash','archived','restore-trash','restore-archived'].includes(String(input.value))) throw new MailError('Invalid folder operation');
     if ((action === 'read-through' || action === 'unread-from') && !uuid(input.message_id)) throw new MailError('Invalid boundary message');
+        if (action === 'star' && input.message_id !== undefined && !uuid(input.message_id)) throw new MailError('Invalid message ID');
     if (action === 'ack' && (!Array.isArray(input.ids) || input.ids.length < 1 || input.ids.length > 100 || !input.ids.every(uuid) || new Set(input.ids).size !== input.ids.length)) throw new MailError('Invalid loaded IDs');
     const result = await retryTransaction(async () => {
       const queries = [sql`SELECT public.mail_lock(${user}::uuid)`,
@@ -52,6 +53,13 @@ export async function PATCH(request: Request, context: Context) {
         WHERE user_id = ${user}::uuid AND id = public.mail_resolve_conversation(${user}::uuid,${requested}::uuid) RETURNING id`);
       if (action === 'read') queries.push(sql`UPDATE public.emails SET is_read = ${input.value as boolean}
         WHERE user_id = ${user}::uuid AND conversation_id = public.mail_resolve_conversation(${user}::uuid,${requested}::uuid) RETURNING id`);
+      if (action === 'star') queries.push(sql`WITH target AS (
+        SELECT id FROM public.emails WHERE user_id = ${user}::uuid
+          AND conversation_id = public.mail_resolve_conversation(${user}::uuid,${requested}::uuid)
+          AND (${input.message_id ?? null}::uuid IS NULL OR id = ${input.message_id ?? null}::uuid)
+        ORDER BY coalesce(original_date,received_at,sent_at) DESC,coalesce(received_at,sent_at) DESC,id DESC LIMIT 1
+      ) UPDATE public.emails SET is_starred = ${input.value as boolean}
+        WHERE user_id = ${user}::uuid AND id IN (SELECT id FROM target) RETURNING id`);
       if (action === 'folder') {
         const operation = String(input.value);
         const source = operation === 'restore-trash' ? 'trash' : 'archived';
@@ -92,6 +100,7 @@ export async function PATCH(request: Request, context: Context) {
       throw new MailError('Loaded IDs do not belong to this conversation', 409);
     }
     if ((action === 'read-through' || action === 'unread-from') && result[2].length === 0) throw new MailError('Boundary message not found', 404);
+    if (action === 'star' && result[2].length === 0) throw new MailError('Message not found', 404);
     return Response.json({ success: true, canonical_id: target, affected: result[2].length }, { headers });
   } catch (error) { return mailErrorResponse(error); }
 }

@@ -42,6 +42,7 @@ export interface Email {
   sent_at?: string;
   created_at: string;
   is_read: boolean;
+  is_starred: boolean;
   is_pinned: boolean;
   folder?: 'inbox' | 'trash' | 'archived';
   type: 'incoming' | 'outgoing';
