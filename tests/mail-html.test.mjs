@@ -1,0 +1,67 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+import vm from 'node:vm';
+import ts from 'typescript';
+
+const require = createRequire(import.meta.url);
+const filename = fileURLToPath(new URL('../src/lib/mail/sanitize.ts', import.meta.url));
+const { outputText } = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
+  fileName: filename,
+});
+const exports = {};
+vm.runInNewContext(outputText, { exports, require: name => name === 'server-only' ? {} : require(name) });
+const { mailHtmlDisplayMode, sanitizeMailHtml } = exports;
+
+test('plain Gmail HTML uses app typography, including in dark mode', () => {
+  const html = '<div dir="ltr">Hi from Gmail, let&#39;s see.<br><a href="https://example.org">Link</a></div>';
+  assert.equal(mailHtmlDisplayMode(html), 'normal');
+  assert.match(sanitizeMailHtml(html), /Hi from Gmail/);
+  assert.doesNotMatch(sanitizeMailHtml(html), /style=|class=/);
+});
+
+test('plain Outlook HTML discards fixed colors but keeps disclaimer hierarchy', () => {
+  const html = `<html><head><meta charset="iso-8859-1"><style type="text/css" style="display:none;"> P {margin-top:0;margin-bottom:0;} </style></head>
+    <body dir="ltr"><div class="elementToProof" style="font-family: Aptos, Calibri, sans-serif; font-size: 12pt; color: rgb(0, 0, 0);">Hi from Outlook</div>
+    <br><font color="#999999" size="1" face="Arial">Disclaimer</font><p></p></body></html>`;
+  assert.equal(mailHtmlDisplayMode(html), 'normal');
+  const result = sanitizeMailHtml(html);
+  assert.match(result, /Hi from Outlook/);
+  assert.match(result, /<font size="1">Disclaimer<\/font>/);
+  assert.doesNotMatch(result, /Aptos|#999999|style=|elementToProof/);
+});
+
+test('designed mail keeps background, CSS classes and legacy font styling', () => {
+  const html = '<html><head><style>.hero{color:#fff;background:#123456}</style></head><body bgcolor="#123456"><div class="hero" style="font-family: Arial; line-height: 1.5em">Hello</div><font color="red">Offer</font></body></html>';
+  assert.equal(mailHtmlDisplayMode(html), 'designed');
+  const result = sanitizeMailHtml(html);
+  assert.match(result, /<style>\.hero\{color:#fff;background:#123456\}<\/style>/);
+  assert.match(result, /bgcolor="#123456"/);
+  assert.match(result, /class="hero"/);
+  assert.match(result, /font-family:Arial/);
+  assert.match(result, /<font color="red">Offer<\/font>/);
+});
+
+test('HTML sanitizer removes executable markup and dangerous URLs in both modes', () => {
+  for (const html of ['<div dir="ltr">Hi<script>alert(1)</script><a href="javascript:alert(1)" onclick="alert(1)">Click</a></div>',
+    '<html><head><style>.x{color:red}</style></head><body><div class="x">Hi<script>alert(1)</script><img src="javascript:alert(1)" onerror="alert(1)"><a href="javascript:alert(1)">Click</a></div></body></html>']) {
+    const result = sanitizeMailHtml(html);
+    assert.match(result, /Hi/);
+    assert.doesNotMatch(result, /<script|alert\(1\)|javascript:|onclick|onerror/i);
+  }
+});
+
+test('white-background plain messages are themed, but branded ones are not', () => {
+  const gmail = '<div dir="ltr" style="background-color: white; color: rgb(0, 0, 0)">Plain Gmail</div>';
+  const outlook = '<html><body bgcolor="#ffffff"><div class="elementToProof" style="background-color:#fff;color:black">Plain Outlook</div></body></html>';
+  for (const html of [gmail, outlook]) {
+    assert.equal(mailHtmlDisplayMode(html), 'normal');
+    assert.doesNotMatch(sanitizeMailHtml(html), /background-color|bgcolor|color:/);
+  }
+  assert.equal(mailHtmlDisplayMode('<div dir="ltr" style="background:navy;color:white">Brand</div>'), 'designed');
+  assert.equal(mailHtmlDisplayMode('<div dir="ltr"><table><tr><td>Promo</td></tr></table></div>'), 'designed');
+  assert.equal(mailHtmlDisplayMode('<div class="elementToProof" style="background-color:red">Promo</div>'), 'designed');
+});

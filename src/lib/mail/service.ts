@@ -1,6 +1,6 @@
 import 'server-only';
 import { sql } from '@/lib/neon/server';
-import { sanitizeMailHtml } from './sanitize';
+import { mailHtmlDisplayMode, sanitizeMailHtml } from './sanitize';
 import { AttachmentError } from './attachments';
 
 export class MailError extends Error {
@@ -56,7 +56,9 @@ export function mailErrorResponse(error: unknown) {
 export function publicEmail(row: Record<string, unknown>) {
   const { metadata: _metadata, ...email } = row;
   void _metadata;
-  return { ...email, html_body: sanitizeMailHtml(typeof row.html_body === 'string' ? row.html_body : ''),
+  const html = typeof row.html_body === 'string' ? row.html_body : '';
+  const htmlDisplayMode = mailHtmlDisplayMode(html);
+  return { ...email, html_body: sanitizeMailHtml(html, htmlDisplayMode), html_display_mode: htmlDisplayMode,
     attachments: Array.isArray(row.attachments) ? row.attachments.map(a => {
       const { path: _path, ...safe } = a as Record<string, unknown>;
       void _path;

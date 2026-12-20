@@ -1,19 +1,58 @@
 import 'server-only';
 import sanitizeHtml from 'sanitize-html';
 
-// Message HTML is also isolated in a script-disabled iframe by the view.
-export function sanitizeMailHtml(html: string): string {
+// Classify structure, not the From address (which is untrusted). Err on the side of
+// preserving sender formatting when the markup does not match a simple text editor.
+function simpleTextStyles(html: string): boolean {
+  for (const match of html.matchAll(/\bbgcolor\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)) {
+    if (!/^(?:#fff(?:fff)?|white)$/i.test(match[1] ?? match[2] ?? match[3])) return false;
+  }
+  for (const match of html.matchAll(/\bstyle\s*=\s*["']([^"']*)["']/gi)) {
+    for (const rule of match[1].split(';')) {
+      if (!rule.trim()) continue;
+      const parts = /^([\w-]+)\s*:\s*(.*?)\s*$/.exec(rule.trim());
+      if (!parts) return false;
+      const [, property, value] = parts;
+      if (/^(?:font-family|font-size|margin-top|margin-bottom)$/i.test(property)) continue;
+      if (/^color$/i.test(property) && /^(?:black|#000(?:000)?|rgb\(0,\s*0,\s*0\))$/i.test(value)) continue;
+      if (/^background(?:-color)?$/i.test(property) && /^(?:white|#fff(?:fff)?|rgb\(255,\s*255,\s*255\)|transparent)$/i.test(value)) continue;
+      return false;
+    }
+  }
+  return true;
+}
+
+export function mailHtmlDisplayMode(html: string): 'normal' | 'designed' {
+  const noLayout = !/<\s*(?:table|img|picture|svg|video|style|link|iframe)\b/i.test(html);
+  if (noLayout && /^\s*<div\s+dir=["']?ltr\b/i.test(html) &&
+      !/\bclass\s*=/i.test(html) && simpleTextStyles(html)) return 'normal';
+
+  if (!/\bclass\s*=\s*["']elementToProof["']/i.test(html) ||
+      /<\s*(?:table|img|picture|svg|video|link|iframe)\b/i.test(html) ||
+      /\bclass\s*=\s*["'](?!elementToProof["'])/i.test(html)) return 'designed';
+  const withoutReset = html.replace(/<style\b[^>]*>\s*p\s*\{\s*margin-top\s*:\s*0\s*;\s*margin-bottom\s*:\s*0\s*;?\s*\}\s*<\/style>/gi, '');
+  if (/<style\b/i.test(withoutReset)) return 'designed';
+  return simpleTextStyles(withoutReset) ? 'normal' : 'designed';
+}
+
+// HTML is also isolated in a script-disabled, CSP-restricted iframe by the view.
+export function sanitizeMailHtml(html: string, mode: 'normal' | 'designed' = mailHtmlDisplayMode(html)): string {
   return sanitizeHtml(html, {
+    // CSS is kept only for designed mail, inside the isolated iframe. Never put
+    // this result in the application's DOM or an iframe with scripts enabled.
+    allowVulnerableTags: mode === 'designed',
     allowedTags: ['a', 'p', 'div', 'span', 'br', 'hr', 'strong', 'b', 'em', 'i', 'u', 's', 'blockquote',
       'pre', 'code', 'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'table', 'thead', 'tbody',
-      'tfoot', 'tr', 'th', 'td', 'caption', 'colgroup', 'col', 'img', 'sup', 'sub', 'center'],
+      'tfoot', 'tr', 'th', 'td', 'caption', 'colgroup', 'col', 'img', 'sup', 'sub', 'center', 'font',
+      ...(mode === 'designed' ? ['style', 'section', 'article'] : [])],
     allowedAttributes: {
-      '*': ['style', 'dir', 'lang', 'align'],
+      '*': mode === 'designed' ? ['style', 'dir', 'lang', 'align', 'class', 'bgcolor'] : ['dir', 'lang', 'align'],
       a: ['href', 'title', 'target', 'rel', 'referrerpolicy'],
       img: ['src', 'alt', 'title', 'width', 'height', 'referrerpolicy', 'loading'],
       table: ['width', 'border', 'cellpadding', 'cellspacing', 'role'],
       td: ['width', 'height', 'colspan', 'rowspan', 'valign'], th: ['width', 'colspan', 'rowspan', 'scope'],
       col: ['width', 'span'],
+      font: mode === 'designed' ? ['color', 'face', 'size'] : ['size'],
     },
     allowedSchemes: ['http', 'https', 'mailto'],
     allowedSchemesByTag: { img: ['http', 'https', 'cid'] },
@@ -24,6 +63,9 @@ export function sanitizeMailHtml(html: string): string {
       'font-size': [/^\d+(?:\.\d+)?(?:px|pt|em|rem|%)$/],
       'font-weight': [/^(?:normal|bold|[1-9]00)$/],
       'font-style': [/^(?:normal|italic|oblique)$/],
+      'font-family': [/^[\w\s,.'"-]{1,150}$/],
+      'line-height': [/^(?:normal|\d+(?:\.\d+)?(?:px|pt|em|rem|%))$/],
+      display: [/^(?:block|inline|inline-block|table|table-row|table-cell|none|flex)$/],
       'text-align': [/^(?:left|right|center|justify)$/],
       'text-decoration': [/^(?:none|underline|line-through)$/],
       'white-space': [/^(?:normal|pre|pre-wrap|pre-line)$/],
@@ -33,9 +75,11 @@ export function sanitizeMailHtml(html: string): string {
       padding: [/^\d+(?:px|pt|em|rem|%)(?:\s+\d+(?:px|pt|em|rem|%)){0,3}$/],
       margin: [/^(?:auto|\d+(?:px|pt|em|rem|%))(?:\s+(?:auto|\d+(?:px|pt|em|rem|%))){0,3}$/],
       'border-collapse': [/^(?:collapse|separate)$/],
+      background: [/^(?:#[a-f\d]{3,8}|[a-z]+|rgba?\([\d.,%\s]+\))$/i],
       'vertical-align': [/^(?:top|middle|bottom|baseline)$/],
     } },
     transformTags: {
+      body: (_tag, attrs) => ({ tagName: 'div', attribs: mode === 'designed' ? attrs : {} }),
       a: (_tag, attrs) => ({ tagName: 'a', attribs: { ...attrs, target: '_blank', rel: 'noopener noreferrer', referrerpolicy: 'no-referrer' } }),
       img: (_tag, attrs) => ({ tagName: 'img', attribs: { ...attrs, loading: 'lazy', referrerpolicy: 'no-referrer' } }),
     },
