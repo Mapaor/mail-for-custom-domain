@@ -705,7 +705,7 @@ async function verifyNeonDatabase(): Promise<Record<string, EnvCheck>> {
     const tables = tableRows[0] as Record<string, boolean> | undefined;
     const tableChecks: Record<string, EnvCheck> = Object.fromEntries(
       tableNames.map((name) => {
-        const key = `${name.slice('public.'.length).replace(/_([a-z])/g, (_, letter: string) => letter.toUpperCase())}_exists`;
+        const key = `${name.slice('public.'.length)}_exists`;
         return [name, tables?.[key]
           ? { status: 'valid' }
           : { status: 'missing', message: `Required application table ${name} is missing` }];
