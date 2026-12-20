@@ -96,6 +96,9 @@ export async function POST(request: Request) {
         headers: { 'X-Webhook-Diagnostic-ID': diagnosticId } });
     }
     stage = 'parse_payload';
+    if (process.env.LOG_INCOMING_WEBHOOK_PAYLOAD === 'true') {
+      console.warn('incoming_mail_webhook_full_payload', { diagnosticId, rawPayload: raw.toString('utf8') });
+    }
     let payload: unknown;
     let diagnostics: ReturnType<typeof incomingRecipientDiagnostics> | undefined;
     let parsed;
