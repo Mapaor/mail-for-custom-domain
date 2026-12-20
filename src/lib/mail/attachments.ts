@@ -243,7 +243,7 @@ export async function downloadEmailAttachment(owner: string, emailId: string, se
   const filename = cleanFilename(row.filename);
   const encoded = encodeURIComponent(filename).replace(/[!'()*]/g, char => `%${char.charCodeAt(0).toString(16).toUpperCase()}`);
   const type = cleanContentType(row.content_type);
-  const disposition = inline && /^(image\/(png|jpeg|gif|webp|avif))$/.test(type) ? 'inline' : 'attachment';
+  const disposition = inline && (/^(image\/(png|jpeg|gif|webp|avif))$/.test(type) || type === 'application/pdf') ? 'inline' : 'attachment';
   return new Response(blob.stream, { headers: {
     'Content-Type': type, 'Content-Length': String(row.size),
     'Content-Disposition': `${disposition}; filename="${filename.replace(/[^\x20-\x7e]/g, '_')}"; filename*=UTF-8''${encoded}`,

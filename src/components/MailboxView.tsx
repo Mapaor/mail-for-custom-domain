@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
 import { format, formatDistanceToNow } from 'date-fns';
 import { ca, enUS, es } from 'date-fns/locale';
@@ -428,10 +429,20 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
                   {message.html_body && /<\/?[a-z][^>]*>/i.test(message.html_body) ? <MailHtmlFrame email={message} title={t('conversation.messageNumber', { count: index + 1 })} className="w-full border-0 bg-transparent" /> : <p className="whitespace-pre-wrap break-words text-sm text-foreground dark:text-control [[data-appearance]:not([data-appearance=default])_&]:text-foreground">{message.html_body || message.body}</p>}
                   {!!message.attachments?.length && <div className="mt-4 border-t border-border pt-4">
                     <div className="flex items-center gap-2 text-sm font-medium text-control dark:text-muted [[data-appearance]:not([data-appearance=default])_&]:text-muted"><AppIcon name="attachment" className="h-4 w-4" />{t('detail.attachments', { count: message.attachments.length })}</div>
-                    <div className="mt-2 space-y-2">{message.attachments.map((attachment, i) => <div key={i} className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted dark:text-subtle">
-                      <span className="min-w-0 break-all">{attachment.filename} <span className="whitespace-nowrap text-dim dark:text-subtle [[data-appearance]:not([data-appearance=default])_&]:dark:text-dim">({sizeFormatter.format(attachment.size / 1024)} {t('detail.kilobytes')})</span></span>
-                      <a className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium text-accent hover:bg-accent-soft dark:hover:bg-surface-raised/20 [[data-appearance]:not([data-appearance=default])_&]:rounded-[var(--appearance-control-radius)] [[data-appearance]:not([data-appearance=default])_&]:dark:hover:bg-accent-soft" href={`/api/emails/${encodeURIComponent(message.id)}/attachments/${i}`} download title={t('detail.downloadAttachment', { filename: attachment.filename })} aria-label={t('detail.downloadAttachment', { filename: attachment.filename })}><AppIcon name="download" className="h-4 w-4" />{t('detail.download')}</a>
-                    </div>)}</div>
+                    <div className="mt-2 space-y-3">{message.attachments.map((attachment, i) => {
+                      const attachmentUrl = `/api/emails/${encodeURIComponent(message.id)}/attachments/${i}`;
+                      const contentType = attachment.content_type.split(';', 1)[0].trim().toLowerCase();
+                      const previewableImage = message.type === 'incoming' && (contentType === 'image/png' || contentType === 'image/jpeg');
+                      const previewablePdf = message.type === 'incoming' && contentType === 'application/pdf';
+                      return <div key={i} className="space-y-2 text-sm text-muted dark:text-subtle">
+                        {previewableImage && <Image src={`${attachmentUrl}?inline=1`} alt={attachment.filename} width={640} height={480} unoptimized className="h-auto max-h-96 max-w-full rounded-md object-contain object-top-left" />}
+                        {previewablePdf && <iframe src={`${attachmentUrl}?inline=1`} title={attachment.filename} className="h-[32rem] w-full rounded-md border border-border bg-surface" />}
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="min-w-0 break-all">{attachment.filename} <span className="whitespace-nowrap text-dim dark:text-subtle [[data-appearance]:not([data-appearance=default])_&]:dark:text-dim">({sizeFormatter.format(attachment.size / 1024)} {t('detail.kilobytes')})</span></span>
+                          <a className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium text-accent hover:bg-accent-soft dark:hover:bg-surface-raised/20 [[data-appearance]:not([data-appearance=default])_&]:rounded-[var(--appearance-control-radius)] [[data-appearance]:not([data-appearance=default])_&]:dark:hover:bg-accent-soft" href={attachmentUrl} download title={t('detail.downloadAttachment', { filename: attachment.filename })} aria-label={t('detail.downloadAttachment', { filename: attachment.filename })}><AppIcon name="download" className="h-4 w-4" />{t('detail.download')}</a>
+                        </div>
+                      </div>;
+                    })}</div>
                   </div>}
                 </div>}
               </article>;
