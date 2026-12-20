@@ -30,6 +30,7 @@
   --appearance-control-padding-inline: 0.875rem;
   --appearance-control-padding-block: 0.5rem;
   --appearance-panel-padding: 1rem;
+  --appearance-mail-detail-padding-x: 1.25rem;
   --appearance-font: "Segoe UI", ui-sans-serif, system-ui, sans-serif;
   --appearance-heading-weight: 700;
   --appearance-heading-tracking: 0.005em;
@@ -299,6 +300,10 @@
 }
 
 @media (max-width: 640px) {
+  :root[data-appearance="slate"] {
+    --appearance-mail-detail-padding-x: 0.75rem;
+  }
+
   :root[data-appearance="slate"] .appearance-mail-detail {
     padding: 0.75rem;
   }

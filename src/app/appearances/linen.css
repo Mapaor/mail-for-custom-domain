@@ -30,6 +30,7 @@
   --appearance-control-padding-inline: 0.875rem;
   --appearance-control-padding-block: 0.5625rem;
   --appearance-panel-padding: 1.25rem;
+  --appearance-mail-detail-padding-x: 0px;
   --appearance-font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --appearance-heading-weight: 600;
   --appearance-heading-tracking: -0.025em;
@@ -257,6 +258,10 @@
 }
 
 @media (max-width: 640px) {
+  :root[data-appearance="linen"] {
+    --appearance-mail-detail-padding-x: 1rem;
+  }
+
   :root[data-appearance="linen"] .appearance-mail-detail {
     padding: 1rem;
   }

@@ -125,6 +125,10 @@ body {
   border-radius: var(--appearance-panel-radius);
 }
 
+.appearance-mail-toolbar {
+  margin-inline: calc(0px - var(--appearance-mail-detail-padding-x, 0px));
+}
+
 /* Mobile-specific improvements */
 @media (max-width: 640px) {
   /* Ensure mobile touch targets are at least 44px */

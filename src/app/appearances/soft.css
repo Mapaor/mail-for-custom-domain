@@ -29,6 +29,7 @@
   --appearance-control-padding-inline: 1rem;
   --appearance-control-padding-block: 0.625rem;
   --appearance-panel-padding: 1.5rem;
+  --appearance-mail-detail-padding-x: 1.5rem;
   --appearance-font: ui-rounded, "Trebuchet MS", ui-sans-serif, system-ui, sans-serif;
   --appearance-heading-weight: 600;
   --appearance-heading-tracking: -0.015em;
@@ -278,6 +279,10 @@
 }
 
 @media (max-width: 640px) {
+  :root[data-appearance="soft"] {
+    --appearance-mail-detail-padding-x: 1rem;
+  }
+
   :root[data-appearance="soft"] .appearance-mail-detail {
     padding: 1rem;
   }
