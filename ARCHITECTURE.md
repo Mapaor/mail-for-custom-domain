@@ -7,7 +7,7 @@
 - Database queries use `@neondatabase/neon-js` and `@neondatabase/postgrest-js` against the Neon Data API, with the authenticated user's token. Some server-side operations use `@neondatabase/serverless` with `NEON_DATABASE_URL`.
 - The session-verified signup API creates profiles through server SQL. Mailbox identity and role are server-controlled; authenticated Data API clients can update only allowed forwarding/settings columns. Owner-scoped RLS protects mail reads, and server queries explicitly enforce ownership.
 - Mail writes use transaction-scoped owner locks and PostgreSQL persistence functions. Conversations store membership/pinning; messages retain content, structured recipients, read state and folders. Private Blob objects hold attachment bytes; durable references and cleanup work coordinate database/object lifecycles.
-- Conversation reads return owner-scoped paginated folder summaries and cross-folder detail. Message-scoped actions remain available separately; the conversation header applies aggregate actions. See `MAIL_PIPELINE_GUIDE.md` for configuration, reset, integration limits, and required live manual validation.
+- Conversation reads return owner-scoped paginated folder summaries and cross-folder detail. Message-scoped actions remain available separately; the conversation header applies aggregate actions. Incoming HTML is sanitized and classified as plain-text-like or designed mail; the client renders it in a script-disabled, CSP-restricted iframe and resolves inline images through attachment authorization. See `MAIL_PIPELINE_GUIDE.md` for configuration, reset, integration limits, and required live manual validation.
 
 ## Sign-up and inbox
 
