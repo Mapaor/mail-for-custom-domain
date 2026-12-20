@@ -101,7 +101,7 @@ test('conversation row keeps selected, read, and status icon semantics', () => {
 });
 
 test('conversation row opens the same id for every appearance', () => {
-  for (const appearance of ['default', 'soft', 'slate', 'linen', 'grove']) {
+  for (const appearance of ['default', 'soft', 'slate', 'linen', 'harbor', 'writer']) {
     const opened = [];
     const button = ConversationRow({ row, active: false, appearance, labels,
       onOpen: id => opened.push(id) });
@@ -115,8 +115,8 @@ test('appearance hook requires the server-provided context', () => {
   assert.throws(() => renderToStaticMarkup(React.createElement(AppIcon, { name: 'inbox' })),
     /useAppearance must be used within an AppearanceProvider/);
   const Probe = () => React.createElement('span', null, context.useAppearance().appearance);
-  assert.equal(renderToStaticMarkup(React.createElement(context.AppearanceProvider, { appearance: 'grove' },
-    React.createElement(Probe))), '<span>grove</span>');
+  assert.equal(renderToStaticMarkup(React.createElement(context.AppearanceProvider, { appearance: 'harbor' },
+    React.createElement(Probe))), '<span>harbor</span>');
 });
 
 test('every semantic name has a default icon and forwards SVG accessibility and active-state props', () => {
@@ -143,8 +143,7 @@ test('presets change silhouettes and fall back to the default for unmapped names
   assert.match(render('default', { name: 'inbox' }), /lucide-inbox/);
   assert.match(render('soft', { name: 'inbox' }), /lucide-mailbox/);
   assert.match(render('slate', { name: 'inbox' }), /lucide-mails/);
-  assert.match(render('grove', { name: 'compose' }), /lucide-pen-line/);
-  assert.equal(render('default', { name: 'star' }), render('grove', { name: 'star' }));
+  assert.equal(render('default', { name: 'star' }), render('writer', { name: 'star' }));
   assert.equal(render('default', { name: 'priority' }), render('linen', { name: 'priority' }));
 });
 
@@ -162,12 +161,6 @@ test('local preset icons use distinct shapes and forward SVG, labeling, and fill
   assert.match(linen, /m14 7 5-5 3 3-5 5-4 1z/);
   assert.doesNotMatch(linen, /lucide-/);
 
-  const grove = render('grove', { name: 'inbox', 'aria-hidden': true,
-    size: 16, strokeWidth: 2, absoluteStrokeWidth: true });
-  assert.match(grove, /aria-hidden="true"/);
-  assert.match(grove, /stroke-width="3"/);
-  assert.match(grove, /M15 8c1-3 4-4 7-4/);
-  assert.doesNotMatch(grove, /lucide-mailbox/);
 
   const slate = render('slate', { name: 'monitor', 'aria-labelledby': 'monitor-title' });
   assert.match(slate, /role="img"/);

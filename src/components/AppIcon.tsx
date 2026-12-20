@@ -8,7 +8,7 @@ import {
   ReplyAll, RotateCcw, RefreshCw, Search, Send, Settings, Star, Sun, Trash2, Users, X,
   // Alternative silhouettes for the non-default presets.
   BellRing, CircleX, FolderArchive, Mailbox,
-  MailPlus, Mails, PanelLeft, PenLine, ScanSearch, SearchCheck, SendHorizontal,
+  MailPlus, Mails, PanelLeft, ScanSearch, SearchCheck, SendHorizontal,
   Settings2, SlidersHorizontal, SquarePen, Trash, UserRound, UsersRound,
   type LucideIcon, type LucideProps,
 } from 'lucide-react';
@@ -52,13 +52,6 @@ function EditorialEnvelope(props: LucideProps) {
   </LocalIcon>;
 }
 
-function SproutMailbox(props: LucideProps) {
-  return <LocalIcon {...props}>
-    <path d="M3 19V9a6 6 0 0 1 12 0v10H3Z" />
-    <path d="M15 12h5v7h-5M6 19v3m12-3v3M7 14h4" />
-    <path d="M15 8c1-3 4-4 7-4-1 3-3 4-7 4Z" />
-  </LocalIcon>;
-}
 
 function LogGrid(props: LucideProps) {
   return <LocalIcon {...props}>
@@ -141,14 +134,8 @@ const iconOverrides: Record<Exclude<AppAppearance, 'default'>, Partial<Record<Ap
     archived: FolderArchive,
     users: UserRound,
   },
-  grove: {
-    inbox: SproutMailbox,
-    compose: PenLine,
-    search: SearchCheck,
-    settings: Settings2,
-    users: UsersRound,
-    notification: BellRing,
-  },
+  harbor: {},
+  writer: {},
 };
 
 export default function AppIcon({ name, ...props }: AppIconProps) {

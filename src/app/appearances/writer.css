@@ -1,0 +1,280 @@
+/* Quiet, paper-like surfaces and a typographic hierarchy for focused reading. */
+:root[data-appearance="writer"] {
+  --appearance-canvas: #f7f7f6;
+  --appearance-surface: #ffffff;
+  --appearance-surface-raised: #efefed;
+  --appearance-foreground: #202222;
+  --appearance-muted: #515654;
+  --appearance-subtle: #707572;
+  --appearance-dim: #8c918e;
+  --appearance-border: #e4e6e3;
+  --appearance-border-strong: #d2d6d2;
+  --appearance-accent: #536c7a;
+  --appearance-accent-hover: #405663;
+  --appearance-accent-foreground: #ffffff;
+  --appearance-accent-soft: #edf1f2;
+  --appearance-accent-soft-foreground: #3d5663;
+  --appearance-control: #414745;
+  --appearance-control-surface: #ffffff;
+  --appearance-control-border: #d2d6d2;
+  --appearance-control-hover: #f0f1ef;
+  --appearance-accent-subtle: #edf1f2;
+  --appearance-accent-strong: #3d5663;
+  --appearance-nav-padding: 0.875rem;
+  --appearance-sidebar-padding: 1.125rem;
+  --appearance-nav-item-padding-block: 0.5625rem;
+  --appearance-nav-item-padding-inline: 0.625rem;
+  --appearance-control-radius: 0.25rem;
+  --appearance-panel-radius: 0.25rem;
+  --appearance-control-min-height: 2.5rem;
+  --appearance-control-padding-inline: 0.75rem;
+  --appearance-control-padding-block: 0.5rem;
+  --appearance-panel-padding: 1.125rem;
+  --appearance-font: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --appearance-heading-weight: 600;
+  --appearance-heading-tracking: -0.035em;
+  --appearance-scrollbar-track: #efefed;
+  --appearance-scrollbar-thumb: #d2d6d2;
+  --appearance-scrollbar-thumb-hover: #8c918e;
+  --appearance-scrollbar-radius: 0.125rem;
+  --appearance-prose: #414745;
+  --appearance-link: #3d5663;
+  --appearance-focus: #536c7a;
+  --appearance-search-foreground: #202222;
+  --appearance-search-focus: #536c7a;
+  --appearance-search-action: #536c7a;
+  --appearance-search-action-hover: #405663;
+  --appearance-overlay: rgb(32 34 34 / 0.28);
+}
+
+:root.dark[data-appearance="writer"] {
+  --appearance-canvas: #171918;
+  --appearance-surface: #1e2120;
+  --appearance-surface-raised: #282c2a;
+  --appearance-foreground: #e8eae7;
+  --appearance-muted: #c5cac6;
+  --appearance-subtle: #a4aaa6;
+  --appearance-dim: #858d88;
+  --appearance-border: #343a36;
+  --appearance-border-strong: #48504b;
+  --appearance-accent: #a5bec8;
+  --appearance-accent-hover: #c2d2d8;
+  --appearance-accent-foreground: #1d2b31;
+  --appearance-accent-soft: #2a3639;
+  --appearance-accent-soft-foreground: #c7d9de;
+  --appearance-control: #d5dad6;
+  --appearance-control-surface: #282c2a;
+  --appearance-control-border: #48504b;
+  --appearance-control-hover: #343a36;
+  --appearance-accent-subtle: #2a3639;
+  --appearance-accent-strong: #c2d2d8;
+  --appearance-scrollbar-track: #1e2120;
+  --appearance-scrollbar-thumb: #48504b;
+  --appearance-scrollbar-thumb-hover: #858d88;
+  --appearance-prose: #c5cac6;
+  --appearance-link: #c2d2d8;
+  --appearance-focus: #a5bec8;
+  --appearance-search-foreground: #e8eae7;
+  --appearance-search-focus: #a5bec8;
+  --appearance-search-action: #536c7a;
+  --appearance-search-action-hover: #718b98;
+  --appearance-overlay: rgb(0 0 0 / 0.62);
+}
+
+:root[data-appearance="writer"] .appearance-sidebar {
+  border-color: var(--appearance-border);
+  background: var(--appearance-canvas);
+}
+
+:root[data-appearance="writer"] .appearance-sidebar-nav {
+  display: grid;
+  align-content: start;
+  gap: 0.125rem;
+}
+
+:root[data-appearance="writer"] .appearance-sidebar-section {
+  padding-block: 0.5rem;
+  border-top: 1px solid var(--appearance-border);
+}
+
+:root[data-appearance="writer"] .appearance-sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  padding: 0.5rem 0.625rem;
+  border-radius: 0.25rem;
+  color: var(--appearance-muted);
+  font-size: 0.8125rem;
+  font-weight: 450;
+}
+
+:root[data-appearance="writer"] .appearance-sidebar-link:hover {
+  color: var(--appearance-foreground);
+}
+
+:root[data-appearance="writer"] .appearance-sidebar-link:is([aria-current="page"], [aria-selected="true"], [data-active="true"]) {
+  background: var(--appearance-accent-soft);
+  color: var(--appearance-accent-soft-foreground);
+  font-weight: 600;
+}
+
+:root[data-appearance="writer"] .appearance-sidebar-footer {
+  margin-top: 0.75rem;
+  padding: 0.75rem 0.625rem 0;
+  border-top: 1px solid var(--appearance-border);
+  color: var(--appearance-subtle);
+  font-size: 0.75rem;
+}
+
+:root[data-appearance="writer"] .appearance-mail-list {
+  background: var(--appearance-surface);
+}
+
+:root[data-appearance="writer"] .appearance-mail-row {
+  padding: 0.8125rem 1rem;
+  border: 0;
+  border-bottom: 1px solid var(--appearance-border);
+  border-radius: 0;
+  background: var(--appearance-surface);
+  color: var(--appearance-foreground);
+}
+
+:root[data-appearance="writer"] .appearance-mail-row:hover {
+  background: var(--appearance-canvas);
+}
+
+:root[data-appearance="writer"] .appearance-mail-row:is([aria-current="true"], [aria-selected="true"], [data-active="true"]) {
+  background: var(--appearance-accent-soft);
+  box-shadow: inset 2px 0 var(--appearance-accent);
+}
+
+:root[data-appearance="writer"] .appearance-mail-toolbar {
+  padding: 0.625rem 0.875rem;
+  border-bottom: 1px solid var(--appearance-border);
+  background: var(--appearance-surface);
+}
+
+:root[data-appearance="writer"] .appearance-mail-detail {
+  padding: clamp(1rem, 3vw, 2rem);
+  background: var(--appearance-surface);
+  color: var(--appearance-foreground);
+}
+
+:root[data-appearance="writer"] .appearance-mail-subject {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.45;
+}
+
+:root[data-appearance="writer"] .appearance-mail-detail .appearance-mail-subject {
+  max-width: 48rem;
+  font-size: clamp(1.375rem, 2.5vw, 1.875rem);
+  line-height: 1.25;
+}
+
+:root[data-appearance="writer"] .appearance-mail-preview {
+  margin-top: 0.125rem;
+  color: var(--appearance-muted);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+:root[data-appearance="writer"] .appearance-mail-meta {
+  color: var(--appearance-subtle);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.005em;
+}
+
+:root[data-appearance="writer"] .appearance-mail-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--appearance-subtle);
+  font-size: 0.6875rem;
+  font-weight: 500;
+}
+
+:root[data-appearance="writer"] .appearance-page-header {
+  gap: 0.875rem;
+  padding-block: 0.75rem;
+  background: var(--appearance-surface);
+}
+
+:root[data-appearance="writer"] .appearance-page-title {
+  min-width: 0;
+  flex: 1;
+  font-size: clamp(1.25rem, 2vw, 1.625rem);
+  letter-spacing: -0.04em;
+}
+
+:root[data-appearance="writer"] .appearance-form-panel:is(.appearance-panel, :not(form)),
+:root[data-appearance="writer"] .appearance-auth-panel {
+  border: 1px solid var(--appearance-border);
+  border-radius: var(--appearance-panel-radius);
+  background: var(--appearance-surface);
+  box-shadow: none;
+}
+
+:root[data-appearance="writer"] .appearance-form-panel:is(.appearance-panel, :not(form)) {
+  padding: 1.25rem;
+}
+
+:root[data-appearance="writer"] .appearance-auth-panel .appearance-form-panel {
+  padding: 0;
+}
+
+:root[data-appearance="writer"] .appearance-form-field:not(input):not(textarea) {
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--appearance-border);
+}
+
+:root[data-appearance="writer"] .appearance-data-table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-appearance="writer"] .appearance-data-table thead {
+  background: transparent;
+}
+
+:root[data-appearance="writer"] .appearance-data-table :is(th, td) {
+  padding: 0.6875rem 0.75rem;
+  border-bottom: 1px solid var(--appearance-border);
+}
+
+:root[data-appearance="writer"] .appearance-data-table th {
+  color: var(--appearance-subtle);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+:root[data-appearance="writer"] .appearance-search-result {
+  border: 0;
+  border-bottom: 1px solid var(--appearance-border);
+  border-radius: 0;
+  background: var(--appearance-surface);
+}
+
+:root[data-appearance="writer"] .appearance-search-result:hover {
+  background: var(--appearance-canvas);
+}
+
+:root[data-appearance="writer"] :is(.appearance-header-button, .appearance-form-action, .appearance-search-result, .appearance-form-field:is(input, textarea)):focus-visible {
+  outline: 2px solid var(--appearance-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  :root[data-appearance="writer"] .appearance-mail-detail {
+    padding: 1rem;
+  }
+
+  :root[data-appearance="writer"] .appearance-form-panel:is(.appearance-panel, :not(form)) {
+    padding: 1rem;
+  }
+}

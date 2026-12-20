@@ -3,10 +3,15 @@
 @import "./appearances/soft.css";
 @import "./appearances/slate.css";
 @import "./appearances/linen.css";
-@import "./appearances/grove.css";
+@import "./appearances/harbor.css";
+@import "./appearances/writer.css";
 
 /* Ignore warning (linter is not up to date) */
 @custom-variant dark (&:where(.dark, .dark *));
+
+body {
+  font-family: var(--appearance-font);
+}
 
 /* Tailwind v4 resolves these inline aliases through the runtime variables below.
    Literal gray/blue utilities remain untouched until their consumers migrate. */

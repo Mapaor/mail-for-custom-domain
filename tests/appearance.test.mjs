@@ -13,5 +13,7 @@ test('appearance accepts supported presets regardless of case or surrounding whi
   assert.equal(resolveAppearance(' SOFT '), 'soft');
   assert.equal(resolveAppearance('SLATE'), 'slate');
   assert.equal(resolveAppearance(' linen '), 'linen');
-  assert.equal(resolveAppearance('Grove'), 'grove');
+  assert.equal(resolveAppearance('HARBOR'), 'harbor');
+  assert.equal(resolveAppearance(' writer '), 'writer');
+  assert.equal(resolveAppearance('grove'), 'default');
 });
