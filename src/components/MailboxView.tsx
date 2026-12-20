@@ -149,8 +149,9 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
       const first = await firstResponse.json() as Detail & { success?: boolean; error?: string };
       if (!firstResponse.ok || !first.success) throw new Error(t('conversation.loadMessagesError'));
       const pages = [first.messages];
+      const linkedMessage = new URLSearchParams(window.location.search).get('emailId');
       let offset = firstOffset;
-      while (offset > Math.max(0, total - wanted)) {
+      while (offset > Math.max(0, total - wanted) || linkedMessage && !pages.some(page => page.some(message => message.id === linkedMessage)) && offset > 0) {
         const nextOffset = Math.max(0, offset - PAGE);
         const response = await fetch(`/api/conversations/${encodeURIComponent(canonical)}?limit=${offset - nextOffset}&offset=${nextOffset}`, { cache: 'no-store' });
         const page = await response.json();
@@ -164,11 +165,10 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
       current.current = canonical;
       setSelected(canonical);
       setDetail({ ...first, conversation: summary.conversation, messages });
-      const linkedMessage = new URLSearchParams(window.location.search).get('emailId');
       if (expandedFor.current !== canonical) {
         expandedFor.current = canonical;
         const firstUnread = messages.find(message => !message.is_read);
-        const scrollTarget = firstUnread?.id || messages[messages.length - 1]?.id;
+        const scrollTarget = messages.find(message => message.id === linkedMessage)?.id || firstUnread?.id || messages[messages.length - 1]?.id;
         pendingScroll.current = scrollTarget || null;
         setExpanded(new Set([scrollTarget, linkedMessage].filter((messageId): messageId is string => !!messageId && messages.some(message => message.id === messageId))));
       }

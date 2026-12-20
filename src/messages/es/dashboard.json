@@ -4,6 +4,7 @@
       "inbox": "Bandeja de entrada",
       "sent": "Enviados",
       "compose": "Redactar",
+      "search": "Buscar",
       "settings": "Configuración",
       "otherInboxes": "Otras carpetas",
       "trash": "Papelera",
@@ -28,6 +29,20 @@
       "alertsOff": "Alertas desactivadas",
       "refresh": "Actualizar",
       "toggleTheme": "Cambiar tema"
+    },
+    "search": {
+      "title": "Buscar correo",
+      "label": "Buscar correos",
+      "placeholder": "Buscar destinatarios, asuntos y mensajes",
+      "button": "Buscar",
+      "loading": "Buscando...",
+      "loadError": "No se pudo buscar el correo. Inténtalo de nuevo.",
+      "empty": "No se encontraron conversaciones.",
+      "count": "{count, plural, one {# conversación} other {# conversaciones}}",
+      "to": "Para: {address}",
+      "messages": "{count, plural, one {# mensaje} other {# mensajes}}",
+      "matches": "{count, plural, one {# mensaje coincidente} other {# mensajes coincidentes}}",
+      "more": "Cargar más"
     },
     "settings": {
       "title": "Configuración",

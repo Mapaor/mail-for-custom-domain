@@ -4,6 +4,7 @@
       "inbox": "Safata d'entrada",
       "sent": "Enviats",
       "compose": "Redacta",
+      "search": "Cerca",
       "settings": "Configuració",
       "otherInboxes": "Altres safates",
       "trash": "Paperera",
@@ -28,6 +29,20 @@
       "alertsOff": "Alertes desactivades",
       "refresh": "Actualitza",
       "toggleTheme": "Canvia el tema"
+    },
+    "search": {
+      "title": "Cerca correus",
+      "label": "Cerca correus electrònics",
+      "placeholder": "Cerca destinataris, assumptes i missatges",
+      "button": "Cerca",
+      "loading": "Cercant...",
+      "loadError": "No s'ha pogut cercar el correu. Torna-ho a provar.",
+      "empty": "No s'han trobat converses.",
+      "count": "{count, plural, one {# conversa} other {# converses}}",
+      "to": "A: {address}",
+      "messages": "{count, plural, one {# missatge} other {# missatges}}",
+      "matches": "{count, plural, one {# missatge coincident} other {# missatges coincidents}}",
+      "more": "Carrega'n més"
     },
     "settings": {
       "title": "Configuració",

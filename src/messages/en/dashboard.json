@@ -4,6 +4,7 @@
       "inbox": "Inbox",
       "sent": "Sent",
       "compose": "Compose",
+      "search": "Search",
       "settings": "Settings",
       "otherInboxes": "Other inboxes",
       "trash": "Trash",
@@ -28,6 +29,20 @@
       "alertsOff": "Alerts off",
       "refresh": "Refresh",
       "toggleTheme": "Toggle theme"
+    },
+    "search": {
+      "title": "Search mail",
+      "label": "Search emails",
+      "placeholder": "Search recipients, subjects and messages",
+      "button": "Search",
+      "loading": "Searching...",
+      "loadError": "Could not search mail. Please try again.",
+      "empty": "No conversations found.",
+      "count": "{count, plural, one {# conversation} other {# conversations}}",
+      "to": "To: {address}",
+      "messages": "{count, plural, one {# message} other {# messages}}",
+      "matches": "{count, plural, one {# matching message} other {# matching messages}}",
+      "more": "Load more"
     },
     "settings": {
       "title": "Settings",

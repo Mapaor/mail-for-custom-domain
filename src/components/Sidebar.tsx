@@ -4,7 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Inbox, Send, Mail, Activity, Clock3, LogOut, Settings, Users, Menu, X, AtSign, Archive, Trash2, Star, ChevronRight, ChevronDown } from 'lucide-react';
+import { Inbox, Send, Mail, Search, Activity, Clock3, LogOut, Settings, Users, Menu, X, AtSign, Archive, Trash2, Star, ChevronRight, ChevronDown } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { authClient } from '@/lib/auth/client';
 import type { Profile } from '@/lib/types/auth';
@@ -81,6 +81,7 @@ export default function Sidebar() {
     { href: '/dashboard/inbox', icon: Inbox, label: t('sidebar.inbox'), adminOnly: false },
     { href: '/dashboard/sent', icon: Send, label: t('sidebar.sent'), adminOnly: false },
     { href: '/dashboard/compose', icon: Mail, label: t('sidebar.compose'), adminOnly: false },
+    { href: '/dashboard/search', icon: Search, label: t('sidebar.search'), adminOnly: false },
     { href: '/dashboard/settings', icon: Settings, label: t('sidebar.settings'), adminOnly: false },
   ];
 
