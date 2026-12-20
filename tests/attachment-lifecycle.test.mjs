@@ -34,6 +34,8 @@ function attachmentHarness({ blobBytes = bytes, allowOwner = true } = {}) {
   const calls = { transactions: [], blobGet: [], blobPut: [], blobDelete: [] };
   const row = { id: attachment, user_id: owner, filename: 'fixture.txt', content_type: 'text/plain', size: bytes.length, checksum,
     content_id: null, disposition: 'attachment', path: `mail/${owner}/${attachment}`, state: 'staged' };
+  // Match SQL fragments only to drive this fake DB; these strings are not a product contract.
+  // Update the mock freely when the implementation changes, keeping the lifecycle assertions below.
   const tag = (strings, ...values) => {
     const query = strings.join('?').replace(/\s+/g, ' ');
     const statement = { query, values };

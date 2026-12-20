@@ -28,6 +28,7 @@ function load(sql) {
   return exports;
 }
 
+// SQL matching below only drives a fake DB; update it freely if persistence is refactored.
 test('ingestMail sends owner, complete message, and delivery key to atomic persistence function', async () => {
   const calls = [];
   const duplicateResult = { email: { id: 'mail-existing', conversation_id: conversation }, created: false };
@@ -74,6 +75,7 @@ test('retryTransaction stops after three attempts and does not retry permanent d
   assert.equal(permanentTries, 1);
 });
 
+// These query-fragment checks describe mock transaction wiring, not required SQL text.
 test('prepared-send expiry uses one owner-locked transaction to expire attempts and release held attachments', async () => {
   const calls = [];
   const sql = (strings, ...values) => {
