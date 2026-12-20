@@ -111,7 +111,7 @@ Copy `.env.example` to `.env.local`
 cp .env.example .env.local
 ```
 
-We can now set up preference env vars, such as language or domain. Then we'll want  to fill in the required env vars for the app to work. To do so we'll follow the following guides in the following order:
+We can now set up preference env vars, such as language, domain or appearance. Then we'll want  to fill in the required env vars for the app to work. To do so we'll follow the following guides in the following order:
 1. [CLOUDFLARE_GUIDE](CLOUDFLARE_GUIDE.md)
 2. [NEON_GUIDE](NEON_GUIDE.md)
 3. [PWA_GUIDE](PWA_GUIDE.md)
@@ -163,7 +163,8 @@ Besides that in the Neon Consosle > Better Auth right click the admin@yourdomain
 - Setting up Resend following the [RESEND_GUIDE](RESEND_GUIDE.md).
 - Securing our email with SPF+DKIM+DMARC by following the [DMARC_GUIDE](DMARC_GUIDE.md)
 - Personalizing our Web App icon and name following [PWA_GUIDE](PWA_GUIDE.md)
-- If you want to use a language different than english, spanish or catalan, you'll need to to translate it yourself by creating the necessary translations inside `src/messages/your-locale/` (eg: `fr`) and and then update `src/i18n/config.ts` and `src/i18n/request.ts` accordingly.
+- If you want to use a language different than english, spanish or catalan, you'll need to to translate it yourself by creating the necessary translations inside `src/messages/your-locale/` (eg: `fr`) and and then update `src/i18n/config.ts` and `src/i18n/request.ts` accordingly. Then set the `APP_LOCALE` environment variable to that value.
+- If you want to use a different app look, create an appearance css file under `src/app/appearances` and then import it in `globals.css` and also add it on `src/lib/appearance.ts` and on the test (`tests\appearance.test.mjs`) as well. Then set the `APP-APPEARANCE` environment variable to that value.
 
 
 ## Local development
@@ -211,6 +212,7 @@ If you encounter a deployment error in Vercel, run `npm run build` and `npm star
   - [X] Forward all
 - [X] Basic search for each inbox that searches mail's subject, recipients and body.
 - [ ] User downgrading to alias
+- [X] Full appearance redesign so it's customizable
 - [X] Profile names (name-addr)
 - [ ] Internal profile picture handling (not bimi, simply between internal emails)
 - [ ] Cloudflare R2 integration (STORAGE_METHOD deployment wide config env var with options "cloudflare-r2" or "vercel-blob")
