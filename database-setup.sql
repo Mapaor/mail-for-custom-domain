@@ -2,29 +2,10 @@
 -- SQL DATABASE EMAIL MULTI-USER SETUP
 -- ============================================
 
--- For the one-time disposable-mail cutover, run
--- database-migration-reset-mail.sql separately before this setup script.
--- Do not rerun the reset after cutover; it deletes all mail data.
-
--- Apply setup atomically: a legacy-schema refusal aborts the entire setup.
+-- Apply setup atomically.
 BEGIN;
 
--- =================
--- Emails table
--- =================
 
--- Refuse implicit upgrades/backfills of the disposable legacy mail model.
-DO $$
-BEGIN
-  IF to_regclass('public.emails') IS NOT NULL AND NOT EXISTS (
-    SELECT 1 FROM information_schema.columns
-    WHERE table_schema = 'public' AND table_name = 'emails'
-      AND column_name = 'conversation_id'
-  ) THEN
-    RAISE EXCEPTION 'Legacy mail schema: run database-migration-reset-mail.sql once before setup';
-  END IF;
-END;
-$$;
 
 -- ===================
 -- Profiles table
@@ -45,15 +26,6 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Add the multi-recipient field to existing databases and migrate the legacy value.
-ALTER TABLE public.profiles
-  ADD COLUMN IF NOT EXISTS forward_to_recipients TEXT[] NOT NULL DEFAULT '{}'::TEXT[],
-  ADD COLUMN IF NOT EXISTS forwarding_reconciled_at TIMESTAMPTZ;
-
-UPDATE public.profiles
-SET forward_to_recipients = ARRAY[forward_to]
-WHERE forward_to IS NOT NULL
-  AND cardinality(forward_to_recipients) = 0;
 
 -- Indexes
 CREATE INDEX IF NOT EXISTS idx_profiles_alias ON public.profiles(alias);
@@ -123,13 +95,10 @@ CREATE TABLE IF NOT EXISTS public.push_subscriptions (
 );
 
 CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user_id ON public.push_subscriptions(user_id);
--- The application upserts on endpoint; this also upgrades older versions of the table.
-CREATE UNIQUE INDEX IF NOT EXISTS push_subscriptions_endpoint_key
-  ON public.push_subscriptions(endpoint);
 
--- ============================================================
--- Rerunnable mail schema (no historical migration or backfill)
--- ============================================================
+-- ===========
+-- Mail schema
+-- ===========
 -- Run as the owning server DB role. Functions are SECURITY INVOKER: only their
 -- creator/explicitly authorized server roles may execute; no JWT impersonation.
 -- All server mail mutations must take the same owner lock used below, including
