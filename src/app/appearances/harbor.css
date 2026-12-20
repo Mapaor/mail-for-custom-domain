@@ -238,8 +238,8 @@
 }
 
 :root[data-appearance="harbor"] .appearance-form-field:not(input):not(textarea) {
-  padding-bottom: 0.875rem;
-  border-bottom: 1px solid var(--appearance-border);
+  padding-bottom: 0;
+  border-bottom: 0;
 }
 
 :root[data-appearance="harbor"] .appearance-data-table {
