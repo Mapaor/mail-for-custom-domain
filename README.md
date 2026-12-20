@@ -209,9 +209,9 @@ If you encounter a deployment error in Vercel, run `npm run build` and `npm star
   - [X] Archive all, Trash all, Delete all
   - [X] Pin, Star, Mark as priority
   - [X] Forward all
-- [ ] Basic search for each inbox that searches mail's subject, recipients and body.
+- [X] Basic search for each inbox that searches mail's subject, recipients and body.
 - [ ] User downgrading to alias
-- [ ] Profile names (for name-addr)
+- [X] Profile names (name-addr)
 - [ ] Internal profile picture handling (not bimi, simply between internal emails)
 - [ ] Cloudflare R2 integration (STORAGE_METHOD deployment wide config env var with options "cloudflare-r2" or "vercel-blob")
 - [ ] Cloudflare Email Routing + Cloudflare Worker integration (FORWARDING_METHOD deployment wide config env var with options "cloudflare-worker" or "forward-email"). Forwarding to personal inbox will require verification (not necessarly a bad thing).

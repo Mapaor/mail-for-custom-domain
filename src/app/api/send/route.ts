@@ -115,7 +115,7 @@ async function submitPrepared(owner: string, attempt: Attempt): Promise<Response
       usedNames.add(filename.toLowerCase());
       return { filename, mimetype: file.content_type, fileblob: file.bytes.toString('base64') };
     });
-    outcome = await sendEmailViaSMTP2GO({ from: addresses.from[0].address, to: addresses.to.map(a => a.address),
+    outcome = await sendEmailViaSMTP2GO({ from: display(addresses.from), to: addresses.to.map(a => a.address),
       cc: addresses.cc.map(a => a.address), bcc: addresses.bcc.map(a => a.address), subject: String(payload.subject),
       body: String(payload.body || '') || undefined, html_body: String(payload.html_body || '') || undefined,
       message_id: attempt.message_id, in_reply_to: typeof payload.in_reply_to === 'string' ? payload.in_reply_to : undefined,
@@ -171,8 +171,11 @@ export async function POST(request: Request) {
       if (!previous) throw new MailError('Previous attempt not found', 404);
       if (previous.status !== 'rejected' && input.confirm_duplicate_risk !== true) throw new MailError('Explicit duplicate-risk confirmation required', 409, 'CONFIRM_RESEND');
     }
-    const profiles = await sql`SELECT email FROM public.profiles WHERE id = ${owner}::uuid`;
+    const profiles = await sql`SELECT email, display_name FROM public.profiles WHERE id = ${owner}::uuid`;
     const from = parseAddresses(profiles[0]?.email);
+    const displayName = typeof profiles[0]?.display_name === 'string' ? profiles[0].display_name.trim() : '';
+    if (displayName && (displayName.length > 200 || /[\u0000-\u001f\u007f]/.test(displayName))) throw new MailError('Invalid sender display name');
+    if (from.length === 1 && displayName) from[0].name = displayName;
     const domain = process.env.NEXT_PUBLIC_APEX_DOMAIN?.replace(/\.$/, '').toLowerCase();
     if (from.length !== 1 || !domain || from[0].address.split('@')[1] !== domain) throw new MailError('Managed sender profile not found', 404);
     let parent: string[] = [], refs: string[] = [];

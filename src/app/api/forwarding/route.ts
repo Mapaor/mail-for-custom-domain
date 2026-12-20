@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
     const dbClient = createAuthedClient(tokenData.token);
     const getProfile = () => dbClient
       .from('profiles')
-      .select('alias, email, forward_to, forward_to_recipients, forwarding_reconciled_at, role, dns_record_id')
+      .select('alias, email, display_name, forward_to, forward_to_recipients, forwarding_reconciled_at, role, dns_record_id')
       .eq('id', session.user.id)
       .single();
     const invitationToken = request.cookies.get(ALIAS_INVITATION_COOKIE)?.value;
@@ -192,6 +192,7 @@ export async function GET(request: NextRequest) {
       success: true,
       alias: profile.alias,
       email: session.user.email,
+      display_name: profile.display_name ?? '',
       forward_to: profile.forward_to,
       forward_to_recipients: forwardToRecipients,
       role: profile.role,

@@ -32,9 +32,12 @@ const parseJsonResponse = async <T,>(response: Response): Promise<T | null> => {
 export default function SettingsPage() {
   const router = useRouter();
   const t = useTranslations('Dashboard');
-  const [profile, setProfile] = useState<{ alias: string; email: string; forward_to: string | null; forward_to_recipients: string[] } | null>(null);
+  const [profile, setProfile] = useState<{ alias: string; email: string; forward_to: string | null; forward_to_recipients: string[]; display_name: string } | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [forwardTo, setForwardTo] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [savingDisplayName, setSavingDisplayName] = useState(false);
+  const [displayNameMessage, setDisplayNameMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -78,6 +81,7 @@ export default function SettingsPage() {
         email?: string;
         forward_to?: string | null;
         forward_to_recipients?: string[];
+        display_name?: string;
       }>(response);
 
       if (response.ok && data?.success) {
@@ -86,7 +90,9 @@ export default function SettingsPage() {
           email: data.email ?? '',
           forward_to: data.forward_to ?? null,
           forward_to_recipients: data.forward_to_recipients ?? (data.forward_to ? [data.forward_to] : []),
+          display_name: data.display_name ?? '',
         });
+        setDisplayName(data.display_name ?? '');
         setForwardTo((data.forward_to_recipients ?? (data.forward_to ? [data.forward_to] : [])).join('\n'));
       } else {
         console.error('Failed to load profile:', data?.error);
@@ -98,6 +104,33 @@ export default function SettingsPage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSaveDisplayName = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const value = displayName.trim();
+    if (value.length > 200 || /[\u0000-\u001f\u007f]/.test(value)) {
+      setDisplayNameMessage({ type: 'error', text: t('settings.displayNameInvalid') });
+      return;
+    }
+    setSavingDisplayName(true);
+    setDisplayNameMessage(null);
+    try {
+      const response = await fetch('/api/profile/display-name', {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ display_name: value }),
+      });
+      const data = await parseJsonResponse<{ success?: boolean; error?: string }>(response);
+      if (response.ok && data?.success) {
+        setDisplayName(value);
+        setProfile(prev => prev ? { ...prev, display_name: value } : null);
+        setDisplayNameMessage({ type: 'success', text: t('settings.displayNameSaved') });
+      } else {
+        setDisplayNameMessage({ type: 'error', text: data?.error === 'Unauthorized' ? t('settings.unauthorized') : t('settings.displayNameSaveError') });
+      }
+    } catch {
+      setDisplayNameMessage({ type: 'error', text: t('settings.displayNameSaveError') });
+    } finally { setSavingDisplayName(false); }
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -260,6 +293,15 @@ export default function SettingsPage() {
             <p className="text-lg font-mono text-gray-900 dark:text-white">{profile?.email}</p>
           </div>
         </div>
+        <form onSubmit={handleSaveDisplayName} className="mt-5 space-y-3">
+          <div>
+            <label htmlFor="display-name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('settings.displayName')}</label>
+            <input id="display-name" type="text" maxLength={200} value={displayName} onChange={event => setDisplayName(event.target.value)} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white" />
+            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{t('settings.displayNameDescription')}</p>
+          </div>
+          {displayNameMessage && <p role="status" className={`text-sm ${displayNameMessage.type === 'success' ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'}`}>{displayNameMessage.text}</p>}
+          <button type="submit" disabled={savingDisplayName} className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed">{savingDisplayName ? t('settings.saving') : t('settings.saveDisplayName')}</button>
+        </form>
       </div>
 
 

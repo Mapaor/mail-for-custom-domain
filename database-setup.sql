@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   id UUID PRIMARY KEY REFERENCES neon_auth."user"(id) ON DELETE CASCADE,
   alias TEXT UNIQUE NOT NULL,
   email TEXT NOT NULL,
+  display_name TEXT NOT NULL DEFAULT '',
   forward_to TEXT,
   forward_to_recipients TEXT[] NOT NULL DEFAULT '{}'::TEXT[],
   forwarding_reconciled_at TIMESTAMPTZ,
@@ -25,7 +26,7 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
-
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS display_name TEXT NOT NULL DEFAULT '';
 
 -- Indexes
 CREATE INDEX IF NOT EXISTS idx_profiles_alias ON public.profiles(alias);

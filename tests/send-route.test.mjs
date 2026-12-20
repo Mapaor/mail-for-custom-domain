@@ -14,8 +14,8 @@ const { outputText } = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
 const ownerId = '11111111-1111-4111-8111-111111111111';
 const attemptId = '22222222-2222-4222-8222-222222222222';
 
-function harness({ authenticated = true, smtpError = false } = {}) {
-  const state = { authCalls: 0, smtpCalls: [], attempts: new Map(), sqlCalls: [] };
+function harness({ authenticated = true, smtpError = false, displayName = '' } = {}) {
+  const state = { authCalls: 0, smtpCalls: [], attempts: new Map(), sqlCalls: [], displayName };
   const MailError = class extends Error { constructor(message, status = 400, code = 'INVALID_MAIL_REQUEST') { super(message); this.status = status; this.code = code; } };
   const sql = async (strings, ...values) => {
     const query = strings.join('?').replace(/\s+/g, ' ');
@@ -23,7 +23,7 @@ function harness({ authenticated = true, smtpError = false } = {}) {
     if (query.includes('SELECT * FROM public.mail_send_attempts WHERE')) {
       return state.attempts.has(values[1]) ? [state.attempts.get(values[1])] : [];
     }
-    if (query.includes('SELECT email FROM public.profiles')) return [{ email: 'alice@example.test' }];
+    if (query.includes('SELECT email, display_name FROM public.profiles')) return [{ email: 'alice@example.test', display_name: state.displayName }];
     if (query.includes('mail_prepare_send')) {
       const attempt = { id: values[1], status: 'prepared', email_id: null, message_id: values[3], payload_hash: values[2], payload: JSON.parse(values[4]), provider_result: null, created_at: 'now', updated_at: 'now' };
       state.attempts.set(values[1], attempt);
@@ -114,8 +114,32 @@ test('send route freezes a valid attempt and records provider acceptance', async
   assert.equal(result.attempt.status, 'accepted');
   assert.equal(h.state.smtpCalls.length, 1);
   assert.deepEqual(h.state.smtpCalls[0].to, ['bob@outside.test']);
+  assert.equal(h.state.smtpCalls[0].from, 'alice@example.test');
   assert.ok(h.state.sqlCalls.some(call => call.query.includes('mail_prepare_send')));
   assert.ok(h.state.sqlCalls.some(call => call.query.includes('mail_finish_send')));
+});
+
+test('send route formats and freezes the sender display name in the attempt', async () => {
+  const h = harness({ displayName: 'Alice Example' });
+  const response = await h.post(h.input());
+  const attempt = h.state.attempts.get(attemptId);
+  assert.equal(response.status, 200);
+  assert.equal(h.state.smtpCalls[0].from, '\"Alice Example\" <alice@example.test>');
+  assert.equal(attempt.payload.from_email, '"Alice Example" <alice@example.test>');
+  assert.equal(attempt.payload.recipients.from[0].name, 'Alice Example');
+});
+
+test('prepared attempt retry retains its original display name after profile edit', async () => {
+  const h = harness({ displayName: 'Original Name' });
+  await h.post(h.input());
+  const attempt = h.state.attempts.get(attemptId);
+  attempt.status = 'prepared';
+  h.state.displayName = 'Updated Name';
+  h.state.smtpCalls.length = 0;
+  const response = await h.post(h.input());
+  assert.equal(response.status, 200);
+  assert.equal(h.state.smtpCalls[0].from, '\"Original Name\" <alice@example.test>');
+  assert.equal(attempt.payload.from_email, '\"Original Name\" <alice@example.test>');
 });
 
 test('send route records an interrupted provider call as unknown and never resubmits that attempt', async () => {
