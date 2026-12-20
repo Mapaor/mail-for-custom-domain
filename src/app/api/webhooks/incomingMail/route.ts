@@ -61,7 +61,10 @@ function withDiagnosticId(response: Response, diagnosticId: string): Response {
 
 function incomingRecipientContext(payload: unknown) {
   const headers = field(payload, 'headers');
-  const relevantHeaderNames = new Set(['to', 'cc', 'x-original-to', 'delivered-to', 'received']);
+  const relevantHeaderNames = new Set([
+    'to', 'cc', 'x-original-to', 'delivered-to', 'received',
+    'x-forward-email-session-id', 'x-forward-email-version',
+  ]);
   const selectedHeaders = Object.fromEntries(Object.entries(record(headers) ?? {})
     .filter(([name]) => relevantHeaderNames.has(name.toLowerCase())));
   const headerLines = field(payload, 'headerLines');
