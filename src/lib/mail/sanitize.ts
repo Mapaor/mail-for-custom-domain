@@ -27,13 +27,15 @@ function simpleTextStyles(html: string): boolean {
 export function mailHtmlDisplayMode(html: string): 'normal' | 'designed' {
   const withoutReset = html.replace(/<style\b[^>]*>\s*p\s*\{\s*margin-top\s*:\s*0\s*;\s*margin-bottom\s*:\s*0\s*;?\s*\}\s*<\/style>/gi, '');
   const noLayout = !/<\s*(?:table|img|picture|svg|video|style|link|iframe)\b/i.test(withoutReset);
-  if (noLayout && /^\s*<div\s+dir=["']?(?:ltr|auto)\b/i.test(withoutReset) &&
-      !/\bclass\s*=/i.test(withoutReset) && simpleTextStyles(withoutReset)) return 'normal';
-
   const classes = [...withoutReset.matchAll(/\bclass\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)]
-    .flatMap(match => (match[1] ?? match[2] ?? match[3]).split(/\s+/).filter(Boolean));
-  const outlookTextClasses = new Set(['elementToProof', 'BodyFragment', 'PlainText']);
-  const isOutlookText = classes.includes('elementToProof') && classes.every(name => outlookTextClasses.has(name));
+    .flatMap(match => (match[1] ?? match[2] ?? match[3]).split(/\s+/).filter(Boolean).map(name => name.toLowerCase()));
+  const gmailTextClasses = new Set(['gmail_quote', 'gmail_quote_container', 'gmail_attr', 'gmail_signature', 'gmail_signature_prefix']);
+  const isGmailText = classes.every(name => gmailTextClasses.has(name));
+  if (noLayout && /^\s*<div\s+dir=["']?(?:ltr|auto)\b/i.test(withoutReset) &&
+      isGmailText && simpleTextStyles(withoutReset)) return 'normal';
+
+  const outlookTextClasses = new Set(['elementtoproof', 'bodyfragment', 'plaintext']);
+  const isOutlookText = classes.includes('elementtoproof') && classes.every(name => outlookTextClasses.has(name));
   if (!isOutlookText || !noLayout || /<style\b/i.test(withoutReset)) return 'designed';
   return simpleTextStyles(withoutReset) ? 'normal' : 'designed';
 }
