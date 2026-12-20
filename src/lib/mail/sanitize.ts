@@ -36,9 +36,13 @@ export function mailHtmlDisplayMode(html: string): 'normal' | 'designed' {
   const hasOnlyReplyClasses = classes.every(isKnownReplyClass);
   const gmailContent = withoutReset
     .replace(/^\s*(?:<!doctype[^>]*>\s*)?(?:<html\b[^>]*>\s*)?(?:<head\b[^>]*>[\s\S]*?<\/head>\s*)?(?:<body\b[^>]*>\s*)?/i, '')
-    .replace(/^(?:<style\b[^>]*>[\s\S]*?<\/style>\s*)*/i, '');
-  const startsAsGmailText = /^<div\s+dir=["']?(?:ltr|auto)\b/i.test(gmailContent);
+    .replace(/^\s*(?:<style\b[^>]*>[\s\S]*?<\/style>\s*)*/i, '');
+  const startsAsGmailText = /^\s*<div\s+dir=["']?(?:ltr|auto)\b/i.test(gmailContent);
   if (noLayout && startsAsGmailText && hasOnlyReplyClasses && (classes.length > 0 || simpleTextStyles(withoutReset))) return 'normal';
+
+  const hasGmailReplyClass = classes.some(name => gmailTextClasses.has(name) || /^msg-?\d+$/.test(name));
+  const isMixedOutlookGmailText = classes.includes('elementtoproof') && hasGmailReplyClass && hasOnlyReplyClasses;
+  if (noLayout && isMixedOutlookGmailText) return 'normal';
 
   const isOutlookText = classes.includes('elementtoproof') && hasOnlyReplyClasses;
   if (!isOutlookText || !noLayout || /<style\b/i.test(withoutReset)) return 'designed';

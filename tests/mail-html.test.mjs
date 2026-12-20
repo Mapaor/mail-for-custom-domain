@@ -59,7 +59,9 @@ test('plain Outlook replies with known quote wrappers and divider remain themed'
 });
 
 test('mixed Outlook and Gmail plain-text replies remain themed', () => {
-  const html = `<style style="display:none;"> P {margin-top:0;margin-bottom:0;} </style>
+  const html = `
+    <style>.x_gmail_quote{background:#fff}</style>
+    <style style="display:none;"> P {margin-top:0;margin-bottom:0;} </style>
     <div dir="ltr"><div class="elementToProof" style="font-family:Aptos, Calibri, sans-serif;font-size:12pt;color:rgb(0,0,0)">Genial, anem parlant!</div>
     <div class="x_gmail_quote x_gmail_quote_container"><div class="x_gmail_attr">Missatge anterior:</div>
     <blockquote class="x_gmail_quote"><div class="x_msg7263800472951980148"><div dir="ltr">Quoted plain text</div></div></blockquote></div></div>`;
@@ -68,6 +70,18 @@ test('mixed Outlook and Gmail plain-text replies remain themed', () => {
   assert.match(result, /Genial, anem parlant/);
   assert.match(result, /Quoted plain text/);
   assert.doesNotMatch(result, /<style|class=|style=|Aptos/);
+});
+
+test('mixed Outlook/Gmail wrappers tolerate leftover presentation-only style blocks', () => {
+  const html = `<style>.x_gmail_quote{background:#fff}</style>
+    <div class="elementToProof">Reply</div>
+    <div class="x_gmail_quote x_gmail_quote_container"><div class="x_gmail_attr">Earlier message</div>
+    <blockquote class="x_gmail_quote"><div class="x_msg7263800472951980148">Quoted text</div></blockquote></div>`;
+  assert.equal(mailHtmlDisplayMode(html), 'normal');
+  const result = sanitizeMailHtml(html);
+  assert.match(result, /Reply/);
+  assert.match(result, /Quoted text/);
+  assert.doesNotMatch(result, /<style|class=/);
 });
 
 test('designed mail keeps background, CSS classes and legacy font styling', () => {
