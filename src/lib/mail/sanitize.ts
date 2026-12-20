@@ -24,7 +24,7 @@ function simpleTextStyles(html: string): boolean {
 
 export function mailHtmlDisplayMode(html: string): 'normal' | 'designed' {
   const noLayout = !/<\s*(?:table|img|picture|svg|video|style|link|iframe)\b/i.test(html);
-  if (noLayout && /^\s*<div\s+dir=["']?ltr\b/i.test(html) &&
+  if (noLayout && /^\s*<div\s+dir=["']?(?:ltr|auto)\b/i.test(html) &&
       !/\bclass\s*=/i.test(html) && simpleTextStyles(html)) return 'normal';
 
   if (!/\bclass\s*=\s*["']elementToProof["']/i.test(html) ||

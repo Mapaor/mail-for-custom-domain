@@ -21,6 +21,10 @@ test('plain Gmail HTML uses app typography, including in dark mode', () => {
   assert.equal(mailHtmlDisplayMode(html), 'normal');
   assert.match(sanitizeMailHtml(html), /Hi from Gmail/);
   assert.doesNotMatch(sanitizeMailHtml(html), /style=|class=/);
+
+  const gmailAutoDirection = '<div dir="auto">Aviam si reps aquest correu.</div>';
+  assert.equal(mailHtmlDisplayMode(gmailAutoDirection), 'normal');
+  assert.match(sanitizeMailHtml(gmailAutoDirection), /Aviam si reps aquest correu/);
 });
 
 test('plain Outlook HTML discards fixed colors but keeps disclaimer hierarchy', () => {
