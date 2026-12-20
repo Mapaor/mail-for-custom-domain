@@ -403,8 +403,8 @@ export default function SettingsPage() {
       </div>
 
       {/* Danger Zone */}
-      <div className="mt-8 bg-surface rounded-[var(--appearance-panel-radius)] shadow [html:not([data-appearance=default])_&]:shadow-none p-6 border border-red-600 dark:border-red-800">
-        <h2 className="text-xl appearance-heading text-red-600 dark:text-red-500 mb-4">{t('settings.dangerZone')}</h2>
+      <div className="appearance-danger-zone mt-8 bg-surface rounded-[var(--appearance-panel-radius)] shadow [html:not([data-appearance=default])_&]:shadow-none p-6 border border-red-600 dark:border-red-800">
+        <h2 className="appearance-danger-heading text-xl appearance-heading text-red-600 dark:text-red-500 mb-4">{t('settings.dangerZone')}</h2>
         <p className="text-muted dark:text-subtle mb-4">
           {t('settings.dangerDescription')}
         </p>
@@ -413,17 +413,17 @@ export default function SettingsPage() {
           <button
             onClick={() => setShowDeleteConfirm(true)}
             disabled={deleting}
-            className="appearance-control !px-6 bg-red-600 dark:bg-red-800 text-white dark:text-foreground hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="appearance-danger-action appearance-control !px-6 bg-red-600 dark:bg-red-800 text-white dark:text-foreground hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {t('settings.deleteAccount')}
           </button>
         ) : (
           <div className="space-y-4">
-            <div className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-300 dark:border-red-800 rounded-lg">
-              <p className="text-sm text-red-800 dark:text-red-400 font-semibold mb-2">
+            <div className="appearance-danger-warning p-4 bg-red-50 dark:bg-red-900/20 border border-red-300 dark:border-red-800 rounded-lg">
+              <p className="appearance-danger-warning-title text-sm text-red-800 dark:text-red-400 font-semibold mb-2">
                 ⚠️ {t('settings.confirmQuestion')}
               </p>
-              <p className="text-sm text-red-700 dark:text-red-400">
+              <p className="appearance-danger-warning-text text-sm text-red-700 dark:text-red-400">
                 {t.rich('settings.confirmDescription', {
                   email: (chunks) => <span className="font-mono">{chunks}</span>,
                   address: profile?.email ?? '',
@@ -434,7 +434,7 @@ export default function SettingsPage() {
               <button
                 onClick={handleDeleteAccount}
                 disabled={deleting}
-                className="appearance-control !px-6 bg-red-600 dark:bg-red-800 text-white dark:text-foreground hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed font-semibold"
+                className="appearance-danger-action appearance-control !px-6 bg-red-600 dark:bg-red-800 text-white dark:text-foreground hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed font-semibold"
               >
                 {deleting ? t('settings.deleting') : t('settings.confirmDelete')}
               </button>
