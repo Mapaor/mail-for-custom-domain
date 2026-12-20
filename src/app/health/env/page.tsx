@@ -102,13 +102,13 @@ const resendTestErrorKeys: Record<string, string> = {
 
 const statusStyles: Record<CheckStatus, string> = {
   valid: 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300',
-  format_valid: 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300',
-  configured: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300',
+  format_valid: 'bg-[color-mix(in_srgb,var(--appearance-accent-soft),var(--appearance-accent)_20%)] text-accent-soft-foreground dark:bg-[var(--appearance-accent-soft)]/40 dark:text-[color-mix(in_srgb,var(--appearance-accent-soft-foreground),var(--appearance-accent-strong)_30%)]',
+  configured: 'bg-surface-raised text-control dark:text-muted',
   invalid: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300',
   missing: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300',
   unverified: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300',
   warning: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300',
-  not_applicable: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300',
+  not_applicable: 'bg-surface-raised text-control dark:text-muted',
 };
 
 export default function EnvironmentHealthPage() {
@@ -207,17 +207,17 @@ export default function EnvironmentHealthPage() {
           {t(`statuses.${check.status}`)}
         </span>
         {check.message && (
-          <span className="w-full text-gray-600 dark:text-gray-400">{t(`messages.${messageKey(check.message)}`, check.messageParams)}</span>
+          <span className="w-full text-muted dark:text-subtle">{t(`messages.${messageKey(check.message)}`, check.messageParams)}</span>
         )}
       </li>
     ));
   }
 
   return (
-    <main className="min-h-screen bg-gray-50 px-4 py-12 text-gray-900 dark:bg-gray-950 dark:text-gray-100">
-      <section className="mx-auto w-full max-w-2xl rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900 sm:p-8">
+    <main className="min-h-screen bg-canvas px-4 py-12 text-foreground">
+      <section className="mx-auto w-full max-w-2xl rounded-xl border border-border bg-surface p-6 shadow-sm [[data-appearance=soft]_&]:shadow-none dark:border-border sm:p-8">
         <h1 className="text-2xl font-semibold">{t('title')}</h1>
-        <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
+        <p className="mt-2 text-sm text-muted dark:text-subtle">
           {t('description')}
         </p>
 
@@ -237,14 +237,14 @@ export default function EnvironmentHealthPage() {
                 setReport(null);
                 setResendTestFeedback('');
               }}
-              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-gray-700 dark:bg-gray-950"
+              className="appearance-control w-full border border-control-border bg-surface text-foreground outline-none focus:border-search-focus focus:ring-2 focus:ring-search-focus/20 dark:bg-canvas"
               placeholder={t('tokenPlaceholder')}
             />
           </div>
           <button
             type="submit"
             disabled={isLoading || !token}
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="appearance-signout bg-action text-sm font-medium text-accent-foreground transition-colors hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isLoading ? t('checking') : t('submit')}
           </button>
@@ -264,14 +264,14 @@ export default function EnvironmentHealthPage() {
             </h2>
             <div className="mt-5">
               <h3 className="text-base font-semibold">{t('sections.environmentVariables')}</h3>
-              <ul className="mt-2 divide-y divide-gray-200 dark:divide-gray-800">
+              <ul className="mt-2 divide-y divide-border">
                 {renderCheckRows(report.checks)}
               </ul>
             </div>
             {report.otherChecks && Object.keys(report.otherChecks).length > 0 && (
               <div className="mt-7">
                 <h3 className="text-base font-semibold">{t('sections.otherChecks')}</h3>
-                <ul className="mt-2 divide-y divide-gray-200 dark:divide-gray-800">
+                <ul className="mt-2 divide-y divide-border">
                   {renderCheckRows(report.otherChecks, true)}
                 </ul>
               </div>
@@ -280,22 +280,22 @@ export default function EnvironmentHealthPage() {
         )}
 
         {report && token.trim() && (
-          <div className="mt-7 rounded-lg border border-gray-200 p-4 dark:border-gray-800">
-            <p className="text-sm text-gray-600 dark:text-gray-400">
+          <div className="mt-7 rounded-lg border border-border p-4">
+            <p className="text-sm text-muted dark:text-subtle">
               {t('resendTest.note', { address: resendTestRecipient })}
             </p>
             <button
               type="button"
               disabled={isSendingResendTest}
               onClick={sendResendTestEmail}
-              className="mt-3 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="appearance-signout mt-3 bg-action text-sm font-medium text-accent-foreground transition-colors hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isSendingResendTest
                 ? t('resendTest.sending')
                 : t('resendTest.button', { address: resendTestRecipient })}
             </button>
             {resendTestFeedback && (
-              <p role="status" aria-live="polite" className="mt-3 text-sm text-gray-700 dark:text-gray-300">
+              <p role="status" aria-live="polite" className="mt-3 text-sm text-control dark:text-muted">
                 {resendTestFeedback}
               </p>
             )}

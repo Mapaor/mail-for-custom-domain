@@ -371,17 +371,17 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
   };
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 sm:p-8">
+    <div className="bg-surface rounded-xl shadow-lg in-data-[appearance=soft]:shadow-none p-6 sm:p-8">
       {invitationMode && !invitation ? (
-        <div role="status" className="text-center text-sm text-gray-600 dark:text-gray-300">
+        <div role="status" className="text-center text-sm text-muted">
           {invitationLoading ? t('validatingInvitation') : error || t('invitationInvalid')}
         </div>
       ) : invitationSetupPending ? (
         <div role="status" className="space-y-4 text-center">
-          <p className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200">
+          <p className="rounded-lg border border-[color-mix(in_srgb,var(--appearance-accent-soft),var(--appearance-accent)_25%)] bg-accent-soft p-4 text-sm text-accent-soft-foreground dark:border-accent-soft dark:bg-[var(--appearance-accent-soft)]/40 dark:text-accent-soft-foreground">
             {t('invitationSetupPending')}
           </p>
-          <Link href="/sign-in" className="inline-flex w-full items-center justify-center rounded-lg bg-blue-600 px-4 py-3 font-medium text-white hover:bg-blue-700">
+          <Link href="/sign-in" className="inline-flex w-full items-center justify-center rounded-lg bg-action px-4 py-3 font-medium text-accent-foreground hover:bg-action-hover">
             {t('signIn')}
           </Link>
         </div>
@@ -389,11 +389,11 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
       <form onSubmit={handleSignUp} className="space-y-5 sm:space-y-6">
         {/* Alias Field */}
         <div>
-          <label htmlFor="alias" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+          <label htmlFor="alias" className="block text-sm font-medium text-muted mb-2">
             {t('chooseAlias')} *
           </label>
           <div className="relative">
-            <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 dark:text-gray-500" />
+            <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-dim" />
             <input
               id="alias"
               type="text"
@@ -401,11 +401,11 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
               onChange={(e) => handleAliasChange(e.target.value)}
               placeholder={t('aliasExample')}
               required
-              className="w-full pl-10 pr-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400"
+              className="w-full pl-10 pr-4 py-3 border border-border-strong rounded-lg focus:ring-2 focus:ring-[var(--appearance-focus)] focus:border-transparent outline-none transition-all bg-surface dark:bg-surface-raised text-foreground placeholder-subtle dark:placeholder-subtle"
               disabled={loading || invitationMode}
             />
           </div>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+          <p className="text-sm text-subtle mt-1">
             {t.rich('yourEmailWillBe', {
               address: `${alias || t('aliasExample')}@${APEX_DOMAIN}`,
               email: (chunks) => <strong>{chunks}</strong>,
@@ -417,10 +417,10 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
                 aliasStatus === 'available'
                   ? 'text-green-600 dark:text-green-400'
                   : aliasStatus === 'configured'
-                    ? 'text-blue-600 dark:text-blue-400'
+                    ? 'text-accent'
                     : aliasStatus === 'taken' || aliasStatus === 'error'
                       ? 'text-red-600 dark:text-red-400'
-                      : 'text-gray-500 dark:text-gray-400'
+                      : 'text-subtle'
               }`}
             >
               {aliasMessage}
@@ -430,11 +430,11 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
 
         {/* Password Field */}
         <div>
-          <label htmlFor="password" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+          <label htmlFor="password" className="block text-sm font-medium text-muted mb-2">
             {t('password')} *
           </label>
           <div className="relative">
-            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 dark:text-gray-500" />
+            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-dim" />
             <input
               id="password"
               type={showPassword ? 'text' : 'password'}
@@ -442,7 +442,7 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
               required
-              className="w-full pl-10 pr-12 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400"
+              className="w-full pl-10 pr-12 py-3 border border-border-strong rounded-lg focus:ring-2 focus:ring-[var(--appearance-focus)] focus:border-transparent outline-none transition-all bg-surface dark:bg-surface-raised text-foreground placeholder-subtle dark:placeholder-subtle"
               disabled={loading}
             />
             <button
@@ -450,21 +450,21 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
               onClick={() => setShowPassword(!showPassword)}
               aria-label={showPassword ? t('hidePassword') : t('showPassword')}
               aria-pressed={showPassword}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-dim hover:text-muted dark:hover:text-muted"
             >
               {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
             </button>
           </div>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{t('minimumCharacters')}</p>
+          <p className="text-xs text-subtle mt-1">{t('minimumCharacters')}</p>
         </div>
 
         {/* Confirm Password Field */}
         <div>
-          <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+          <label htmlFor="confirmPassword" className="block text-sm font-medium text-muted mb-2">
             {t('confirmPassword')} *
           </label>
           <div className="relative">
-            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 dark:text-gray-500" />
+            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-dim" />
             <input
               id="confirmPassword"
               type={showConfirmPassword ? 'text' : 'password'}
@@ -472,7 +472,7 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="••••••••"
               required
-              className="w-full pl-10 pr-12 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400"
+              className="w-full pl-10 pr-12 py-3 border border-border-strong rounded-lg focus:ring-2 focus:ring-[var(--appearance-focus)] focus:border-transparent outline-none transition-all bg-surface dark:bg-surface-raised text-foreground placeholder-subtle dark:placeholder-subtle"
               disabled={loading}
             />
             <button
@@ -480,7 +480,7 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
               onClick={() => setShowConfirmPassword(!showConfirmPassword)}
               aria-label={showConfirmPassword ? t('hidePassword') : t('showPassword')}
               aria-pressed={showConfirmPassword}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-dim hover:text-muted dark:hover:text-muted"
             >
               {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
             </button>
@@ -489,34 +489,34 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
 
         {invitationMode ? (
           <div>
-            <p className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('existingForwarding')}</p>
+            <p className="block text-sm font-medium text-muted mb-2">{t('existingForwarding')}</p>
             {invitation?.emailRecipients.length ? (
               <ul className="flex flex-wrap gap-2">
                 {invitation.emailRecipients.map((recipient) => (
-                  <li key={recipient} className="rounded-md bg-blue-50 px-2.5 py-1 font-mono text-sm text-blue-800 dark:bg-blue-900/30 dark:text-blue-200">{recipient}</li>
+                  <li key={recipient} className="rounded-md bg-accent-soft px-2.5 py-1 font-mono text-sm text-accent-soft-foreground dark:bg-[var(--appearance-accent-soft)]/30 dark:text-accent-soft-foreground">{recipient}</li>
                 ))}
               </ul>
-            ) : <p className="text-sm text-gray-500 dark:text-gray-400">{t('noExistingForwarding')}</p>}
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">{t('forwardingWillBePreserved')}</p>
+            ) : <p className="text-sm text-subtle">{t('noExistingForwarding')}</p>}
+            <p className="text-xs text-subtle mt-2">{t('forwardingWillBePreserved')}</p>
           </div>
         ) : (
           <div>
-            <label htmlFor="forwardTo" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            <label htmlFor="forwardTo" className="block text-sm font-medium text-muted mb-2">
               {t('forwardTo')}
             </label>
             <div className="relative">
-              <Forward className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 dark:text-gray-500" />
+              <Forward className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-dim" />
               <input
                 id="forwardTo"
                 type="email"
                 value={forwardTo}
                 onChange={(e) => setForwardTo(e.target.value)}
                 placeholder={t('forwardToExample')}
-                className="w-full pl-10 pr-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400"
+                className="w-full pl-10 pr-4 py-3 border border-border-strong rounded-lg focus:ring-2 focus:ring-[var(--appearance-focus)] focus:border-transparent outline-none transition-all bg-surface dark:bg-surface-raised text-foreground placeholder-subtle dark:placeholder-subtle"
                 disabled={loading}
               />
             </div>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+            <p className="text-xs text-subtle mt-1">
               {t('forwardToDescription')}
             </p>
           </div>
@@ -524,11 +524,11 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
 
         {!invitationMode && (
           <div>
-            <label htmlFor="orgPassphrase" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            <label htmlFor="orgPassphrase" className="block text-sm font-medium text-muted mb-2">
               {t('organizationPassphrase')} *
             </label>
             <div className="relative">
-              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 dark:text-gray-500" />
+              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-dim" />
               <input
                 id="orgPassphrase"
                 type="password"
@@ -536,11 +536,11 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
                 onChange={(e) => setOrgPassphrase(e.target.value)}
                 placeholder={t('passphrasePlaceholder')}
                 required
-                className="w-full pl-10 pr-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400"
+                className="w-full pl-10 pr-4 py-3 border border-border-strong rounded-lg focus:ring-2 focus:ring-[var(--appearance-focus)] focus:border-transparent outline-none transition-all bg-surface dark:bg-surface-raised text-foreground placeholder-subtle dark:placeholder-subtle"
                 disabled={loading}
               />
             </div>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+            <p className="text-xs text-subtle mt-1">
               {t('hintWithValue', { hint: PASSPHRASE_HINT || t('defaultPassphraseHint') })}
             </p>
           </div>
@@ -566,7 +566,7 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
         <button
           type="submit"
           disabled={loading}
-          className="w-full py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className="w-full py-3 bg-action text-accent-foreground font-medium rounded-lg hover:bg-action-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
           {loading ? t('creatingAccount') : invitationMode ? t('completeInvitationSignUp') : t('signUp')}
         </button>
@@ -575,9 +575,9 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
 
       {/* Sign In Link */}
       {!invitationSetupPending && <div className="mt-6 text-center">
-        <p className="text-gray-600 dark:text-gray-400">
+        <p className="text-muted dark:text-subtle">
           {t('alreadyHaveAccount')}{' '}
-          <Link href="/sign-in" className="text-blue-600 dark:text-blue-400 font-medium hover:text-blue-700 dark:hover:text-blue-300">
+          <Link href="/sign-in" className="text-accent font-medium hover:text-accent-hover dark:hover:text-[color-mix(in_srgb,var(--appearance-accent-soft-foreground),var(--appearance-accent-strong)_30%)]">
             {t('signIn')}
           </Link>
         </p>

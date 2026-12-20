@@ -69,22 +69,22 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <main className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center p-4">
-      <section className="max-w-md w-full bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 sm:p-8">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-3">{t('forgotPasswordTitle')}</h1>
+    <main className="min-h-screen bg-canvas flex items-center justify-center p-4">
+      <section className="max-w-md w-full bg-surface rounded-xl shadow-lg in-data-[appearance=soft]:shadow-none p-6 sm:p-8">
+        <h1 className="text-2xl font-bold text-foreground mb-3">{t('forgotPasswordTitle')}</h1>
         {sent ? (
           <div className="space-y-4">
-            <p className="text-gray-600 dark:text-gray-300">{sentMessage}</p>
-            <Link href="/sign-in" className="inline-block text-blue-600 dark:text-blue-400 hover:underline">{t('goToSignIn')}</Link>
+            <p className="text-muted">{sentMessage}</p>
+            <Link href="/sign-in" className="inline-block text-accent hover:underline">{t('goToSignIn')}</Link>
           </div>
         ) : (
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
-            <p className="text-gray-600 dark:text-gray-300">{t('forgotPasswordDescription')}</p>
-            <label htmlFor="reset-email" className="block text-sm font-medium text-gray-700 dark:text-gray-300">{t('email')}</label>
-            <input id="reset-email" type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white" />
+            <p className="text-muted">{t('forgotPasswordDescription')}</p>
+            <label htmlFor="reset-email" className="block text-sm font-medium text-muted">{t('email')}</label>
+            <input id="reset-email" type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className="w-full px-4 py-3 border border-border-strong rounded-lg bg-surface dark:bg-surface-raised text-foreground" />
             {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
-            <button type="submit" disabled={loading} className="w-full py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50">{loading ? t('sendingReset') : t('sendResetLink')}</button>
-            <Link href="/sign-in" className="block text-center text-sm text-blue-600 dark:text-blue-400 hover:underline">{t('goToSignIn')}</Link>
+            <button type="submit" disabled={loading} className="w-full py-3 bg-action text-accent-foreground rounded-lg hover:bg-action-hover disabled:opacity-50">{loading ? t('sendingReset') : t('sendResetLink')}</button>
+            <Link href="/sign-in" className="block text-center text-sm text-accent hover:underline">{t('goToSignIn')}</Link>
           </form>
         )}
       </section>

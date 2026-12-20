@@ -264,11 +264,11 @@ export default function AliasManagementPage() {
       <Header title={t('aliases.title')} onRefresh={() => void fetchRules()} isRefreshing={isLoading} />
       <div className="flex-1 overflow-y-auto p-4 sm:p-6">
         <div className="mx-auto max-w-5xl space-y-6">
-          <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200">
+          <div className="rounded-[var(--appearance-panel-radius)] border border-accent-soft bg-accent-soft p-4 text-sm text-accent-strong dark:border-accent-soft dark:bg-accent-subtle dark:text-accent-soft-foreground">
             {t('aliases.description', { domain: apexDomain || '…' })}
           </div>
 
-          <div role="group" aria-label={t('aliases.filterLabel')} className="inline-flex rounded-lg border border-gray-300 bg-white p-1 dark:border-gray-700 dark:bg-gray-800">
+          <div role="group" aria-label={t('aliases.filterLabel')} className="inline-flex rounded-[var(--appearance-panel-radius)] border border-border-strong bg-surface p-1 dark:border-border">
             {(['all', 'users', 'aliases'] as const).map((filter) => (
               <button
                 key={filter}
@@ -276,8 +276,8 @@ export default function AliasManagementPage() {
                 aria-pressed={ruleFilter === filter}
                 onClick={() => setRuleFilter(filter)}
                 className={`rounded-md px-4 py-2 text-sm font-medium transition-colors ${ruleFilter === filter
-                  ? 'bg-blue-600 text-white'
-                  : 'text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700'}`}
+                  ? 'bg-action text-accent-foreground'
+                  : 'text-muted hover:bg-surface-raised dark:text-muted'}`}
               >
                 {t(`aliases.filters.${filter}`)}
               </button>
@@ -296,37 +296,37 @@ export default function AliasManagementPage() {
             </div>
           )}
 
-          <section ref={formSectionRef} className="scroll-mt-4 rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:p-6">
+          <section ref={formSectionRef} className="scroll-mt-4 rounded-[var(--appearance-panel-radius)] border border-border bg-surface p-4 shadow-sm [html[data-appearance=soft]_&]:shadow-none sm:p-6">
             <div className="mb-4 flex items-center justify-between gap-3">
               <div>
-                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                <h2 className="text-lg appearance-heading text-foreground">
                   {editingAlias ? t('aliases.editRule') : t('aliases.addRule')}
                 </h2>
-                <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">{t('aliases.formDescription')}</p>
+                <p className="mt-1 text-sm text-muted dark:text-subtle">{t('aliases.formDescription')}</p>
               </div>
               {editingAlias && (
-                <button type="button" onClick={resetForm} aria-label={t('aliases.cancel')} className="rounded-md p-2 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700">
+                <button type="button" onClick={resetForm} aria-label={t('aliases.cancel')} className="rounded-md p-2 text-subtle hover:bg-surface-raised dark:hover:bg-surface-raised">
                   <X className="h-5 w-5" />
                 </button>
               )}
             </div>
             <form onSubmit={saveRule} className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] md:items-end">
               <div>
-                <label htmlFor="alias-name" className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">{t('aliases.alias')}</label>
-                <div className="flex rounded-lg border border-gray-300 dark:border-gray-600">
+                <label htmlFor="alias-name" className="mb-1 block text-sm font-medium text-control dark:text-muted">{t('aliases.alias')}</label>
+                <div className="flex rounded-[var(--appearance-panel-radius)] border border-control-border">
                   <input
                     id="alias-name"
                     value={aliasInput}
                     onChange={(event) => setAliasInput(event.target.value.toLowerCase())}
                     disabled={isSaving || !!editingAlias}
                     placeholder={t('aliases.aliasPlaceholder')}
-                    className="min-w-0 flex-1 rounded-l-lg bg-transparent px-3 py-2 text-gray-900 outline-none dark:text-white"
+                    className="min-w-0 flex-1 rounded-l-[var(--appearance-panel-radius)] bg-transparent px-3 py-2 text-foreground outline-none dark:text-foreground"
                   />
-                  <span className="flex items-center rounded-r-lg bg-gray-50 px-3 text-sm text-gray-500 dark:bg-gray-700 dark:text-gray-300">@{apexDomain || '…'}</span>
+                  <span className="flex items-center rounded-r-[var(--appearance-panel-radius)] bg-canvas px-3 text-sm text-subtle dark:bg-surface-raised dark:text-muted">@{apexDomain || '…'}</span>
                 </div>
               </div>
               <div>
-                <label htmlFor="alias-recipients" className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">{t('aliases.recipients')}</label>
+                <label htmlFor="alias-recipients" className="mb-1 block text-sm font-medium text-control dark:text-muted">{t('aliases.recipients')}</label>
                 <textarea
                   id="alias-recipients"
                   value={recipientsInput}
@@ -334,11 +334,11 @@ export default function AliasManagementPage() {
                   disabled={isSaving}
                   rows={3}
                   placeholder={t('aliases.recipientPlaceholder', { domain: apexDomain || 'yourdomain.com' })}
-                  className="w-full rounded-lg border border-gray-300 bg-transparent px-3 py-2 text-gray-900 outline-none focus:border-blue-500 dark:border-gray-600 dark:text-white"
+                  className="w-full rounded-[var(--appearance-panel-radius)] border border-border-strong bg-transparent px-3 py-2 text-foreground outline-none focus:border-[var(--appearance-search-focus)] dark:border-control-border dark:text-foreground"
                 />
               </div>
               <div className="flex flex-wrap gap-2 md:flex-col">
-                <button type="submit" disabled={isSaving || isLoading} className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
+                <button type="submit" disabled={isSaving || isLoading} className="inline-flex items-center justify-center gap-2 appearance-control !px-4 !py-2.5 bg-action font-medium text-accent-foreground hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-50">
                   {isSaving ? <RefreshCw className="h-4 w-4 animate-spin" /> : editingAlias ? <Save className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
                   {isSaving ? t('aliases.saving') : editingAlias ? t('aliases.save') : t('aliases.add')}
                 </button>
@@ -357,28 +357,28 @@ export default function AliasManagementPage() {
             </form>
           </section>
 
-          <section className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
-            <div className="flex items-center justify-between border-b border-gray-200 px-4 py-4 dark:border-gray-700 sm:px-6">
+          <section className="overflow-hidden rounded-[var(--appearance-panel-radius)] border border-border bg-surface shadow-sm [html[data-appearance=soft]_&]:shadow-none dark:border-border dark:bg-surface">
+            <div className="flex items-center justify-between border-b border-border px-4 py-4 dark:border-border sm:px-6">
               <div>
-                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">{t('aliases.activeRules')}</h2>
-                <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">{t('aliases.ruleCount', { count: visibleRules.length })}</p>
+                <h2 className="text-lg appearance-heading text-foreground">{t('aliases.activeRules')}</h2>
+                <p className="mt-1 text-sm text-muted dark:text-subtle">{t('aliases.ruleCount', { count: visibleRules.length })}</p>
               </div>
-              <button type="button" onClick={() => void fetchRules()} disabled={isLoading} aria-label={t('aliases.refresh')} className="rounded-lg border border-gray-300 p-2 text-gray-600 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700">
+              <button type="button" onClick={() => void fetchRules()} disabled={isLoading} aria-label={t('aliases.refresh')} className="appearance-icon-control border border-border-strong p-2 text-muted hover:bg-control-hover disabled:opacity-50 dark:border-control-border dark:text-muted dark:hover:bg-surface-raised">
                 <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
               </button>
             </div>
 
             {isLoading ? (
-              <p className="p-8 text-center text-sm text-gray-500 dark:text-gray-400">{t('aliases.loading')}</p>
+              <p className="p-8 text-center text-sm text-subtle">{t('aliases.loading')}</p>
             ) : rules.length === 0 ? (
-              <div className="p-10 text-center text-gray-500 dark:text-gray-400">
+              <div className="p-10 text-center text-subtle">
                 <AtSign className="mx-auto mb-3 h-8 w-8 opacity-50" />
                 <p>{t('aliases.empty')}</p>
               </div>
             ) : visibleRules.length === 0 ? (
-              <p className="p-8 text-center text-sm text-gray-500 dark:text-gray-400">{t('aliases.emptyFiltered')}</p>
+              <p className="p-8 text-center text-sm text-subtle">{t('aliases.emptyFiltered')}</p>
             ) : (
-              <div className="divide-y divide-gray-200 dark:divide-gray-700">
+              <div className="divide-y divide-border">
                 {visibleRules.map((rule, index) => {
                   const editable = !!rule.alias && isSimpleForwardingAlias(rule.alias);
                   return (
@@ -386,36 +386,36 @@ export default function AliasManagementPage() {
                       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="font-mono font-semibold text-gray-900 dark:text-white">
+                            <h3 className="font-mono font-semibold text-foreground">
                               {rule.alias ? `${rule.alias}@${apexDomain}` : `*@${apexDomain}`}
                             </h3>
                             {rule.profile ? (
                               <span className="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800 dark:bg-green-900/40 dark:text-green-300">{t('aliases.appInbox')}</span>
                             ) : (
-                              <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-300">{t('aliases.dnsOnly')}</span>
+                              <span className="rounded-full bg-surface-raised px-2.5 py-0.5 text-xs font-medium text-control dark:bg-surface-raised dark:text-muted">{t('aliases.dnsOnly')}</span>
                             )}
                             {!rule.hasDnsRule && <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">{t('aliases.missingDns')}</span>}
                           </div>
-                          {rule.profile && <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('aliases.userEmail', { email: rule.profile.email })}</p>}
-                          {rule.invitation && !rule.profile && <p className="mt-1 text-xs text-blue-700 dark:text-blue-300">{t('aliases.invitationActive', { expires: new Date(rule.invitation.expiresAt).toLocaleDateString() })}</p>}
+                          {rule.profile && <p className="mt-1 text-xs text-subtle">{t('aliases.userEmail', { email: rule.profile.email })}</p>}
+                          {rule.invitation && !rule.profile && <p className="mt-1 text-xs text-accent-hover dark:text-accent-soft-foreground">{t('aliases.invitationActive', { expires: new Date(rule.invitation.expiresAt).toLocaleDateString() })}</p>}
                           <div className="mt-3 space-y-2">
                             {rule.emailRecipients.length > 0 ? (
                               <div>
-                                <p className="mb-1 text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">{t('aliases.emailDestinations')}</p>
+                                <p className="mb-1 text-xs font-medium uppercase tracking-wide text-subtle">{t('aliases.emailDestinations')}</p>
                                 <ul className="flex flex-wrap gap-2">
                                   {rule.emailRecipients.map((recipient) => (
-                                    <li key={recipient} className="rounded-md bg-blue-50 px-2.5 py-1 font-mono text-sm text-blue-800 dark:bg-blue-900/30 dark:text-blue-200">{recipient}</li>
+                                    <li key={recipient} className="rounded-md bg-accent-soft px-2.5 py-1 font-mono text-sm text-accent-strong dark:bg-accent-subtle dark:text-accent-soft-foreground">{recipient}</li>
                                   ))}
                                 </ul>
                               </div>
                             ) : null}
                             {rule.otherTargets.filter(isWebhookTarget).length > 0 && (
                               <div>
-                                <p className="mb-1 text-xs font-medium text-gray-600 dark:text-gray-400">{t('aliases.webhookEnabled')}</p>
+                                <p className="mb-1 text-xs font-medium text-muted dark:text-subtle">{t('aliases.webhookEnabled')}</p>
                                 <ul className="flex flex-wrap gap-2">
                                   {rule.otherTargets.filter(isWebhookTarget).map((target) => (
                                     <li key={target} className="w-fit max-w-full">
-                                      <a href={target} target="_blank" rel="noreferrer" className="inline-block w-fit max-w-full break-all font-mono text-xs text-gray-600 underline underline-offset-2 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white">{target}</a>
+                                      <a href={target} target="_blank" rel="noreferrer" className="inline-block w-fit max-w-full break-all font-mono text-xs text-muted underline underline-offset-2 hover:text-foreground dark:text-muted dark:hover:text-foreground">{target}</a>
                                     </li>
                                   ))}
                                 </ul>
@@ -423,16 +423,16 @@ export default function AliasManagementPage() {
                             )}
                             {rule.otherTargets.filter((target) => !isWebhookTarget(target)).length > 0 && (
                               <div>
-                                <p className="mb-1 text-xs font-medium text-gray-600 dark:text-gray-400">{t('aliases.otherRuleTargets')}</p>
+                                <p className="mb-1 text-xs font-medium text-muted dark:text-subtle">{t('aliases.otherRuleTargets')}</p>
                                 <ul className="flex flex-wrap gap-2">
                                   {rule.otherTargets.filter((target) => !isWebhookTarget(target)).map((target) => (
-                                    <li key={target} className="w-fit max-w-full break-all font-mono text-xs text-gray-600 dark:text-gray-300">{target}</li>
+                                    <li key={target} className="w-fit max-w-full break-all font-mono text-xs text-muted dark:text-muted">{target}</li>
                                   ))}
                                 </ul>
                               </div>
                             )}
                             {rule.rawTargets.some((target) => target.startsWith('/') || target.startsWith('!')) && (
-                              <details className="text-xs text-gray-500 dark:text-gray-400">
+                              <details className="text-xs text-subtle">
                                 <summary className="cursor-pointer">{t('aliases.advancedRule')}</summary>
                                 <code className="mt-1 block break-all">{rule.rawTargets.join(', ')}</code>
                               </details>
@@ -443,14 +443,14 @@ export default function AliasManagementPage() {
                           <div className="flex min-w-0 shrink-0 flex-wrap gap-2 sm:w-64 sm:justify-end">
                             {!rule.profile && rule.invitation && invitationLinks[rule.alias!] && (
                               <div className="basis-full">
-                                <label htmlFor={`alias-invite-${rule.alias}`} className="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">{t('aliases.invitationLink')}</label>
+                                <label htmlFor={`alias-invite-${rule.alias}`} className="mb-1 block text-xs font-medium text-subtle">{t('aliases.invitationLink')}</label>
                                 <input
                                   id={`alias-invite-${rule.alias}`}
                                   type="text"
                                   readOnly
                                   value={invitationLinks[rule.alias!]}
                                   onFocus={(event) => event.currentTarget.select()}
-                                  className="w-full rounded-md border border-gray-300 bg-gray-50 px-2 py-1.5 font-mono text-xs text-gray-700 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-300"
+                                  className="w-full rounded-md border border-border-strong bg-canvas px-2 py-1.5 font-mono text-xs text-control dark:border-control-border dark:bg-canvas dark:text-muted"
                                 />
                               </div>
                             )}
@@ -459,7 +459,7 @@ export default function AliasManagementPage() {
                                 type="button"
                                 onClick={() => void createInvitation(rule.alias!)}
                                 disabled={isSaving}
-                                className="inline-flex items-center gap-2 rounded-lg border border-blue-200 px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50 dark:border-blue-900 dark:text-blue-300 dark:hover:bg-blue-950/30"
+                                className="inline-flex items-center gap-2 rounded-[var(--appearance-panel-radius)] border border-accent-soft px-3 py-2 text-sm font-medium text-accent-hover hover:bg-accent-soft disabled:opacity-50 dark:border-accent-soft dark:text-accent-soft-foreground dark:hover:bg-accent-subtle"
                               >
                                 <UserPlus className="h-4 w-4" />
                                 {t('aliases.promote')}
@@ -471,7 +471,7 @@ export default function AliasManagementPage() {
                                   type="button"
                                   onClick={() => void copyInvitation(rule.alias!)}
                                   disabled={isSaving}
-                                  className="inline-flex w-44 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-blue-200 px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50 dark:border-blue-900 dark:text-blue-300 dark:hover:bg-blue-950/30"
+                                  className="inline-flex w-44 items-center justify-center gap-2 whitespace-nowrap rounded-[var(--appearance-panel-radius)] border border-accent-soft px-3 py-2 text-sm font-medium text-accent-hover hover:bg-accent-soft disabled:opacity-50 dark:border-accent-soft dark:text-accent-soft-foreground dark:hover:bg-accent-subtle"
                                 >
                                   {copiedInvitationAlias === rule.alias
                                     ? <Check className="h-4 w-4" />
@@ -491,7 +491,7 @@ export default function AliasManagementPage() {
                                 </button>
                               </>
                             )}
-                            <button type="button" onClick={() => beginEdit(rule)} className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700">{t('aliases.edit')}</button>
+                            <button type="button" onClick={() => beginEdit(rule)} className="rounded-[var(--appearance-panel-radius)] border border-border-strong px-3 py-2 text-sm font-medium text-control hover:bg-control-hover dark:border-control-border dark:text-[var(--appearance-control)] dark:hover:bg-surface-raised">{t('aliases.edit')}</button>
                           </div>
                         )}
                       </div>

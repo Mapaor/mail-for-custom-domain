@@ -268,7 +268,7 @@ export default function SettingsPage() {
       <div className="flex flex-col h-full">
         <Header title={t('settings.title')} />
         <div className="flex-1 flex items-center justify-center">
-          <div className="text-gray-500">{t('settings.loading')}</div>
+          <div className="text-subtle">{t('settings.loading')}</div>
         </div>
       </div>
     );
@@ -278,43 +278,43 @@ export default function SettingsPage() {
     <div className="flex flex-col h-full">
       <Header title={t('settings.title')} />
       
-      <div className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8 bg-gray-50 dark:bg-gray-900">
+      <div className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8 bg-canvas">
         <div className="max-w-2xl mx-auto">
           {/* Profile Info */}
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
-        <h2 className="text-xl font-semibold mb-4 text-gray-900 dark:text-white">{t('settings.emailAccount')}</h2>
+          <div className="bg-surface rounded-[var(--appearance-panel-radius)] shadow [html[data-appearance=soft]_&]:shadow-none p-6 mb-6">
+        <h2 className="text-xl appearance-heading mb-4 text-foreground">{t('settings.emailAccount')}</h2>
         <div className="space-y-3">
           <div>
-            <label className="text-sm font-medium text-gray-600 dark:text-gray-400">{t('settings.alias')}</label>
-            <p className="text-lg text-gray-900 dark:text-white">{profile?.alias}</p>
+            <label className="text-sm font-medium text-muted dark:text-subtle">{t('settings.alias')}</label>
+            <p className="text-lg text-foreground">{profile?.alias}</p>
           </div>
           <div>
-            <label className="text-sm font-medium text-gray-600 dark:text-gray-400">{t('settings.emailAddress')}</label>
-            <p className="text-lg font-mono text-gray-900 dark:text-white">{profile?.email}</p>
+            <label className="text-sm font-medium text-muted dark:text-subtle">{t('settings.emailAddress')}</label>
+            <p className="text-lg font-mono text-foreground">{profile?.email}</p>
           </div>
         </div>
         <form onSubmit={handleSaveDisplayName} className="mt-5 space-y-3">
           <div>
-            <label htmlFor="display-name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('settings.displayName')}</label>
-            <input id="display-name" type="text" maxLength={200} value={displayName} onChange={event => setDisplayName(event.target.value)} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white" />
-            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{t('settings.displayNameDescription')}</p>
+            <label htmlFor="display-name" className="block text-sm font-medium text-control dark:text-muted mb-2">{t('settings.displayName')}</label>
+            <input id="display-name" type="text" maxLength={200} value={displayName} onChange={event => setDisplayName(event.target.value)} className="w-full border border-border-strong dark:border-control-border appearance-control !px-4 bg-surface dark:bg-surface-raised text-foreground" />
+            <p className="mt-1 text-sm text-subtle">{t('settings.displayNameDescription')}</p>
           </div>
           {displayNameMessage && <p role="status" className={`text-sm ${displayNameMessage.type === 'success' ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'}`}>{displayNameMessage.text}</p>}
-          <button type="submit" disabled={savingDisplayName} className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed">{savingDisplayName ? t('settings.saving') : t('settings.saveDisplayName')}</button>
+          <button type="submit" disabled={savingDisplayName} className="appearance-control !px-6 bg-action text-accent-foreground hover:bg-action-hover disabled:opacity-50 disabled:cursor-not-allowed">{savingDisplayName ? t('settings.saving') : t('settings.saveDisplayName')}</button>
         </form>
       </div>
 
 
       {/* Forwarding Settings */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-        <h2 className="text-xl font-semibold mb-4 text-gray-900 dark:text-white">{t('settings.emailForwarding')}</h2>
-        <p className="text-gray-600 dark:text-gray-400 mb-4">
+      <div className="bg-surface rounded-[var(--appearance-panel-radius)] shadow [html[data-appearance=soft]_&]:shadow-none p-6">
+        <h2 className="text-xl appearance-heading mb-4 text-foreground">{t('settings.emailForwarding')}</h2>
+        <p className="text-muted dark:text-subtle mb-4">
           {t('settings.forwardingDescription')}
         </p>
 
         <form onSubmit={handleSave} className="space-y-4">
           <div>
-            <label htmlFor="forward_to" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            <label htmlFor="forward_to" className="block text-sm font-medium text-control dark:text-muted mb-2">
               {t('settings.forwardTo')}
             </label>
             <textarea
@@ -323,7 +323,7 @@ export default function SettingsPage() {
               onChange={(event) => setForwardTo(event.target.value)}
               placeholder={t('settings.emailPlaceholder')}
               rows={3}
-              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400"
+              className="w-full border border-border-strong dark:border-control-border appearance-control !px-4 focus:ring-2 focus:ring-[var(--appearance-search-focus)] focus:border-[var(--appearance-search-focus)] bg-surface dark:bg-surface-raised text-foreground placeholder:text-subtle dark:placeholder:text-subtle"
             />
           </div>
 
@@ -343,7 +343,7 @@ export default function SettingsPage() {
             <button
               type="submit"
               disabled={saving}
-              className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="appearance-control !px-6 bg-action text-accent-foreground hover:bg-action-hover disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {saving ? t('settings.saving') : t('settings.saveChanges')}
             </button>
@@ -351,8 +351,8 @@ export default function SettingsPage() {
         </form>
 
         {profile && profile.forward_to_recipients.length > 0 && (
-          <div className="mt-6 p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
-            <p className="text-sm text-blue-800 dark:text-blue-400">
+          <div className="mt-6 p-4 bg-accent-soft dark:bg-accent-subtle border border-accent-soft dark:border-accent-soft rounded-lg">
+            <p className="text-sm text-accent-strong dark:text-accent-strong">
               {t.rich('settings.activeForwarding', {
                 strong: (chunks) => <strong>{chunks}</strong>,
                 email: (chunks) => <span className="font-mono">{chunks}</span>,
@@ -366,9 +366,9 @@ export default function SettingsPage() {
       </div>
 
       {/* Info Box */}
-      <div className="mt-6 p-4 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
-        <h3 className="font-semibold mb-2 text-gray-900 dark:text-white">{t('settings.howItWorks')}</h3>
-        <ul className="list-disc list-inside space-y-1 text-sm text-gray-600 dark:text-gray-400">
+      <div className="mt-6 p-4 bg-canvas dark:bg-surface border border-border rounded-lg">
+        <h3 className="font-semibold mb-2 text-foreground">{t('settings.howItWorks')}</h3>
+        <ul className="list-disc list-inside space-y-1 text-sm text-muted dark:text-subtle">
           <li>{t('settings.inboxStored')}</li>
           <li>{t('settings.copySent')}</li>
           <li>{t('settings.dnsPropagation')}</li>
@@ -376,8 +376,8 @@ export default function SettingsPage() {
       </div>
 
       {/* Password Settings */}
-      <div className="mt-6 bg-white dark:bg-gray-800 rounded-lg shadow p-6">
-        <h2 className="text-xl font-semibold mb-4 text-gray-900 dark:text-white">{t('settings.security')}</h2>
+      <div className="mt-6 bg-surface rounded-[var(--appearance-panel-radius)] shadow [html[data-appearance=soft]_&]:shadow-none p-6">
+        <h2 className="text-xl appearance-heading mb-4 text-foreground">{t('settings.security')}</h2>
         <form onSubmit={handleChangePassword} className="space-y-4">
           {passwordMessage && (
             <p role="status" className={`text-sm ${passwordMessage.type === 'success' ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'}`}>
@@ -385,27 +385,27 @@ export default function SettingsPage() {
             </p>
           )}
           <div>
-            <label htmlFor="current-password" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('settings.currentPassword')}</label>
-            <input id="current-password" type="password" autoComplete="current-password" required value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white" />
+            <label htmlFor="current-password" className="block text-sm font-medium text-control dark:text-muted mb-2">{t('settings.currentPassword')}</label>
+            <input id="current-password" type="password" autoComplete="current-password" required value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} className="w-full border border-border-strong dark:border-control-border appearance-control !px-4 bg-surface dark:bg-surface-raised text-foreground" />
           </div>
           <div>
-            <label htmlFor="new-password" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('settings.newPassword')}</label>
-            <input id="new-password" type="password" minLength={8} autoComplete="new-password" required value={newPassword} onChange={(event) => setNewPassword(event.target.value)} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white" />
+            <label htmlFor="new-password" className="block text-sm font-medium text-control dark:text-muted mb-2">{t('settings.newPassword')}</label>
+            <input id="new-password" type="password" minLength={8} autoComplete="new-password" required value={newPassword} onChange={(event) => setNewPassword(event.target.value)} className="w-full border border-border-strong dark:border-control-border appearance-control !px-4 bg-surface dark:bg-surface-raised text-foreground" />
           </div>
           <div>
-            <label htmlFor="confirm-new-password" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('settings.confirmNewPassword')}</label>
-            <input id="confirm-new-password" type="password" minLength={8} autoComplete="new-password" required value={confirmNewPassword} onChange={(event) => setConfirmNewPassword(event.target.value)} className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white" />
+            <label htmlFor="confirm-new-password" className="block text-sm font-medium text-control dark:text-muted mb-2">{t('settings.confirmNewPassword')}</label>
+            <input id="confirm-new-password" type="password" minLength={8} autoComplete="new-password" required value={confirmNewPassword} onChange={(event) => setConfirmNewPassword(event.target.value)} className="w-full border border-border-strong dark:border-control-border appearance-control !px-4 bg-surface dark:bg-surface-raised text-foreground" />
           </div>
-          <button type="submit" disabled={changingPassword} className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed">
+          <button type="submit" disabled={changingPassword} className="appearance-control !px-6 bg-action text-accent-foreground hover:bg-action-hover disabled:opacity-50 disabled:cursor-not-allowed">
             {changingPassword ? t('settings.changingPassword') : t('settings.changePassword')}
           </button>
         </form>
       </div>
 
       {/* Danger Zone */}
-      <div className="mt-8 bg-white dark:bg-gray-800 rounded-lg shadow p-6 border border-red-600 dark:border-red-800">
-        <h2 className="text-xl font-semibold text-red-600 dark:text-red-500 mb-4">{t('settings.dangerZone')}</h2>
-        <p className="text-gray-600 dark:text-gray-400 mb-4">
+      <div className="mt-8 bg-surface rounded-[var(--appearance-panel-radius)] shadow [html[data-appearance=soft]_&]:shadow-none p-6 border border-red-600 dark:border-red-800">
+        <h2 className="text-xl appearance-heading text-red-600 dark:text-red-500 mb-4">{t('settings.dangerZone')}</h2>
+        <p className="text-muted dark:text-subtle mb-4">
           {t('settings.dangerDescription')}
         </p>
 
@@ -413,7 +413,7 @@ export default function SettingsPage() {
           <button
             onClick={() => setShowDeleteConfirm(true)}
             disabled={deleting}
-            className="px-6 py-2 bg-red-600 dark:bg-red-800 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="appearance-control !px-6 bg-red-600 dark:bg-red-800 text-white dark:text-foreground hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {t('settings.deleteAccount')}
           </button>
@@ -434,14 +434,14 @@ export default function SettingsPage() {
               <button
                 onClick={handleDeleteAccount}
                 disabled={deleting}
-                className="px-6 py-2 bg-red-600 dark:bg-red-800 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed font-semibold"
+                className="appearance-control !px-6 bg-red-600 dark:bg-red-800 text-white dark:text-foreground hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed font-semibold"
               >
                 {deleting ? t('settings.deleting') : t('settings.confirmDelete')}
               </button>
               <button
                 onClick={() => setShowDeleteConfirm(false)}
                 disabled={deleting}
-                className="px-6 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 disabled:opacity-50"
+                className="appearance-control !px-6 bg-border dark:bg-surface-raised text-control dark:text-muted hover:bg-border-strong dark:hover:bg-border-strong disabled:opacity-50"
               >
                 {t('settings.cancel')}
               </button>

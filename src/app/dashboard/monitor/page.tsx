@@ -65,7 +65,7 @@ export default function WebhookMonitorPage() {
       <div className="flex flex-col h-full">
         <Header title={t('monitor.title')} />
         <div className="flex-1 flex items-center justify-center">
-          <div className="text-gray-500 dark:text-gray-400">{t('monitor.loading')}</div>
+          <div className="text-subtle">{t('monitor.loading')}</div>
         </div>
       </div>
     );
@@ -79,12 +79,12 @@ export default function WebhookMonitorPage() {
         isRefreshing={isRefreshing}
       />
       
-      <div className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8 bg-gray-50 dark:bg-gray-900">
+      <div className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8 bg-canvas">
         <div className="max-w-5xl mx-auto">
 
           {/* Error Message */}
           {error && (
-            <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 mb-6">
+            <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-[var(--appearance-panel-radius)] p-4 mb-6">
               <div className="flex items-center gap-2 text-red-700 dark:text-red-400">
                 <XCircle className="w-5 h-5 shrink-0" />
                 <p className="text-sm">{error}</p>
@@ -94,30 +94,30 @@ export default function WebhookMonitorPage() {
 
           {/* Webhook Logs */}
           {logs.length === 0 ? (
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-12 text-center">
-              <Clock className="w-16 h-16 mx-auto mb-4 text-gray-400 dark:text-gray-500" />
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">{t('monitor.empty')}</h3>
-              <p className="text-gray-600 dark:text-gray-400 mb-4">
+            <div className="bg-surface rounded-[var(--appearance-panel-radius)] shadow-sm [html[data-appearance=soft]_&]:shadow-none border border-border p-12 text-center">
+              <Clock className="w-16 h-16 mx-auto mb-4 text-dim" />
+              <h3 className="text-lg appearance-heading text-foreground mb-2">{t('monitor.empty')}</h3>
+              <p className="text-muted dark:text-subtle mb-4">
                 {t('monitor.emptyHint', {address: `alias@${APEX_DOMAIN}`})}
               </p>
               <button
                 onClick={() => fetchLogs(true)}
-                className="px-4 py-2 text-sm font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
+                className="px-4 py-2 text-sm font-medium text-action dark:text-accent-strong hover:bg-accent-soft dark:hover:bg-accent-subtle rounded-lg transition-colors"
               >
                 {t('monitor.refreshNow')}
               </button>
             </div>
           ) : (
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
-              <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
-                <h3 className="font-semibold text-gray-900 dark:text-white">
+            <div className="bg-surface rounded-[var(--appearance-panel-radius)] shadow-sm [html[data-appearance=soft]_&]:shadow-none border border-border overflow-hidden">
+              <div className="px-6 py-4 border-b border-border bg-canvas">
+                <h3 className="font-semibold text-foreground">
                   {t('monitor.recentDeliveries', {count: logs.length})}
                 </h3>
               </div>
               
-              <div className="divide-y divide-gray-200 dark:divide-gray-700">
+              <div className="divide-y divide-border">
                 {logs.map((log) => (
-                  <div key={log.id} className="p-6 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+                  <div key={log.id} className="p-6 hover:bg-control-hover dark:hover:bg-surface-raised transition-colors">
                     <div className="flex items-start gap-4">
                       <div className="mt-1">
                         <CheckCircle className="w-5 h-5 text-green-600 dark:text-green-500" />
@@ -125,37 +125,37 @@ export default function WebhookMonitorPage() {
                       
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-2 mb-2">
-                          <h4 className="font-semibold text-gray-900 dark:text-white truncate">
+                          <h4 className="font-semibold text-foreground truncate">
                             {log.subject}
                           </h4>
-                          <span className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                          <span className="text-xs text-subtle whitespace-nowrap">
                             {new Date(log.received_at).toLocaleString(locale)}
                           </span>
                         </div>
                         
                         <div className="space-y-1 text-sm mb-2">
-                          <p className="text-gray-700 dark:text-gray-300">
+                          <p className="text-control dark:text-muted">
                             <span className="font-medium">{t('monitor.from')}</span> {log.from}
                           </p>
-                          <p className="text-gray-700 dark:text-gray-300">
+                          <p className="text-control dark:text-muted">
                             <span className="font-medium">{t('monitor.to')}</span> {log.to}
                           </p>
-                          <p className="text-gray-700 dark:text-gray-300">
+                          <p className="text-control dark:text-muted">
                             <span className="font-medium">Mailbox owner:</span> {log.owner_email || 'Unknown'}
                           </p>
-                          <p className="text-gray-700 dark:text-gray-300 break-all">
+                          <p className="text-control dark:text-muted break-all">
                             <span className="font-medium">Webhook endpoint:</span> {log.webhook_endpoint || 'Unknown'}
                           </p>
-                          <p className="text-gray-700 dark:text-gray-300">
+                          <p className="text-control dark:text-muted">
                             <span className="font-medium">Envelope Recipients:</span> {log.envelope_recipients.join(', ') || 'None'}
                           </p>
                         </div>
                         
-                        <p className="text-sm text-gray-600 dark:text-gray-400 truncate">
+                        <p className="text-sm text-muted dark:text-subtle truncate">
                           {log.body_preview}
                         </p>
                         
-                        <p className="text-xs text-gray-400 dark:text-gray-500 mt-2">
+                        <p className="text-xs text-dim mt-2">
                           {t('monitor.id', {id: log.id})}
                         </p>
                       </div>
@@ -167,9 +167,9 @@ export default function WebhookMonitorPage() {
           )}
 
           {/* Testing Instructions */}
-          <div className="mt-6 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4">
-            <h4 className="font-semibold text-gray-900 dark:text-white mb-2">{t('monitor.testing')}</h4>
-            <ol className="text-sm text-gray-700 dark:text-gray-300 space-y-1 list-decimal list-inside">
+          <div className="mt-6 bg-canvas dark:bg-surface border border-border rounded-[var(--appearance-panel-radius)] p-4">
+            <h4 className="font-semibold text-foreground mb-2">{t('monitor.testing')}</h4>
+            <ol className="text-sm text-control dark:text-muted space-y-1 list-decimal list-inside">
               <li>{t.rich('monitor.testSend', {
                 strong: (chunks) => <strong>{chunks}</strong>,
                 address: `alias@${APEX_DOMAIN}`,
@@ -178,7 +178,7 @@ export default function WebhookMonitorPage() {
               <li>{t('monitor.testRefresh')}</li>
               <li>{t('monitor.testResult')}</li>
             </ol>
-            <p className="text-xs text-gray-600 dark:text-gray-400 mt-2">
+            <p className="text-xs text-muted dark:text-subtle mt-2">
               {t('monitor.testTroubleshoot')}
             </p>
           </div>

@@ -3,9 +3,69 @@
 /* Ignore warning (linter is not up to date) */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* The unmodified Tailwind theme is the default appearance. These aliases also
-   cover styles that are not expressed as Tailwind utilities. */
+/* Tailwind v4 resolves these inline aliases through the runtime variables below.
+   Literal gray/blue utilities remain untouched until their consumers migrate. */
+@theme inline {
+  --color-canvas: var(--appearance-canvas);
+  --color-surface: var(--appearance-surface);
+  --color-surface-raised: var(--appearance-surface-raised);
+  --color-foreground: var(--appearance-foreground);
+  --color-muted: var(--appearance-muted);
+  --color-subtle: var(--appearance-subtle);
+  --color-dim: var(--appearance-dim);
+  --color-border: var(--appearance-border);
+  --color-border-strong: var(--appearance-border-strong);
+  --color-accent: var(--appearance-accent);
+  --color-accent-hover: var(--appearance-accent-hover);
+  --color-accent-foreground: var(--appearance-accent-foreground);
+  --color-accent-soft: var(--appearance-accent-soft);
+  --color-accent-soft-foreground: var(--appearance-accent-soft-foreground);
+  --color-outline: var(--appearance-border);
+  --color-control: var(--appearance-control);
+  --color-control-border: var(--appearance-control-border);
+  --color-control-hover: var(--appearance-control-hover);
+  --color-accent-subtle: var(--appearance-accent-subtle);
+  --color-accent-strong: var(--appearance-accent-strong);
+  --color-search-foreground: var(--appearance-search-foreground);
+  --color-search-focus: var(--appearance-search-focus);
+  --color-action: var(--appearance-search-action);
+  --color-action-hover: var(--appearance-search-action-hover);
+  --color-overlay: var(--appearance-overlay);
+}
+
 :root {
+  --appearance-canvas: #f9fafb;
+  --appearance-surface: #ffffff;
+  --appearance-surface-raised: #f3f4f6;
+  --appearance-foreground: #111827;
+  --appearance-muted: #4b5563;
+  --appearance-subtle: #6b7280;
+  --appearance-dim: #9ca3af;
+  --appearance-border: #e5e7eb;
+  --appearance-border-strong: #d1d5db;
+  --appearance-accent: #2563eb;
+  --appearance-accent-hover: #1d4ed8;
+  --appearance-accent-foreground: #ffffff;
+  --appearance-accent-soft: #eff6ff;
+  --appearance-accent-soft-foreground: #1e40af;
+  --appearance-control: #374151;
+  --appearance-control-border: #d1d5db;
+  --appearance-control-hover: #f9fafb;
+  --appearance-accent-subtle: #eff6ff;
+  --appearance-accent-strong: #1e40af;
+  --appearance-nav-padding: 1rem;
+  --appearance-sidebar-padding: 1.5rem;
+  --appearance-nav-item-padding-block: 0.75rem;
+  --appearance-nav-item-padding-inline: 1rem;
+  --appearance-control-radius: 0.5rem;
+  --appearance-panel-radius: 0.5rem;
+  --appearance-control-min-height: auto;
+  --appearance-control-padding-inline: 0.75rem;
+  --appearance-control-padding-block: 0.5rem;
+  --appearance-panel-padding: 1rem;
+  --appearance-font: inherit;
+  --appearance-heading-weight: 600;
+  --appearance-heading-tracking: normal;
   --appearance-scrollbar-track: #f1f1f1;
   --appearance-scrollbar-thumb: #c1c1c1;
   --appearance-scrollbar-thumb-hover: #a1a1a1;
@@ -13,59 +73,198 @@
   --appearance-prose: #374151;
   --appearance-link: #2563eb;
   --appearance-focus: #3b82f6;
+  --appearance-search-foreground: #f3f4f6;
+  --appearance-search-focus: #3b82f6;
+  --appearance-search-action: #2563eb;
+  --appearance-search-action-hover: #1d4ed8;
+  --appearance-overlay: rgb(107 114 128 / 0.3);
 }
 
 :root.dark {
+  --appearance-canvas: #111827;
+  --appearance-surface: #1f2937;
+  --appearance-surface-raised: #374151;
+  --appearance-foreground: #ffffff;
+  --appearance-muted: #d1d5db;
+  --appearance-subtle: #9ca3af;
+  --appearance-dim: #9ca3af;
+  --appearance-border: #374151;
+  --appearance-border-strong: #4b5563;
+  --appearance-accent: #60a5fa;
+  --appearance-accent-hover: #2563eb;
+  --appearance-accent-foreground: #ffffff;
+  --appearance-accent-soft: #1e3a8a;
+  --appearance-accent-soft-foreground: #bfdbfe;
+  --appearance-control: #e5e7eb;
+  --appearance-control-border: #4b5563;
+  --appearance-control-hover: #4b5563;
+  --appearance-search-action: #2563eb;
+  --appearance-search-action-hover: #1d4ed8;
+  --appearance-accent-subtle: rgb(30 58 138 / 0.2);
+  --appearance-accent-strong: #60a5fa;
   --appearance-scrollbar-track: #1f2937;
   --appearance-scrollbar-thumb: #4b5563;
   --appearance-scrollbar-thumb-hover: #6b7280;
 }
 
-/* Override the same Tailwind tokens used by shared UI and app pages. Semantic
-   status colors remain unchanged so warnings and errors retain their meaning. */
 :root[data-appearance="soft"] {
-  --font-sans: ui-rounded, "Arial Rounded MT Bold", "Trebuchet MS", ui-sans-serif, system-ui, sans-serif;
-  --color-gray-50: #faf9f7;
-  --color-gray-100: #f3f0ec;
-  --color-gray-200: #e8e3dd;
-  --color-gray-300: #d5cdc5;
-  --color-gray-400: #a79e98;
-  --color-gray-500: #807671;
-  --color-gray-600: #655b58;
-  --color-gray-700: #4e4545;
-  --color-gray-800: #342e34;
-  --color-gray-900: #241f2b;
-  --color-gray-950: #19151f;
-  --color-blue-50: #f6f3ff;
-  --color-blue-100: #ece6ff;
-  --color-blue-200: #dcd0ff;
-  --color-blue-300: #c2acfa;
-  --color-blue-400: #a286ef;
-  --color-blue-500: #8266db;
-  --color-blue-600: #694bc2;
-  --color-blue-700: #543b9c;
-  --color-blue-800: #433078;
-  --color-blue-900: #312559;
-  --color-blue-950: #20183e;
-  --radius-sm: 0.5rem;
-  --radius-md: 0.75rem;
-  --radius-lg: 1rem;
-  --radius-xl: 1.25rem;
-  --radius-2xl: 1.5rem;
-  --radius-3xl: 2rem;
-  --appearance-scrollbar-track: var(--color-gray-100);
-  --appearance-scrollbar-thumb: var(--color-gray-300);
-  --appearance-scrollbar-thumb-hover: var(--color-gray-400);
-  --appearance-scrollbar-radius: var(--radius-sm);
-  --appearance-prose: var(--color-gray-700);
-  --appearance-link: var(--color-blue-600);
-  --appearance-focus: var(--color-blue-500);
+  --appearance-canvas: #faf9f7;
+  --appearance-surface: #ffffff;
+  --appearance-surface-raised: #f3f0ec;
+  --appearance-foreground: #241f2b;
+  --appearance-muted: #655b58;
+  --appearance-subtle: #655b58;
+  --appearance-dim: #a79e98;
+  --appearance-border: #e8e3dd;
+  --appearance-border-strong: #d5cdc5;
+  --appearance-accent: #694bc2;
+  --appearance-accent-hover: #543b9c;
+  --appearance-accent-foreground: #ffffff;
+  --appearance-accent-soft: #f6f3ff;
+  --appearance-accent-soft-foreground: #433078;
+  --appearance-control: #4e4545;
+  --appearance-control-border: #d5cdc5;
+  --appearance-control-hover: #f3f0ec;
+  --appearance-accent-subtle: #f6f3ff;
+  --appearance-accent-strong: #543b9c;
+  --appearance-nav-padding: 1.125rem;
+  --appearance-sidebar-padding: 1.75rem;
+  --appearance-nav-item-padding-block: 0.875rem;
+  --appearance-nav-item-padding-inline: 1.125rem;
+  --appearance-control-radius: 0.75rem;
+  --appearance-panel-radius: 1rem;
+  --appearance-control-min-height: 2.75rem;
+  --appearance-control-padding-inline: 1rem;
+  --appearance-control-padding-block: 0.625rem;
+  --appearance-panel-padding: 1.5rem;
+  --appearance-font: ui-rounded, "Trebuchet MS", ui-sans-serif, system-ui, sans-serif;
+  --appearance-heading-weight: 600;
+  --appearance-heading-tracking: -0.015em;
+  --appearance-scrollbar-track: #f3f0ec;
+  --appearance-scrollbar-thumb: #d5cdc5;
+  --appearance-scrollbar-thumb-hover: #a79e98;
+  --appearance-scrollbar-radius: 0.5rem;
+  --appearance-prose: #4e4545;
+  --appearance-search-foreground: #241f2b;
+  --appearance-search-focus: #694bc2;
+  --appearance-search-action: #694bc2;
+  --appearance-search-action-hover: #543b9c;
+  --appearance-overlay: rgb(101 91 88 / 0.3);
+  --appearance-link: #694bc2;
+  --appearance-focus: #694bc2;
 }
 
 :root.dark[data-appearance="soft"] {
-  --appearance-scrollbar-track: var(--color-gray-900);
-  --appearance-scrollbar-thumb: var(--color-gray-700);
-  --appearance-scrollbar-thumb-hover: var(--color-gray-600);
+  --appearance-canvas: #19151f;
+  --appearance-surface: #241f2b;
+  --appearance-surface-raised: #342e34;
+  --appearance-foreground: #faf9f7;
+  --appearance-muted: #e8e3dd;
+  --appearance-subtle: #d5cdc5;
+  --appearance-dim: #d5cdc5;
+  --appearance-border: #4e4545;
+  --appearance-border-strong: #655b58;
+  --appearance-accent: #c2acfa;
+  --appearance-accent-hover: #dcd0ff;
+  --appearance-accent-foreground: #20183e;
+  --appearance-accent-soft: #312559;
+  --appearance-accent-soft-foreground: #ece6ff;
+  --appearance-control: #e8e3dd;
+  --appearance-control-border: #655b58;
+  --appearance-control-hover: #4e4545;
+  --appearance-accent-subtle: #312559;
+  --appearance-accent-strong: #c2acfa;
+  --appearance-scrollbar-track: #241f2b;
+  --appearance-scrollbar-thumb: #4e4545;
+  --appearance-scrollbar-thumb-hover: #655b58;
+  --appearance-prose: #e8e3dd;
+  --appearance-search-foreground: #faf9f7;
+  --appearance-search-focus: #c2acfa;
+  --appearance-search-action: #694bc2;
+  --appearance-search-action-hover: #543b9c;
+  --appearance-overlay: rgb(101 91 88 / 0.3);
+  --appearance-link: #c2acfa;
+  --appearance-focus: #c2acfa;
+}
+
+/* Opt-in structure only: color roles can be composed with bg-surface,
+   text-foreground, border-border, and accent utilities. */
+.appearance-control {
+  min-height: var(--appearance-control-min-height);
+  padding: var(--appearance-control-padding-block) var(--appearance-control-padding-inline);
+  border-radius: var(--appearance-control-radius);
+  font-family: var(--appearance-font);
+}
+
+.appearance-icon-control {
+  border-radius: var(--appearance-control-radius);
+}
+
+.appearance-search-input {
+  padding: 0.5rem 1rem;
+  border-radius: var(--appearance-panel-radius);
+}
+
+.appearance-search-more {
+  padding: 0.5rem;
+  border-radius: var(--appearance-panel-radius);
+}
+
+:root[data-appearance="soft"] .appearance-search-more {
+  padding-block: 0.625rem;
+}
+
+:root[data-appearance="soft"] .appearance-search-input {
+  padding-block: 0.625rem;
+}
+
+.appearance-header-control {
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--appearance-control-radius);
+}
+
+.appearance-signout {
+  padding: 0.5rem 1rem;
+  border-radius: var(--appearance-control-radius);
+}
+
+@media (min-width: 640px) {
+  .appearance-header-control {
+    padding-inline: 1rem;
+  }
+}
+
+:root[data-appearance="soft"] .appearance-header-control {
+  padding-block: 0.625rem;
+}
+
+:root[data-appearance="soft"] .appearance-signout {
+  padding-block: 0.625rem;
+}
+
+.appearance-nav-padding {
+  padding: var(--appearance-nav-padding);
+}
+
+.appearance-sidebar-padding {
+  padding: var(--appearance-sidebar-padding);
+}
+
+.appearance-nav-item {
+  padding: var(--appearance-nav-item-padding-block) var(--appearance-nav-item-padding-inline);
+  border-radius: var(--appearance-control-radius);
+  font-family: var(--appearance-font);
+}
+
+.appearance-heading {
+  font-family: var(--appearance-font);
+  font-weight: var(--appearance-heading-weight);
+  letter-spacing: var(--appearance-heading-tracking);
+}
+
+.appearance-panel {
+  padding: var(--appearance-panel-padding);
+  border-radius: var(--appearance-panel-radius);
 }
 
 /* Mobile-specific improvements */
@@ -106,6 +305,12 @@ body {
   transition-property: background-color, border-color, color;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   transition-duration: 150ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0s;
+  }
 }
 
 /* Prose styles for email content */

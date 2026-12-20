@@ -9,7 +9,7 @@ export default async function InviteSignUpPage() {
   const t = await getTranslations('Auth');
 
   return (
-    <div className="min-h-screen bg-linear-to-br from-blue-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-linear-to-br from-accent-soft to-surface-raised dark:from-canvas dark:to-surface flex items-center justify-center p-4">
       <div className="max-w-md w-full">
         <div className="text-center mb-8">
           {shouldShowOrganizationLogo && (
@@ -22,8 +22,8 @@ export default async function InviteSignUpPage() {
               priority
             />
           )}
-          <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-2">{APEX_DOMAIN}</h1>
-          <p className="text-gray-600 dark:text-gray-400">{t('invitedSignUpSubtitle')}</p>
+          <h1 className="text-4xl font-bold text-foreground mb-2">{APEX_DOMAIN}</h1>
+          <p className="text-muted dark:text-subtle">{t('invitedSignUpSubtitle')}</p>
         </div>
         <SignUpForm invitationMode />
       </div>

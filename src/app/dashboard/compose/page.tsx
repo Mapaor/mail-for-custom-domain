@@ -230,21 +230,21 @@ function ComposeForm() {
     }
   }
 
-  const inputClass = 'w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-gray-900 outline-none transition-all placeholder-gray-500 focus:border-transparent focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400';
-  const labelClass = 'mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300';
+  const inputClass = 'w-full rounded-lg border border-control-border bg-surface px-4 py-2 text-foreground outline-none transition-all placeholder-subtle focus:border-transparent focus:ring-2 focus:ring-search-focus dark:border-border-strong dark:bg-surface-raised dark:placeholder-subtle';
+  const labelClass = 'mb-2 block text-sm font-medium text-muted';
   return <div className="flex h-full flex-col">
     <Header title={isForward ? (action === 'forward-all' ? 'Forward all' : 'Forward') : t(source ? 'compose.replyTitle' : 'compose.title')} />
-    <div className="flex-1 overflow-auto bg-gray-50 p-4 sm:p-6 lg:p-8 dark:bg-gray-900">
-      <form className="mx-auto max-w-3xl space-y-4 rounded-lg border border-gray-200 bg-white p-4 shadow-sm sm:space-y-6 sm:p-6 dark:border-gray-700 dark:bg-gray-800" onSubmit={e => { e.preventDefault(); void send(); }}>
+    <div className="flex-1 overflow-auto bg-canvas p-4 sm:p-6 lg:p-8">
+      <form className="mx-auto max-w-3xl space-y-4 appearance-panel border border-border bg-surface shadow-sm [html[data-appearance=soft]_&]:shadow-none sm:space-y-6 sm:p-6" onSubmit={e => { e.preventDefault(); void send(); }}>
         <fieldset disabled={sending || checking} className="space-y-4 sm:space-y-6 disabled:opacity-60">
-          {source && !isForward && <div className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-700 dark:border-blue-800 dark:bg-blue-900/20 dark:text-blue-300">{t('compose.replyNotice')}</div>}
-          {isForward && <div className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-700 dark:border-blue-800 dark:bg-blue-900/20 dark:text-blue-300">{action === 'forward-all' ? 'Forward all messages in this conversation. Add recipients and an optional introduction.' : 'Forward this message. Add recipients and an optional introduction.'}</div>}
+          {source && !isForward && <div className="rounded-lg border border-[color-mix(in_srgb,var(--appearance-accent-soft),var(--appearance-accent)_25%)] bg-accent-soft px-4 py-3 text-sm text-accent-hover dark:border-accent-soft dark:bg-[var(--appearance-accent-soft)]/20 dark:text-[color-mix(in_srgb,var(--appearance-accent-soft-foreground),var(--appearance-accent-strong)_30%)]">{t('compose.replyNotice')}</div>}
+          {isForward && <div className="rounded-lg border border-[color-mix(in_srgb,var(--appearance-accent-soft),var(--appearance-accent)_25%)] bg-accent-soft px-4 py-3 text-sm text-accent-hover dark:border-accent-soft dark:bg-[var(--appearance-accent-soft)]/20 dark:text-[color-mix(in_srgb,var(--appearance-accent-soft-foreground),var(--appearance-accent-strong)_30%)]">{action === 'forward-all' ? 'Forward all messages in this conversation. Add recipients and an optional introduction.' : 'Forward this message. Add recipients and an optional introduction.'}</div>}
           <div>
             <div className="mb-2 flex items-center justify-between">
-              <label htmlFor="to" className="text-sm font-medium text-gray-700 dark:text-gray-300">{t('to')}</label>
+              <label htmlFor="to" className="text-sm font-medium text-muted">{t('to')}</label>
               <div className="flex gap-3 text-sm">
-                {!showCc && <button type="button" onClick={() => setShowCc(true)} className="text-blue-600 hover:underline dark:text-blue-400">{t('compose.ccButton')}</button>}
-                {!showBcc && <button type="button" onClick={() => setShowBcc(true)} className="text-blue-600 hover:underline dark:text-blue-400">{t('compose.bccButton')}</button>}
+                {!showCc && <button type="button" onClick={() => setShowCc(true)} className="text-accent hover:underline">{t('compose.ccButton')}</button>}
+                {!showBcc && <button type="button" onClick={() => setShowBcc(true)} className="text-accent hover:underline">{t('compose.bccButton')}</button>}
               </div>
             </div>
             <input id="to" className={inputClass} value={to} onChange={e => setTo(e.target.value)} placeholder={t('compose.recipientPlaceholder')} />
@@ -258,11 +258,11 @@ function ComposeForm() {
           </div>
           <div>
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <label htmlFor={messageFormat === 'html' ? 'html-body' : 'body'} className="text-sm font-medium text-gray-700 dark:text-gray-300">{t('compose.message')}</label>
-              <div className="flex gap-1 rounded-lg bg-gray-100 p-1 dark:bg-gray-700">
+              <label htmlFor={messageFormat === 'html' ? 'html-body' : 'body'} className="text-sm font-medium text-muted">{t('compose.message')}</label>
+              <div className="flex gap-1 rounded-lg bg-surface-raised p-1 dark:bg-surface-raised">
                 {(['text', 'html'] as const).map(format => <button
                   key={format} type="button" onClick={() => setMessageFormat(format)} aria-pressed={messageFormat === format}
-                  className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${messageFormat === format ? 'bg-white text-blue-600 shadow-sm dark:bg-gray-600 dark:text-blue-400' : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'}`}
+                  className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${messageFormat === format ? 'bg-surface text-accent shadow-sm [html[data-appearance=soft]_&]:shadow-none dark:bg-border-strong' : 'text-muted hover:text-foreground dark:hover:text-control'}`}
                 >{t(format === 'text' ? 'compose.plainText' : 'compose.html')}</button>)}
               </div>
             </div>
@@ -271,30 +271,30 @@ function ComposeForm() {
           </div>
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              {files.length > 0 && <p className="text-xs text-gray-500 dark:text-gray-400">{t('compose.attachmentSummary', {
+              {files.length > 0 && <p className="text-xs text-subtle">{t('compose.attachmentSummary', {
                 count: files.length,
                 size: fileSizeFormatter.format(files.reduce((total, file) => total + file.size, 0) / (1024 * 1024)),
                 maxSize: 4,
               })}</p>}
-              <button type="button" onClick={() => setIsAttachmentPickerOpen(open => !open)} aria-expanded={isAttachmentPickerOpen} aria-controls="attachment-picker" className="inline-flex items-center gap-2 rounded-lg border border-dashed border-gray-300 px-4 py-2 text-sm font-medium text-blue-700 transition-colors hover:border-blue-400 hover:bg-blue-50 dark:border-gray-600 dark:text-blue-300 dark:hover:border-blue-500 dark:hover:bg-blue-900/20">
+              <button type="button" onClick={() => setIsAttachmentPickerOpen(open => !open)} aria-expanded={isAttachmentPickerOpen} aria-controls="attachment-picker" className="inline-flex items-center gap-2 rounded-lg border border-dashed border-control-border px-4 py-2 text-sm font-medium text-accent-soft-foreground transition-colors hover:border-[var(--appearance-search-focus)] hover:bg-accent-soft dark:border-border-strong dark:text-[color-mix(in_srgb,var(--appearance-accent-soft-foreground),var(--appearance-accent-strong)_30%)] dark:hover:border-search-focus dark:hover:bg-[var(--appearance-accent-soft)]/20">
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 {t(isAttachmentPickerOpen ? 'compose.chooseAttachments' : files.length ? 'compose.addMoreAttachments' : 'compose.addAttachments')}
               </button>
             </div>
-            {isAttachmentPickerOpen && <div id="attachment-picker" className="rounded-lg border border-gray-200 p-3 dark:border-gray-700">
+            {isAttachmentPickerOpen && <div id="attachment-picker" className="rounded-lg border border-border p-3">
               <label htmlFor="attachments" className={labelClass}>{t('compose.attachments')}</label>
-              <input id="attachments" type="file" multiple className="block w-full text-sm text-gray-700 file:mr-4 file:rounded-lg file:border-0 file:bg-blue-50 file:px-4 file:py-2 file:font-medium file:text-blue-700 hover:file:bg-blue-100 dark:text-gray-300 dark:file:bg-blue-900/30 dark:file:text-blue-300" onChange={e => {
+              <input id="attachments" type="file" multiple className="block w-full text-sm text-muted file:mr-4 file:rounded-lg file:border-0 file:bg-accent-soft file:px-4 file:py-2 file:font-medium file:text-accent-soft-foreground hover:file:bg-[color-mix(in_srgb,var(--appearance-accent-soft),var(--appearance-accent)_20%)] dark:file:bg-[var(--appearance-accent-soft)]/30 dark:file:text-[color-mix(in_srgb,var(--appearance-accent-soft-foreground),var(--appearance-accent-strong)_30%)]" onChange={e => {
                 const next = [...files, ...Array.from(e.target.files || [])];
                 e.target.value = '';
                 if (next.length > 10) return setError(t('compose.tooManyAttachments', { max: 10 }));
                 if (next.reduce((n, f) => n + f.size, 0) > 4 * 1024 * 1024) return setError(t('compose.attachmentsTooLarge', { maxSize: 4 }));
                 setFiles(next); setIsAttachmentPickerOpen(false); setError('');
               }} />
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('compose.attachmentLimits', { maxFiles: 10, maxSize: 4 })}</p>
+              <p className="mt-1 text-xs text-subtle">{t('compose.attachmentLimits', { maxFiles: 10, maxSize: 4 })}</p>
             </div>}
-            {files.length > 0 && <ul className="space-y-2" aria-label={t('compose.attachments')}>{files.map((file, index) => <li key={`${file.name}-${file.lastModified}-${index}`} className="flex items-center justify-between gap-3 rounded-lg border border-gray-200 px-3 py-2 text-sm dark:border-gray-700">
-              <span className="flex min-w-0 items-center gap-2 break-all text-gray-700 dark:text-gray-300"><Paperclip className="h-4 w-4 shrink-0" aria-hidden="true" />{file.name}<span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">({fileSizeFormatter.format(file.size / 1024)} {t('detail.kilobytes')})</span></span>
-              <button type="button" onClick={() => setFiles(current => current.filter((_, i) => i !== index))} className="shrink-0 rounded-md p-1 text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:hover:bg-gray-700 dark:hover:text-gray-200" aria-label={t('compose.removeAttachment', { filename: file.name })} title={t('compose.removeAttachment', { filename: file.name })}><X className="h-4 w-4" aria-hidden="true" /></button>
+            {files.length > 0 && <ul className="space-y-2" aria-label={t('compose.attachments')}>{files.map((file, index) => <li key={`${file.name}-${file.lastModified}-${index}`} className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2 text-sm">
+              <span className="flex min-w-0 items-center gap-2 break-all text-muted"><Paperclip className="h-4 w-4 shrink-0" aria-hidden="true" />{file.name}<span className="shrink-0 text-xs text-subtle">({fileSizeFormatter.format(file.size / 1024)} {t('detail.kilobytes')})</span></span>
+              <button type="button" onClick={() => setFiles(current => current.filter((_, i) => i !== index))} className="shrink-0 rounded-md p-1 text-subtle hover:bg-surface-raised hover:text-foreground dark:hover:bg-surface-raised dark:hover:text-control" aria-label={t('compose.removeAttachment', { filename: file.name })} title={t('compose.removeAttachment', { filename: file.name })}><X className="h-4 w-4" aria-hidden="true" /></button>
             </li>)}</ul>}
           </div>
         </fieldset>
@@ -305,9 +305,9 @@ function ComposeForm() {
           <button type="button" disabled={sending || checking} onClick={() => { setChecking(true); setStatusRefresh(value => value + 1); }} className="mr-4 underline disabled:opacity-50">{t('sendStatus.refresh')}</button>
           {!['conflict', 'not-found'].includes(attempt.status) && <button type="button" disabled={sending || checking} onClick={() => void send(true)} className="underline disabled:opacity-50">{t('compose.resendExplicit')}</button>}
         </div>}
-        <div className="flex flex-col items-stretch justify-end gap-3 border-t border-gray-200 pt-4 sm:flex-row sm:items-center sm:gap-4 dark:border-gray-700">
-          <Link href="/dashboard/inbox" className="rounded-lg border border-gray-300 bg-white px-6 py-2 text-center text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600">{t('compose.cancel')}</Link>
-          <button type="submit" disabled={sending || checking || Boolean(attempt && blocked(attempt.status))} className="flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-6 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"><Send className="h-4 w-4" aria-hidden="true" />{t(sending ? 'compose.sending' : 'compose.send')}</button>
+        <div className="flex flex-col items-stretch justify-end gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:gap-4">
+          <Link href="/dashboard/inbox" className="rounded-lg border border-control-border bg-surface px-6 py-2 text-center text-sm font-medium text-muted transition-colors hover:bg-control-hover dark:border-border-strong dark:bg-surface-raised dark:hover:bg-border-strong">{t('compose.cancel')}</Link>
+          <button type="submit" disabled={sending || checking || Boolean(attempt && blocked(attempt.status))} className="flex items-center justify-center gap-2 rounded-lg bg-action px-6 py-2 text-sm font-medium text-accent-foreground transition-colors hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-50"><Send className="h-4 w-4" aria-hidden="true" />{t(sending ? 'compose.sending' : 'compose.send')}</button>
         </div>
       </form>
     </div>
@@ -318,6 +318,6 @@ export default function ComposePage() {
   const t = useTranslations('Mail');
   return <Suspense fallback={<div className="flex h-full flex-col">
     <Header title={t('compose.title')} />
-    <div className="flex flex-1 items-center justify-center bg-gray-50 dark:bg-gray-900"><div className="text-gray-500 dark:text-gray-400">{t('loading')}</div></div>
+    <div className="flex flex-1 items-center justify-center bg-canvas"><div className="text-subtle">{t('loading')}</div></div>
   </div>}><ComposeForm /></Suspense>;
 }

@@ -98,28 +98,28 @@ export default function Sidebar() {
       {/* Mobile Menu Button */}
       <button
         onClick={() => setIsMobileMenuOpen(true)}
-        className="lg:hidden fixed top-3 left-3 mt-auto mb-auto  z-40 p-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg"
+        className="lg:hidden fixed top-3 left-3 mt-auto mb-auto  z-40 p-2 bg-surface border border-outline appearance-icon-control shadow-lg [[data-appearance=soft]_&]:shadow-none"
         aria-label={t('sidebar.openMenu')}
       >
-        <Menu className="w-6 h-6 mr-auto ml-auto text-gray-700 dark:text-gray-300" />
+        <Menu className="w-6 h-6 mr-auto ml-auto text-control" />
       </button>
 
       {/* Overlay */}
       {isMobileMenuOpen && (
         <div
-          className="lg:hidden fixed inset-0 bg-gray-500/30 z-40"
+          className="lg:hidden fixed inset-0 bg-overlay z-40"
           onClick={closeMobileMenu}
         />
       )}
 
       {/* Sidebar */}
-      <aside className={`w-64 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 flex flex-col fixed lg:static inset-y-0 left-0 z-50 transform transition-transform duration-300 ease-in-out ${
+      <aside className={`w-64 bg-surface border-r border-outline flex flex-col fixed lg:static inset-y-0 left-0 z-50 transform transition-transform duration-300 ease-in-out ${
         isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
       }`}>
-      <div className="p-6 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between gap-3">
+      <div className="appearance-sidebar-padding border-b border-outline flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-xl font-semibold text-gray-900 dark:text-white">{APEX_DOMAIN}</h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{t('sidebar.mailDashboard')}</p>
+          <h1 className="appearance-heading text-xl font-semibold text-foreground">{APEX_DOMAIN}</h1>
+          <p className="text-sm text-muted mt-1">{t('sidebar.mailDashboard')}</p>
         </div>
         {shouldShowOrganizationLogo && (
           <div className="shrink-0">
@@ -136,14 +136,14 @@ export default function Sidebar() {
         {/* Close button for mobile */}
         <button
           onClick={closeMobileMenu}
-          className="lg:hidden p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded"
+          className="lg:hidden p-1 hover:bg-control-hover rounded"
           aria-label={t('sidebar.closeMenu')}
         >
-          <X className="w-5 h-5 mr-auto ml-auto text-gray-700 dark:text-gray-300" />
+          <X className="w-5 h-5 mr-auto ml-auto text-control" />
         </button>
       </div>
 
-      <nav className="flex-1 p-4 overflow-y-auto">
+      <nav className="flex-1 appearance-nav-padding overflow-y-auto">
         <ul className="space-y-2">
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -154,10 +154,10 @@ export default function Sidebar() {
                 <Link
                   href={item.href}
                   onClick={closeMobileMenu}
-                  className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
+                  className={`appearance-nav-item flex items-center gap-3 transition-colors ${
                     isActive
-                      ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400'
-                      : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'
+                      ? 'bg-accent-subtle text-accent'
+                      : 'text-control hover:bg-control-hover'
                   }`}
                 >
                   <Icon className="w-5 h-5" />
@@ -167,7 +167,7 @@ export default function Sidebar() {
             );
           })}
           <li>
-            <button type="button" onClick={() => setOtherInboxesOpen((open) => !open)} aria-expanded={otherInboxesOpen} className="flex w-full items-center gap-3 px-4 py-3 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
+            <button type="button" onClick={() => setOtherInboxesOpen((open) => !open)} aria-expanded={otherInboxesOpen} className="appearance-nav-item flex w-full items-center gap-3 text-control hover:bg-control-hover">
               {otherInboxesOpen ? <ChevronDown className="h-4 w-4 shrink-0" /> : <ChevronRight className="h-4 w-4 shrink-0" />}
               <span className="font-medium">{t('sidebar.otherInboxes')}</span>
             </button>
@@ -180,39 +180,39 @@ export default function Sidebar() {
               ].map((item) => {
                 const Icon = item.icon;
                 const active = pathname === item.href;
-                return <li key={item.href}><Link href={item.href} onClick={closeMobileMenu} className={`flex items-center gap-3 px-4 py-3 rounded-lg ${active ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'}`}><Icon className="h-5 w-5" /><span className="font-medium">{item.label}</span></Link></li>;
+                return <li key={item.href}><Link href={item.href} onClick={closeMobileMenu} className={`appearance-nav-item flex items-center gap-3 ${active ? 'bg-accent-subtle text-accent' : 'text-control hover:bg-control-hover'}`}><Icon className="h-5 w-5" /><span className="font-medium">{item.label}</span></Link></li>;
               })}
             </ul>}
           </li>
           {isAdmin && adminNavItems.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href;
-            return <li key={item.href}><Link href={item.href} onClick={closeMobileMenu} className={`flex items-center gap-3 px-4 py-3 rounded-lg ${active ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'}`}><Icon className="h-5 w-5" /><span className="font-medium">{item.label}</span></Link></li>;
+            return <li key={item.href}><Link href={item.href} onClick={closeMobileMenu} className={`appearance-nav-item flex items-center gap-3 ${active ? 'bg-accent-subtle text-accent' : 'text-control hover:bg-control-hover'}`}><Icon className="h-5 w-5" /><span className="font-medium">{item.label}</span></Link></li>;
           })}
         </ul>
       </nav>
 
-      <div className="p-4 border-t border-gray-200 dark:border-gray-700 space-y-3">
+      <div className="appearance-nav-padding border-t border-outline space-y-3">
         {loading ? (
           <div className="animate-pulse">
-            <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-3/4 mx-auto" />
+            <div className="h-4 bg-outline rounded w-3/4 mx-auto" />
           </div>
         ) : profile ? (
           <div className="text-center">
-            <p className="text-sm font-medium text-gray-900 dark:text-white">{profile.email}</p>
+            <p className="text-sm font-medium text-foreground">{profile.email}</p>
             {isAdmin && (
-              <span className="inline-block mt-1 px-2 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-400 text-xs font-medium rounded">
+              <span className="inline-block mt-1 px-2 py-0.5 bg-accent-subtle text-accent-strong text-xs font-medium rounded">
                 {t('users.admin')}
               </span>
             )}
           </div>
         ) : (
-          <p className="text-xs text-gray-500 dark:text-gray-400 text-center">{t('sidebar.loading')}</p>
+          <p className="text-xs text-muted text-center">{t('sidebar.loading')}</p>
         )}
 
         <button
           onClick={handleSignOut}
-          className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+          className="appearance-signout flex w-full items-center justify-center gap-2 text-sm font-medium text-control hover:bg-control-hover transition-colors"
         >
           <LogOut className="w-4 h-4" />
           {t('sidebar.signOut')}
