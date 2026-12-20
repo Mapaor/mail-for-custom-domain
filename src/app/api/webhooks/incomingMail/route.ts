@@ -133,13 +133,11 @@ export async function POST(request: Request) {
     try {
       payload = JSON.parse(raw.toString('utf8'));
       diagnostics = incomingRecipientDiagnostics(payload);
-      if (process.env.LOG_INCOMING_WEBHOOK_RECIPIENTS === 'true') {
-        console.warn('incoming_mail_webhook_recipient_context', {
-          diagnosticId,
-          ...incomingRecipientContext(payload),
-          parsedRecipients: parseAddresses(field(payload, 'recipients')).map(item => item.address),
-        });
-      }
+      console.info('incoming_mail_webhook_recipient_context', {
+        diagnosticId,
+        ...incomingRecipientContext(payload),
+        parsedRecipients: parseAddresses(field(payload, 'recipients')).map(item => item.address),
+      });
       parsed = await parseIncoming(payload);
     } catch { throw new MailError('Unsupported or malformed mail payload', 422); }
     console.info('incoming_mail_webhook', { diagnosticId, stage, payloadBytes: raw.length,
