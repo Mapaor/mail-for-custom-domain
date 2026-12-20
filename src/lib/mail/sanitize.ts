@@ -14,6 +14,8 @@ function simpleTextStyles(html: string): boolean {
       if (!parts) return false;
       const [, property, value] = parts;
       if (/^(?:font-family|font-size|margin-top|margin-bottom)$/i.test(property)) continue;
+      if (/^display$/i.test(property) && /^inline-block$/i.test(value)) continue;
+      if (/^width$/i.test(property) && /^98%$/i.test(value)) continue;
       if (/^color$/i.test(property) && /^(?:black|#000(?:000)?|rgb\(0,\s*0,\s*0\))$/i.test(value)) continue;
       if (/^background(?:-color)?$/i.test(property) && /^(?:white|#fff(?:fff)?|rgb\(255,\s*255,\s*255\)|transparent)$/i.test(value)) continue;
       return false;
@@ -23,15 +25,16 @@ function simpleTextStyles(html: string): boolean {
 }
 
 export function mailHtmlDisplayMode(html: string): 'normal' | 'designed' {
-  const noLayout = !/<\s*(?:table|img|picture|svg|video|style|link|iframe)\b/i.test(html);
-  if (noLayout && /^\s*<div\s+dir=["']?(?:ltr|auto)\b/i.test(html) &&
-      !/\bclass\s*=/i.test(html) && simpleTextStyles(html)) return 'normal';
+  const withoutReset = html.replace(/<style\b[^>]*>\s*p\s*\{\s*margin-top\s*:\s*0\s*;\s*margin-bottom\s*:\s*0\s*;?\s*\}<\/style>/gi, '');
+  const noLayout = !/<\s*(?:table|img|picture|svg|video|style|link|iframe)\b/i.test(withoutReset);
+  if (noLayout && /^\s*<div\s+dir=["']?(?:ltr|auto)\b/i.test(withoutReset) &&
+      !/\bclass\s*=/i.test(withoutReset) && simpleTextStyles(withoutReset)) return 'normal';
 
-  if (!/\bclass\s*=\s*["']elementToProof["']/i.test(html) ||
-      /<\s*(?:table|img|picture|svg|video|link|iframe)\b/i.test(html) ||
-      /\bclass\s*=\s*["'](?!elementToProof["'])/i.test(html)) return 'designed';
-  const withoutReset = html.replace(/<style\b[^>]*>\s*p\s*\{\s*margin-top\s*:\s*0\s*;\s*margin-bottom\s*:\s*0\s*;?\s*\}\s*<\/style>/gi, '');
-  if (/<style\b/i.test(withoutReset)) return 'designed';
+  const classes = [...withoutReset.matchAll(/\bclass\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)]
+    .flatMap(match => (match[1] ?? match[2] ?? match[3]).split(/\s+/).filter(Boolean));
+  const outlookTextClasses = new Set(['elementToProof', 'BodyFragment', 'PlainText']);
+  const isOutlookText = classes.includes('elementToProof') && classes.every(name => outlookTextClasses.has(name));
+  if (!isOutlookText || !noLayout || /<style\b/i.test(withoutReset)) return 'designed';
   return simpleTextStyles(withoutReset) ? 'normal' : 'designed';
 }
 

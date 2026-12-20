@@ -38,6 +38,19 @@ test('plain Outlook HTML discards fixed colors but keeps disclaimer hierarchy', 
   assert.doesNotMatch(result, /Aptos|#999999|style=|elementToProof/);
 });
 
+test('plain Outlook replies with known quote wrappers and divider remain themed', () => {
+  const html = `<style style="display:none;"> P {margin-top:0;margin-bottom:0;} </style>
+    <div dir="ltr"><div class="elementToProof" style="font-family:Aptos, Calibri, sans-serif;font-size:12pt;color:rgb(0, 0, 0)">Reply</div>
+    <div></div><hr style="display:inline-block;width:98%">
+    <div dir="ltr"><font face="Calibri, sans-serif" style="font-size:11pt" color="#000000"><b>From:</b> sender@example.test</font></div>
+    <div class="BodyFragment"><font size="2"><span style="font-size:11pt"><div class="PlainText">Quoted plain text<br>Line two</div></span></font></div></div>`;
+  assert.equal(mailHtmlDisplayMode(html), 'normal');
+  const result = sanitizeMailHtml(html);
+  assert.match(result, /Reply/);
+  assert.match(result, /Quoted plain text/);
+  assert.doesNotMatch(result, /<style|class=|style=|#000000|Aptos/);
+});
+
 test('designed mail keeps background, CSS classes and legacy font styling', () => {
   const html = '<html><head><style>.hero{color:#fff;background:#123456}</style></head><body bgcolor="#123456"><div class="hero" style="font-family: Arial; line-height: 1.5em">Hello</div><font color="red">Offer</font></body></html>';
   assert.equal(mailHtmlDisplayMode(html), 'designed');

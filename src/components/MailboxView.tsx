@@ -209,7 +209,7 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
     requestAnimationFrame(() => document.getElementById(`message-${target}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }, [detail, expanded]);
   useEffect(() => {
-    const interval = folder === 'inbox' ? 20000 : 30000;
+    const interval = folder === 'inbox' ? 10000 : 30000;
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible' && !busy) {
         void list();
