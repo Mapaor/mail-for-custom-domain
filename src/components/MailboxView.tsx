@@ -387,7 +387,7 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
               </div>
               </ToolbarGroup>
             </div>
-            <h2 className={`appearance-heading break-words px-4 py-4 text-lg text-foreground sm:px-6 sm:text-xl [[data-appearance]:not([data-appearance=default])_&]:py-[var(--appearance-panel-padding)] ${appearance === 'default' ? '' : 'appearance-mail-subject'}`}>{detail.conversation.subject}</h2>
+            <h2 className={`appearance-heading break-words px-4 py-4 text-lg text-foreground sm:px-6 sm:text-xl [[data-appearance]:not([data-appearance=default])_&]:px-3 [[data-appearance]:not([data-appearance=default])_&]:py-3 ${appearance === 'default' ? '' : 'appearance-mail-subject'}`}>{detail.conversation.subject}</h2>
           </div>
           <div className="flex flex-1 flex-col gap-3">
             {loaded.current?.id === selected && loaded.current.offset > 0 && <button type="button" className="w-full px-4 py-3 text-left text-sm font-medium text-accent hover:bg-accent-soft disabled:opacity-50 dark:hover:bg-surface-raised/20 sm:px-6 [[data-appearance]:not([data-appearance=default])_&]:rounded-[var(--appearance-control-radius)] [[data-appearance]:not([data-appearance=default])_&]:dark:hover:bg-accent-soft" disabled={busy} onClick={() => void load(selected, true)}>{t('conversation.loadOlder')}</button>}
