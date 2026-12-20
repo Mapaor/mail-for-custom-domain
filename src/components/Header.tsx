@@ -44,7 +44,7 @@ export default function Header({
             aria-pressed={Boolean(isPushSubscribed)}
             aria-label={isPushSubscribed ? t('header.turnOffAlerts') : t('header.turnOnAlerts')}
             title={notificationError || undefined}
-            className="appearance-header-control flex items-center justify-center gap-2 text-xs sm:text-sm font-medium text-control bg-control border border-control-border hover:bg-control-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="appearance-header-control flex items-center justify-center gap-2 text-xs sm:text-sm font-medium text-control bg-control-surface border border-control-border hover:bg-control-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             <Bell className={`block w-4 h-4 shrink-0 ${isPushSubscribed ? 'text-green-600 dark:text-green-400' : ''}`} />
             <span className="hidden sm:inline">
@@ -73,7 +73,7 @@ export default function Header({
           <button
             onClick={onRefresh}
             disabled={isRefreshing}
-            className="appearance-header-control flex items-center gap-2 text-xs sm:text-sm font-medium text-control bg-control border border-control-border hover:bg-control-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="appearance-header-control flex items-center gap-2 text-xs sm:text-sm font-medium text-control bg-control-surface border border-control-border hover:bg-control-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             <RefreshCw className={`ml-auto mr-auto w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
             <span className="hidden sm:inline">{t('header.refresh')}</span>
@@ -86,7 +86,7 @@ export default function Header({
             console.log('Theme button clicked!');
             toggleTheme();
           }}
-          className="appearance-icon-control p-2 text-control bg-control border border-control-border hover:bg-control-hover transition-colors"
+          className="appearance-icon-control p-2 text-control bg-control-surface border border-control-border hover:bg-control-hover transition-colors"
           aria-label={t('header.toggleTheme')}
         >
           <Moon className="w-5 h-5 ml-auto mr-auto dark:hidden" />

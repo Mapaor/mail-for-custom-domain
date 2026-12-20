@@ -22,6 +22,7 @@
   --color-accent-soft-foreground: var(--appearance-accent-soft-foreground);
   --color-outline: var(--appearance-border);
   --color-control: var(--appearance-control);
+  --color-control-surface: var(--appearance-control-surface);
   --color-control-border: var(--appearance-control-border);
   --color-control-hover: var(--appearance-control-hover);
   --color-accent-subtle: var(--appearance-accent-subtle);
@@ -49,6 +50,7 @@
   --appearance-accent-soft: #eff6ff;
   --appearance-accent-soft-foreground: #1e40af;
   --appearance-control: #374151;
+  --appearance-control-surface: #ffffff;
   --appearance-control-border: #d1d5db;
   --appearance-control-hover: #f9fafb;
   --appearance-accent-subtle: #eff6ff;
@@ -96,6 +98,7 @@
   --appearance-accent-soft: #1e3a8a;
   --appearance-accent-soft-foreground: #bfdbfe;
   --appearance-control: #e5e7eb;
+  --appearance-control-surface: #374151;
   --appearance-control-border: #4b5563;
   --appearance-control-hover: #4b5563;
   --appearance-search-action: #2563eb;
@@ -123,6 +126,7 @@
   --appearance-accent-soft: #f6f3ff;
   --appearance-accent-soft-foreground: #433078;
   --appearance-control: #4e4545;
+  --appearance-control-surface: #ffffff;
   --appearance-control-border: #d5cdc5;
   --appearance-control-hover: #f3f0ec;
   --appearance-accent-subtle: #f6f3ff;
@@ -170,6 +174,7 @@
   --appearance-accent-soft: #312559;
   --appearance-accent-soft-foreground: #ece6ff;
   --appearance-control: #e8e3dd;
+  --appearance-control-surface: #342e34;
   --appearance-control-border: #655b58;
   --appearance-control-hover: #4e4545;
   --appearance-accent-subtle: #312559;
