@@ -51,6 +51,12 @@ There are admin pages as well, for managing users and alias and for monitoring t
 
 ![](/public/screenshots/env-health.png)
 
+The whole app can have different appearances.
+
+![](/public/screenshots/grove-1.png)
+
+![](/public/screenshots/linen-1.png)
+
 </details>
 
 ### Features
