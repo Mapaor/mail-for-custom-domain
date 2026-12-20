@@ -4,7 +4,7 @@ import { FormEvent, useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 type CheckStatus = 'valid' | 'format_valid' | 'configured' | 'invalid' | 'unverified' | 'warning' | 'missing' | 'not_applicable';
-type EnvCheck = { status: CheckStatus; message?: string; atMaxLevel?: boolean };
+type EnvCheck = { status: CheckStatus; message?: string; messageParams?: Record<string, string | number>; atMaxLevel?: boolean };
 type HealthReport = {
   status: string;
   checks: Record<string, EnvCheck>;
@@ -32,6 +32,13 @@ function messageKey(message: string): string {
     case 'No DMARC TXT record was found at _dmarc': return 'dmarcMissing';
     case 'Multiple DMARC TXT records exist at _dmarc': return 'dmarcMultiple';
     case 'The DMARC TXT must declare v=DMARC1 and a valid p policy': return 'dmarcInvalid';
+    case 'The DMARC policy has invalid pct or alignment settings': return 'dmarcSettingsInvalid';
+    case 'DMARC is in monitoring mode': return 'dmarcMonitoring';
+    case 'DMARC is rolling out enforcement': return 'dmarcRollout';
+    case 'DMARC is enforcing quarantine': return 'dmarcQuarantine';
+    case 'DMARC is enforcing reject': return 'dmarcReject';
+    case 'The DMARC rua tag must include dmarc-reports at the apex domain': return 'dmarcReportsDestinationMissing';
+    case 'No profile with the dmarc-reports alias exists': return 'dmarcReportsUserMissing';
     case 'Cloudflare denied access to DNS records required for mail checks': return 'mailDnsReadDenied';
     case 'Cloudflare DNS record check failed': return 'mailDnsCheckFailed';
     case 'Invalid Resend API key format': return 'resendKeyFormatInvalid';
@@ -200,7 +207,7 @@ export default function EnvironmentHealthPage() {
           {t(`statuses.${check.status}`)}
         </span>
         {check.message && (
-          <span className="w-full text-gray-600 dark:text-gray-400">{t(`messages.${messageKey(check.message)}`)}</span>
+          <span className="w-full text-gray-600 dark:text-gray-400">{t(`messages.${messageKey(check.message)}`, check.messageParams)}</span>
         )}
       </li>
     ));

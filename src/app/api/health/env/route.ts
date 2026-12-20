@@ -14,6 +14,7 @@ type CheckStatus = 'valid' | 'format_valid' | 'configured' | 'invalid' | 'unveri
 type EnvCheck = {
   status: CheckStatus;
   message?: string;
+  messageParams?: Record<string, string | number>;
   atMaxLevel?: boolean;
 };
 
@@ -60,6 +61,7 @@ async function verifyCloudflare(): Promise<{
   spf: EnvCheck;
   dkim: EnvCheck;
   dmarc: EnvCheck;
+  dmarcReports: EnvCheck;
   resendDkim: EnvCheck;
   resendSend: EnvCheck;
   resendReturnPath: EnvCheck;
@@ -75,6 +77,7 @@ async function verifyCloudflare(): Promise<{
       spf: { status: 'not_applicable' },
       dkim: { status: 'not_applicable' },
       dmarc: { status: 'not_applicable' },
+      dmarcReports: { status: 'not_applicable' },
       resendDkim: { status: 'not_applicable' },
       resendSend: { status: 'not_applicable' },
       resendReturnPath: { status: 'not_applicable' },
@@ -88,6 +91,7 @@ async function verifyCloudflare(): Promise<{
       spf: { status: 'not_applicable' },
       dkim: { status: 'not_applicable' },
       dmarc: { status: 'not_applicable' },
+      dmarcReports: { status: 'not_applicable' },
       resendDkim: { status: 'not_applicable' },
       resendSend: { status: 'not_applicable' },
       resendReturnPath: { status: 'not_applicable' },
@@ -120,6 +124,7 @@ async function verifyCloudflare(): Promise<{
           spf: unavailable,
           dkim: unavailable,
           dmarc: unavailable,
+          dmarcReports: unavailable,
           resendDkim: unavailable,
           resendSend: unavailable,
           resendReturnPath: unavailable,
@@ -134,12 +139,13 @@ async function verifyCloudflare(): Promise<{
           spf: domainMissing,
           dkim: domainMissing,
           dmarc: domainMissing,
+          dmarcReports: domainMissing,
           resendDkim: domainMissing,
           resendSend: domainMissing,
           resendReturnPath: domainMissing,
         };
       }
-      const [dkim, dmarc, resendDkim, resendSend, resendReturnPath] = await Promise.all([
+      const [dkim, dmarcChecks, resendDkim, resendSend, resendReturnPath] = await Promise.all([
         verifyDkimDns(token, zoneId, apexDomain),
         verifyDmarcDns(token, zoneId, apexDomain),
         verifyResendDkimDns(token, zoneId, apexDomain),
@@ -152,7 +158,8 @@ async function verifyCloudflare(): Promise<{
         adminDns: await checkAdminForwardEmailDns(records, apexDomain),
         spf: checkSpfDns(records, apexDomain),
         dkim,
-        dmarc,
+        dmarc: dmarcChecks.policy,
+        dmarcReports: dmarcChecks.reports,
         resendDkim,
         resendSend,
         resendReturnPath,
@@ -166,6 +173,7 @@ async function verifyCloudflare(): Promise<{
         spf: { status: 'unverified' },
         dkim: { status: 'unverified' },
         dmarc: { status: 'unverified' },
+        dmarcReports: { status: 'unverified' },
         resendDkim: { status: 'unverified' },
         resendSend: { status: 'unverified' },
         resendReturnPath: { status: 'unverified' },
@@ -179,6 +187,7 @@ async function verifyCloudflare(): Promise<{
         spf: { status: 'unverified' },
         dkim: { status: 'unverified' },
         dmarc: { status: 'unverified' },
+        dmarcReports: { status: 'unverified' },
         resendDkim: { status: 'unverified' },
         resendSend: { status: 'unverified' },
         resendReturnPath: { status: 'unverified' },
@@ -191,6 +200,7 @@ async function verifyCloudflare(): Promise<{
       spf: { status: 'unverified', message: 'Cloudflare verification request failed' },
       dkim: { status: 'unverified', message: 'Cloudflare verification request failed' },
       dmarc: { status: 'unverified', message: 'Cloudflare verification request failed' },
+      dmarcReports: { status: 'unverified', message: 'Cloudflare verification request failed' },
       resendDkim: { status: 'unverified', message: 'Cloudflare verification request failed' },
       resendSend: { status: 'unverified', message: 'Cloudflare verification request failed' },
       resendReturnPath: { status: 'unverified', message: 'Cloudflare verification request failed' },
@@ -204,6 +214,7 @@ async function verifyCloudflare(): Promise<{
       spf: unavailable,
       dkim: unavailable,
       dmarc: unavailable,
+      dmarcReports: unavailable,
       resendDkim: unavailable,
       resendSend: unavailable,
       resendReturnPath: unavailable,
@@ -355,10 +366,14 @@ async function verifyDkimDns(token: string, zoneId: string, apexDomain: string):
     : { status: 'invalid', message: 'The DKIM CNAME must point to dkim.smtp2go.net and be DNS-only' };
 }
 
-async function verifyDmarcDns(token: string, zoneId: string, apexDomain: string): Promise<EnvCheck> {
+async function verifyDmarcDns(
+  token: string,
+  zoneId: string,
+  apexDomain: string,
+): Promise<{ policy: EnvCheck; reports: EnvCheck }> {
   const dmarcName = `_dmarc.${apexDomain}`;
   const result = await readCloudflareDnsRecords(token, zoneId, 'TXT', dmarcName);
-  if ('error' in result) return result.error;
+  if ('error' in result) return { policy: result.error, reports: result.error };
 
   const policies = result.records.flatMap((record) => {
     if (typeof record !== 'object' || record === null) return [];
@@ -369,16 +384,53 @@ async function verifyDmarcDns(token: string, zoneId: string, apexDomain: string)
     return content.toLowerCase().startsWith('v=dmarc1') ? [content] : [];
   });
 
-  if (policies.length === 0) return { status: 'missing', message: 'No DMARC TXT record was found at _dmarc' };
-  if (policies.length > 1) return { status: 'invalid', message: 'Multiple DMARC TXT records exist at _dmarc' };
+  if (policies.length === 0) {
+    const missing = { status: 'missing' as const, message: 'No DMARC TXT record was found at _dmarc' };
+    return { policy: missing, reports: missing };
+  }
+  if (policies.length > 1) {
+    const invalid = { status: 'invalid' as const, message: 'Multiple DMARC TXT records exist at _dmarc' };
+    return { policy: invalid, reports: invalid };
+  }
 
   const tags = new Map(policies[0].split(';').flatMap((part) => {
     const separator = part.indexOf('=');
     return separator > 0 ? [[part.slice(0, separator).trim().toLowerCase(), part.slice(separator + 1).trim().toLowerCase()]] : [];
   }));
-  return tags.get('v') === 'dmarc1' && ['none', 'quarantine', 'reject'].includes(tags.get('p') ?? '')
-    ? { status: 'valid' }
-    : { status: 'invalid', message: 'The DMARC TXT must declare v=DMARC1 and a valid p policy' };
+  const policyValue = tags.get('p') ?? '';
+  const percentageValue = tags.get('pct') ?? '100';
+  const percentage = Number(percentageValue);
+  const dkimAlignment = tags.get('adkim') ?? 'r';
+  const spfAlignment = tags.get('aspf') ?? 'r';
+  const validPolicy = tags.get('v') === 'dmarc1' && ['none', 'quarantine', 'reject'].includes(policyValue);
+  const validSettings = /^(?:100|[0-9]{1,2})$/.test(percentageValue) &&
+    ['r', 's'].includes(dkimAlignment) && ['r', 's'].includes(spfAlignment);
+  const policy: EnvCheck = !validPolicy
+    ? { status: 'invalid', message: 'The DMARC TXT must declare v=DMARC1 and a valid p policy' }
+    : !validSettings
+      ? { status: 'invalid', message: 'The DMARC policy has invalid pct or alignment settings' }
+      : {
+        status: 'valid',
+        message: policyValue === 'none'
+          ? 'DMARC is in monitoring mode'
+          : percentage < 100
+            ? 'DMARC is rolling out enforcement'
+            : policyValue === 'quarantine'
+              ? 'DMARC is enforcing quarantine'
+              : 'DMARC is enforcing reject',
+        messageParams: {
+          policy: policyValue,
+          percentage,
+          dkimAlignment: dkimAlignment === 's' ? 'strict' : 'relaxed',
+          spfAlignment: spfAlignment === 's' ? 'strict' : 'relaxed',
+        },
+      };
+  const expectedAddress = `dmarc-reports@${apexDomain}`.toLowerCase();
+  const reportUris = tags.get('rua')?.split(',') ?? [];
+  const reports = reportUris.some((uri) => uri.trim().toLowerCase() === `mailto:${expectedAddress}`)
+    ? { status: 'valid' as const }
+    : { status: 'missing' as const, message: 'The DMARC rua tag must include dmarc-reports at the apex domain' };
+  return { policy, reports };
 }
 
 async function verifyResendDkimDns(token: string, zoneId: string, apexDomain: string): Promise<EnvCheck> {
@@ -685,15 +737,16 @@ async function verifyNeonDatabase(): Promise<Record<string, EnvCheck>> {
     'public.mail_send_attachments',
   ] as const;
   const emptyChecks = Object.fromEntries(tableNames.map((name) => [name, { status: 'not_applicable' as const }])) as Record<string, EnvCheck>;
-  if (!databaseUrl) return { NEON_DATABASE_URL: { status: 'missing' }, ...emptyChecks };
+  const dmarcReportsUserNotApplicable = { 'dmarc-reports user': { status: 'not_applicable' as const } };
+  if (!databaseUrl) return { NEON_DATABASE_URL: { status: 'missing' }, ...emptyChecks, ...dmarcReportsUserNotApplicable };
 
   try {
     const parsedUrl = new URL(databaseUrl);
     if (!['postgres:', 'postgresql:'].includes(parsedUrl.protocol) || !parsedUrl.hostname) {
-      return { NEON_DATABASE_URL: { status: 'invalid', message: 'Invalid format' }, ...emptyChecks };
+      return { NEON_DATABASE_URL: { status: 'invalid', message: 'Invalid format' }, ...emptyChecks, ...dmarcReportsUserNotApplicable };
     }
   } catch {
-    return { NEON_DATABASE_URL: { status: 'invalid', message: 'Invalid format' }, ...emptyChecks };
+    return { NEON_DATABASE_URL: { status: 'invalid', message: 'Invalid format' }, ...emptyChecks, ...dmarcReportsUserNotApplicable };
   }
 
   try {
@@ -725,18 +778,27 @@ async function verifyNeonDatabase(): Promise<Record<string, EnvCheck>> {
       return {
         NEON_DATABASE_URL: { status: 'invalid', message: 'Required application tables are missing' },
         ...tableChecks,
+        ...dmarcReportsUserNotApplicable,
       };
     }
 
+    const mailboxRows = await sql`SELECT EXISTS (
+      SELECT 1 FROM public.profiles WHERE lower(alias) = 'dmarc-reports'
+    ) AS mailbox_exists`;
+    const dmarcReportsUser = mailboxRows[0]?.mailbox_exists
+      ? { status: 'valid' as const }
+      : { status: 'missing' as const, message: 'No profile with the dmarc-reports alias exists' };
     return {
       NEON_DATABASE_URL: { status: 'valid', message: 'Database connection and required tables verified' },
       ...tableChecks,
+      'dmarc-reports user': dmarcReportsUser,
     };
   } catch {
     const unavailable = { status: 'unverified' as const, message: 'Neon database verification request failed' };
     return {
       NEON_DATABASE_URL: unavailable,
       ...Object.fromEntries(tableNames.map((name) => [name, unavailable])),
+      'dmarc-reports user': unavailable,
     };
   }
 }
@@ -797,6 +859,8 @@ export async function GET(request: NextRequest) {
     spfRecord: cloudflare.spf,
     dkimRecord: cloudflare.dkim,
     dmarcRecord: cloudflare.dmarc,
+    dmarcReportsDns: cloudflare.dmarcReports,
+    dmarcReportsUser: neonDatabaseChecks['dmarc-reports user'],
     resendDkimRecord: cloudflare.resendDkim,
     resendSendRecord: cloudflare.resendSend,
     resendReturnPathRecord: cloudflare.resendReturnPath,
