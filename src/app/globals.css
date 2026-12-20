@@ -3,6 +3,71 @@
 /* Ignore warning (linter is not up to date) */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* The unmodified Tailwind theme is the default appearance. These aliases also
+   cover styles that are not expressed as Tailwind utilities. */
+:root {
+  --appearance-scrollbar-track: #f1f1f1;
+  --appearance-scrollbar-thumb: #c1c1c1;
+  --appearance-scrollbar-thumb-hover: #a1a1a1;
+  --appearance-scrollbar-radius: 4px;
+  --appearance-prose: #374151;
+  --appearance-link: #2563eb;
+  --appearance-focus: #3b82f6;
+}
+
+:root.dark {
+  --appearance-scrollbar-track: #1f2937;
+  --appearance-scrollbar-thumb: #4b5563;
+  --appearance-scrollbar-thumb-hover: #6b7280;
+}
+
+/* Override the same Tailwind tokens used by shared UI and app pages. Semantic
+   status colors remain unchanged so warnings and errors retain their meaning. */
+:root[data-appearance="soft"] {
+  --font-sans: ui-rounded, "Arial Rounded MT Bold", "Trebuchet MS", ui-sans-serif, system-ui, sans-serif;
+  --color-gray-50: #faf9f7;
+  --color-gray-100: #f3f0ec;
+  --color-gray-200: #e8e3dd;
+  --color-gray-300: #d5cdc5;
+  --color-gray-400: #a79e98;
+  --color-gray-500: #807671;
+  --color-gray-600: #655b58;
+  --color-gray-700: #4e4545;
+  --color-gray-800: #342e34;
+  --color-gray-900: #241f2b;
+  --color-gray-950: #19151f;
+  --color-blue-50: #f6f3ff;
+  --color-blue-100: #ece6ff;
+  --color-blue-200: #dcd0ff;
+  --color-blue-300: #c2acfa;
+  --color-blue-400: #a286ef;
+  --color-blue-500: #8266db;
+  --color-blue-600: #694bc2;
+  --color-blue-700: #543b9c;
+  --color-blue-800: #433078;
+  --color-blue-900: #312559;
+  --color-blue-950: #20183e;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.5rem;
+  --radius-3xl: 2rem;
+  --appearance-scrollbar-track: var(--color-gray-100);
+  --appearance-scrollbar-thumb: var(--color-gray-300);
+  --appearance-scrollbar-thumb-hover: var(--color-gray-400);
+  --appearance-scrollbar-radius: var(--radius-sm);
+  --appearance-prose: var(--color-gray-700);
+  --appearance-link: var(--color-blue-600);
+  --appearance-focus: var(--color-blue-500);
+}
+
+:root.dark[data-appearance="soft"] {
+  --appearance-scrollbar-track: var(--color-gray-900);
+  --appearance-scrollbar-thumb: var(--color-gray-700);
+  --appearance-scrollbar-thumb-hover: var(--color-gray-600);
+}
+
 /* Mobile-specific improvements */
 @media (max-width: 640px) {
   /* Ensure mobile touch targets are at least 44px */
@@ -24,28 +89,16 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #f1f1f1;
-}
-
-.dark ::-webkit-scrollbar-track {
-  background: #1f2937;
+  background: var(--appearance-scrollbar-track);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #c1c1c1;
-  border-radius: 4px;
-}
-
-.dark ::-webkit-scrollbar-thumb {
-  background: #4b5563;
+  background: var(--appearance-scrollbar-thumb);
+  border-radius: var(--appearance-scrollbar-radius);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #a1a1a1;
-}
-
-.dark ::-webkit-scrollbar-thumb:hover {
-  background: #6b7280;
+  background: var(--appearance-scrollbar-thumb-hover);
 }
 
 /* Smooth transitions */
@@ -57,7 +110,7 @@ body {
 
 /* Prose styles for email content */
 .prose {
-  color: #374151;
+  color: var(--appearance-prose);
   max-width: 65ch;
 }
 
@@ -67,7 +120,7 @@ body {
 }
 
 .prose a {
-  color: #2563eb;
+  color: var(--appearance-link);
   text-decoration: underline;
 }
 
@@ -89,7 +142,7 @@ body {
 
 /* Focus styles */
 *:focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid var(--appearance-focus);
   outline-offset: 2px;
 }
 

@@ -1,4 +1,5 @@
 import "./globals.css";
+import { getDeploymentAppearance } from "@/lib/appearance";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { PwaRegistration } from "@/components/PwaRegistration";
 import type { Metadata, Viewport } from "next";
@@ -72,7 +73,7 @@ export default async function RootLayout({
   const messages = await getMessages();
 
   return (
-    <html lang={locale} suppressHydrationWarning>
+    <html lang={locale} data-appearance={getDeploymentAppearance()} suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5" />
