@@ -14,6 +14,7 @@ interface WebhookLog {
   to: string;
   envelope_recipients: string[];
   owner_email: string | null;
+  webhook_endpoint: string | null;
   subject: string;
   received_at: string;
   body_preview: string;
@@ -202,14 +203,12 @@ export default function WebhookMonitorPage() {
                           <p className="text-gray-700 dark:text-gray-300">
                             <span className="font-medium">Mailbox owner:</span> {log.owner_email || 'Unknown'}
                           </p>
-                          <details className="text-gray-700 dark:text-gray-300">
-                            <summary className="cursor-pointer select-none">
-                              <span className="font-medium">Webhook envelope recipients</span> ({log.envelope_recipients.length})
-                            </summary>
-                            <ul className="ml-5 mt-1 list-disc">
-                              {log.envelope_recipients.map((recipient) => <li key={recipient}>{recipient}</li>)}
-                            </ul>
-                          </details>
+                          <p className="text-gray-700 dark:text-gray-300 break-all">
+                            <span className="font-medium">Webhook endpoint:</span> {log.webhook_endpoint || 'Unknown'}
+                          </p>
+                          <p className="text-gray-700 dark:text-gray-300">
+                            <span className="font-medium">Envelope Recipients:</span> {log.envelope_recipients.join(', ') || 'None'}
+                          </p>
                         </div>
                         
                         <p className="text-sm text-gray-600 dark:text-gray-400 truncate">
