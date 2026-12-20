@@ -26,7 +26,7 @@ v=spf1 include:spf.smtp2go.com -all
 
 The DKIM is more provider-specific, so open the SMP2GO Verified Sender's page and copy the exact record given.
 
-![](smtp2go-dkim.png)
+![](public/screenshots/general-guide/smtp2go-dkim.png)
 
 Point it as a CNAME (but DNS Only) to `dkim.smtp2go.net`. Wait for it to be verified.
 
@@ -34,11 +34,11 @@ Point it as a CNAME (but DNS Only) to `dkim.smtp2go.net`. Wait for it to be veri
 
 Send an email to one Gmail inbox using Compose in the dashboard. Then in Gmail click Show original message.
 
-![](public/screenshots/gmail-show-original.png)
+![](public/screenshots/dmarc-guide/gmail-show-original.png)
 
 Open the original message and notice the SPF and DKIM status, they should `PASS`.
 
-![](public/screenshots/gmail-spf-pass.png)
+![](public/screenshots/dmarc-guide/gmail-spf-pass.png)
 
 ## 4. Add a DMARC simple policy
 
@@ -56,7 +56,7 @@ Send an email from Compose, open the original message and check that DMARC passe
 
 We need now a report mailbox that exists and is able to receive reports. So first of all we'll create a user (Sing Up) with alias `dmarc-reports`.
 
-![](sing-up-dmarc-reports.png)
+![](public/screenshots/dmarc-guide/sing-up-dmarc-reports.png)
 
 Then we'll modiify the DMARC record and add a `rua` parameter. Now the DNS Vale will be:
 

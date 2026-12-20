@@ -2,71 +2,71 @@
 
 A minimalistic, modern email dashboard for sending and receiving mails at a custom domain for free. Using SMTP2GO, ForwardEmail, Neon Database and Cloudflare.
 
-![](/public/screenshots/inbox-page.png)
+![](/public/screenshots/showcase/inbox-page.png)
 
 <details>
 <summary>More screenshots</summary>
 
-![](/public/screenshots/sent-page.png)
+![](/public/screenshots/showcase/sent-page.png)
 
-![](/public/screenshots/compose-page.png)
+![](/public/screenshots/showcase/compose-page.png)
 
-![](/public/screenshots/settings-page.png)
+![](/public/screenshots/showcase/settings-page.png)
 
-![](/public/screenshots/cerca-page.png)
+![](/public/screenshots/showcase/cerca-page.png)
 
-![](/public/screenshots/login.png)
+![](/public/screenshots/showcase/login.png)
 
-![](/public/screenshots/signup.png)
+![](/public/screenshots/showcase/signup.png)
 
 All pages have a dark mode available as well.
 
-![](/public/screenshots/singin-dark.png)
+![](/public/screenshots/showcase/singin-dark.png)
 
 The design is also adapted for mobile
 
-<img src="/public/screenshots/mobile-sign-in.jpg" width=200>
+<img src="/public/screenshots/showcase/mobile-sign-in.jpg" width=200>
 
-<img src="/public/screenshots/mobile-sidebar.jpg" width=200>
+<img src="/public/screenshots/showcase/mobile-sidebar.jpg" width=200>
 
-<img src="/public/screenshots/mobile-inbox.jpg" width=200>
+<img src="/public/screenshots/showcase/mobile-inbox.jpg" width=200>
 
-<img src="/public/screenshots/mobile-write.jpg" width=200>
+<img src="/public/screenshots/showcase/mobile-write.jpg" width=200>
 
-<img src="/public/screenshots/mobile-app-look.jpg" width=200>
+<img src="/public/screenshots/showcase/mobile-app-look.jpg" width=200>
 
 You can install the web app as a PWA on your phone or computer
 
-<img src="/public/screenshots/mobile-notification.jpg" width=200>
+<img src="/public/screenshots/showcase/mobile-notification.jpg" width=200>
 
-<img src="/public/screenshots/mobile-email-recieved.jpg" width=200>
+<img src="/public/screenshots/showcase/mobile-email-recieved.jpg" width=200>
 
-![](/public/screenshots/desktop-notifications.png)
+![](/public/screenshots/showcase/desktop-notifications.png)
 
 There are admin pages as well, for managing users and alias and for monitoring the status of the app.
 
-![](/public/screenshots/user-management.png)
+![](/public/screenshots/showcase/user-management.png)
 
-![](/public/screenshots/alias-management-page.png)
+![](/public/screenshots/showcase/alias-management-page.png)
 
-![](/public/screenshots/monitor.png)
+![](/public/screenshots/showcase/monitor.png)
 
-![](/public/screenshots/health-env-page.png)
+![](/public/screenshots/showcase/health-env-page.png)
 
 The whole app can use a deployment-wide appearance, configured with `APP_APPEARANCE`. You can also create your own.
 
 - `default`
-    ![](/public/screenshots/default-1.png)
+    ![](/public/screenshots/showcase/default-1.png)
 - `slate`
-    ![](/public/screenshots/slate-1.png)
+    ![](/public/screenshots/showcase/slate-1.png)
 - `linen`
-    ![](/public/screenshots/linen-1.png)
+    ![](/public/screenshots/showcase/linen-1.png)
 - `soft`
-    ![](/public/screenshots/soft-1.png)
+    ![](/public/screenshots/showcase/soft-1.png)
 - `harbor`
-    ![](/public/screenshots/harbor-1.png)
+    ![](/public/screenshots/showcase/harbor-1.png)
 - `writer`
-    ![](/public/screenshots/writer-1.png)
+    ![](/public/screenshots/showcase/writer-1.png)
 
 </details>
 

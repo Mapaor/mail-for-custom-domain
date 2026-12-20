@@ -34,7 +34,7 @@ Then we'll have to add a set of DNS records to verify our mail.
 
 Once verified, we obtain an API key (in Sending > API Keys) and use it as environment variable (both in `.env.local` and Vercel).
 
-![](public/general-guide/smtp2go-api-key.jpg)
+![](public/screenshots/general-guide/smtp2go-api-key.jpg)
 
 ## 4. Cloudflare setup guide
 
@@ -42,22 +42,22 @@ Okay, now our mail DNS setup is finished. The only thing we need is to be able t
 
 First we'll go to our domain overview page and copy the Account ID and Zone (domain) ID and use them in our environment variables.
 
-![](public/cloudflare-guide/cloudflare-ids.jpg)
+![](public/screenshots/cloudflare-guide/cloudflare-ids.jpg)
 
 Then we'll go to "Obtain API Token" and click on Account API Tokens
 
-![](public/cloudflare-guide/cloudflare-account-api.jpg)
+![](public/screenshots/cloudflare-guide/cloudflare-account-api.jpg)
 
 Here we'll create a new token using the DNS Edit template
 
-![](public/cloudflare-guide/cloudflare-account-api-token-1.png)
+![](public/screenshots/cloudflare-guide/cloudflare-account-api-token-1.png)
 
 The only thing we'll have to do is select our domain (zone in which the API has permission to edit DNS).
 
-![](public/cloudflare-guide/cloudflare-account-api-token-2.png)
+![](public/screenshots/cloudflare-guide/cloudflare-account-api-token-2.png)
 
 Set it with both Write (Edit) and Read permissions. Leave the rest as is.
 
-![](public/cloudflare-guide/cloudflare-account-api-token-3.png)
+![](public/screenshots/cloudflare-guide/cloudflare-account-api-token-3.png)
 
 Then we'll click the blue button to go to resume, and then click on "Create token". Once the API key is displayed we'll copy it and use it as our environment variable (both in `.env.local` and in Vercel).
