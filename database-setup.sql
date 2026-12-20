@@ -72,6 +72,15 @@ $$;
 CREATE UNIQUE INDEX IF NOT EXISTS profiles_email_lower_unique ON public.profiles(lower(email));
 CREATE INDEX IF NOT EXISTS idx_profiles_role ON public.profiles(role);
 
+-- Private per-user incoming-mail routing. Never grant this table to the Data API.
+CREATE TABLE IF NOT EXISTS public.mail_webhook_endpoints (
+  user_id UUID PRIMARY KEY REFERENCES public.profiles(id) ON DELETE CASCADE,
+  token TEXT NOT NULL UNIQUE CHECK (token ~ '^[a-f0-9]{64}$'),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE public.mail_webhook_endpoints ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.mail_webhook_endpoints FROM PUBLIC, authenticated;
+
 -- =======================
 -- Alias promotion invites
 -- =======================

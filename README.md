@@ -159,6 +159,51 @@ After running the query the user will have access to admin pages such as User Ma
 Besides that in the Neon Consosle > Better Auth right click the admin@yourdomain.com user and choose 'Make admin'. This makes it a "superadmin", preventing other admins deleting  this user. ->  {Needs manual checking}
 
 
+### Per-user incoming webhook setup and migration
+
+Incoming delivery uses a stable URL per user:
+`https://mail.example.com/api/webhooks/incomingMail/<token>`, where `<token>` is
+64 lowercase hexadecimal characters. The app creates the endpoint only for an
+existing profile and manages the alias’s ForwardEmail TXT rule. Do not configure
+the old shared URL as a delivery destination or reuse another user’s URL.
+`GET /api/webhooks/incomingMail` remains the authenticated admin logs API; the
+Webhook Monitor displays the mailbox owner (`owner_email`) for each record.
+
+For existing deployments:
+
+1. Rerun the updated, repeatable `database-setup.sql` before deploying matching
+   code. It adds the private `public.mail_webhook_endpoints` table with
+   `user_id` as its primary key and foreign key to `public.profiles(id)` with
+   `ON DELETE CASCADE`, and a unique text `token`. This is server-only mapping
+   data, not a table to expose through browser/Data API grants.
+2. Deploy the matching app, sign in as an admin, and open **Webhook Monitor**.
+   Click **Migrate webhook DNS** and review the returned per-alias results.
+   This calls `POST /api/admin/webhooks/reconcile` using the signed-in admin
+   session; the environment-health bearer token does not authorize migration.
+3. Allow DNS caches to expire, rerun environment health, and send test mail to
+   affected aliases. Verify the owner shown in the monitor and delivery to the
+   intended inbox, including any external forwarding destinations. Resolve
+   reported failures before considering the migration complete. Large migrations
+   may return `deferred` aliases; rerun the action to continue (already-correct
+   aliases are skipped). DNS-only aliases without app profiles are not modified.
+
+The legacy shared POST accepts provider-authenticated delivery for profiles without
+an endpoint and for 24 hours after endpoint creation, allowing cached DNS rules
+and queued deliveries to drain. After that, the shared URL no longer routes to
+that profile. Complete failed DNS updates within this window; rerunning migration
+does not rotate tokens or extend it. Tokenized delivery always verifies every
+envelope recipient against its endpoint owner. Deleting an account invalidates
+its token through the cascading mapping deletion and removes both old shared and
+per-user app destinations while retaining external forwarding targets.
+
+DNS health only reads the stored admin endpoint and compares it with the
+`admin` alias’s TXT destination; it never creates tokens or changes DNS. A shared
+URL or another user’s endpoint is not a healthy match. For new installations,
+normal app-managed alias setup creates the per-user endpoint and DNS rule.
+Tokens appear in public ForwardEmail TXT records, so they are not a substitute
+for provider authentication. Avoid copying real URLs into screenshots or logs;
+the monitor uses placeholders and redacts tokens from migration results.
+
 ### 6. Optional steps
 
 - Setting up Resend following the [RESEND_GUIDE](RESEND_GUIDE.md).
