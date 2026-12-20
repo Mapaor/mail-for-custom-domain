@@ -48,18 +48,10 @@ sequenceDiagram
     Note over Hook,DB: Push runs after commit and cannot roll back mail
 ```
 
-Each profile has a stable endpoint token stored in the server-only
-`public.mail_webhook_endpoints` table (`user_id` primary key referencing profiles
-with cascading deletion; unique text `token`). App-managed ForwardEmail TXT rules
-use that user’s tokenized URL. Provider authentication still applies; a token in
-public DNS is not an authentication secret. The shared
-`GET /api/webhooks/incomingMail` route serves admin logs, not the DNS delivery URL.
-The monitor shows `owner_email` without displaying endpoint tokens.
-
-Existing DNS rules are migrated by the session-authenticated admin
-`POST /api/admin/webhooks/reconcile` action in the Webhook Monitor. Environment
-health uses a read-only endpoint lookup and requires the actual stored admin URL;
-it does not create tokens or change DNS. See the [setup and migration checklist](README.md#per-user-incoming-webhook-setup-and-migration).
+Each profile has a stable 16-character endpoint token in the server-only
+`public.mail_webhook_endpoints` table. ForwardEmail DNS rules use that profile’s
+URL. The webhook authenticates ForwardEmail and verifies envelope recipients
+against the token owner. `GET /api/webhooks/incomingMail` is the admin log API.
 
 ## Sending email
 
