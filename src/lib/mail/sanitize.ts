@@ -30,7 +30,7 @@ export function mailHtmlDisplayMode(html: string): 'normal' | 'designed' {
   const classes = [...withoutReset.matchAll(/\bclass\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)]
     .flatMap(match => (match[1] ?? match[2] ?? match[3]).split(/\s+/).filter(Boolean).map(name => name.toLowerCase()));
   const gmailTextClasses = new Set(['gmail_quote', 'gmail_quote_container', 'gmail_attr', 'gmail_signature', 'gmail_signature_prefix']);
-  const isGmailText = classes.every(name => gmailTextClasses.has(name));
+  const isGmailText = classes.every(name => gmailTextClasses.has(name) || /^msg-\d+$/.test(name));
   const gmailContent = withoutReset
     .replace(/^\s*(?:<!doctype[^>]*>\s*)?(?:<html\b[^>]*>\s*)?(?:<head\b[^>]*>[\s\S]*?<\/head>\s*)?(?:<body\b[^>]*>\s*)?/i, '')
     .replace(/^(?:<style\b[^>]*>[\s\S]*?<\/style>\s*)*/i, '');
