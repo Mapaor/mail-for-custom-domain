@@ -114,8 +114,8 @@
   --appearance-focus: #a5bec8;
   --appearance-search-foreground: #e8eae7;
   --appearance-search-focus: #a5bec8;
-  --appearance-search-action: #536c7a;
-  --appearance-search-action-hover: #718b98;
+  --appearance-search-action: #a5bec8;
+  --appearance-search-action-hover: #c2d2d8;
   --appearance-overlay: rgb(0 0 0 / 0.62);
   --appearance-danger: #79504c;
   --appearance-danger-hover: #8c5b56;
@@ -224,7 +224,7 @@
 }
 
 :root[data-appearance="writer"] .appearance-mail-detail {
-  padding: clamp(1rem, 3vw, 2rem) var(--appearance-mail-detail-padding-x);
+  padding: 0.5rem var(--appearance-mail-detail-padding-x);
   background: var(--appearance-surface);
   color: var(--appearance-foreground);
 }
@@ -347,7 +347,7 @@
   }
 
   :root[data-appearance="writer"] .appearance-mail-detail {
-    padding: 1rem var(--appearance-mail-detail-padding-x);
+    padding: 0.5rem var(--appearance-mail-detail-padding-x);
   }
 
   :root[data-appearance="writer"] .appearance-form-panel:is(.appearance-panel, :not(form)) {
