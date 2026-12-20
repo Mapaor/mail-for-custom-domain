@@ -211,8 +211,8 @@ If you encounter a deployment error in Vercel, run `npm run build` and `npm star
   - [X] Pin, Star, Mark as priority
   - [X] Forward all
 - [X] Basic search for each inbox that searches mail's subject, recipients and body.
-- [ ] User downgrading to alias
 - [X] Full appearance redesign so it's customizable
+- [ ] User downgrading to alias
 - [X] Profile names (name-addr)
 - [ ] Internal profile picture handling (not bimi, simply between internal emails)
 - [ ] Cloudflare R2 integration (STORAGE_METHOD deployment wide config env var with options "cloudflare-r2" or "vercel-blob")
