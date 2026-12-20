@@ -143,6 +143,8 @@
       "trashCount": "{count} a la paperera",
       "unpin": "Desfixa",
       "pin": "Fixa",
+      "priority": "Marca com a prioritari",
+      "removePriority": "Treu la prioritat",
       "markAllRead": "Marca tots com a llegits",
       "markAllUnread": "Marca tots com a no llegits",
       "moveAllToTrash": "Mou-los tots a la paperera",

@@ -143,6 +143,8 @@
       "trashCount": "{count} trash",
       "unpin": "Unpin",
       "pin": "Pin",
+      "priority": "Mark as priority",
+      "removePriority": "Remove priority",
       "markAllRead": "Mark all read",
       "markAllUnread": "Mark all unread",
       "moveAllToTrash": "Move all to Trash",

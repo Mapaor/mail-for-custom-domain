@@ -107,10 +107,12 @@ CREATE TABLE IF NOT EXISTS public.conversations (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
   is_pinned boolean NOT NULL DEFAULT false,
+  is_priority boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (user_id, id)
 );
+ALTER TABLE public.conversations ADD COLUMN IF NOT EXISTS is_priority boolean NOT NULL DEFAULT false;
 CREATE TABLE IF NOT EXISTS public.emails (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
@@ -299,6 +301,8 @@ BEGIN
   v_drop := CASE WHEN v_keep = p_a THEN p_b ELSE p_a END;
   UPDATE public.conversations SET is_pinned = is_pinned OR
     (SELECT is_pinned FROM public.conversations WHERE user_id = p_owner AND id = v_drop),
+    is_priority = is_priority OR
+    (SELECT is_priority FROM public.conversations WHERE user_id = p_owner AND id = v_drop),
     updated_at = now() WHERE user_id = p_owner AND id = v_keep;
   UPDATE public.emails SET conversation_id = v_keep WHERE user_id = p_owner AND conversation_id = v_drop;
   UPDATE public.conversation_redirects SET conversation_id = v_keep

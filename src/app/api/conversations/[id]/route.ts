@@ -10,7 +10,7 @@ export async function GET(request: Request, context: Context) {
     const target = await canonical(user, id((await context.params).id));
     const { limit, offset } = page(new URL(request.url).searchParams);
     const [state, messages] = await Promise.all([
-      sql`SELECT c.id,c.is_pinned,count(e.id)::int AS message_count,
+      sql`SELECT c.id,c.is_pinned,c.is_priority,count(e.id)::int AS message_count,
         count(e.id) FILTER (WHERE NOT e.is_read)::int AS unread_count,
         count(e.id) FILTER (WHERE e.folder = 'inbox' AND e.type = 'incoming')::int AS inbox_count,
         count(e.id) FILTER (WHERE e.folder = 'inbox' AND e.type = 'outgoing')::int AS sent_count,
@@ -20,8 +20,8 @@ export async function GET(request: Request, context: Context) {
         (array_agg(coalesce(nullif(e.subject,''),'(No Subject)') ORDER BY
           coalesce(e.original_date,e.received_at,e.sent_at),coalesce(e.received_at,e.sent_at),e.id))[1] AS subject
         FROM public.conversations c JOIN public.emails e ON e.user_id = c.user_id AND e.conversation_id = c.id
-        WHERE c.user_id = ${user}::uuid AND c.id = ${target}::uuid GROUP BY c.id,c.is_pinned`,
-      sql`SELECT e.*,c.is_pinned FROM public.emails e JOIN public.conversations c
+        WHERE c.user_id = ${user}::uuid AND c.id = ${target}::uuid GROUP BY c.id,c.is_pinned,c.is_priority`,
+      sql`SELECT e.*,c.is_pinned,c.is_priority FROM public.emails e JOIN public.conversations c
         ON c.user_id = e.user_id AND c.id = e.conversation_id
         WHERE e.user_id = ${user}::uuid AND e.conversation_id = ${target}::uuid
         ORDER BY coalesce(e.original_date,e.received_at,e.sent_at),coalesce(e.received_at,e.sent_at),e.id
@@ -38,11 +38,11 @@ export async function PATCH(request: Request, context: Context) {
     const requested = id((await context.params).id);
     const input = await readMailJson(request);
     const action = input.action;
-    if (!['pin','read','star','folder','ack','read-through','unread-from'].includes(String(action))) throw new MailError('Invalid action');
-    if ((action === 'pin' || action === 'read' || action === 'star') && typeof input.value !== 'boolean') throw new MailError('Boolean value required');
+    if (!['pin','priority','read','star','folder','ack','read-through','unread-from'].includes(String(action))) throw new MailError('Invalid action');
+    if ((action === 'pin' || action === 'priority' || action === 'read' || action === 'star') && typeof input.value !== 'boolean') throw new MailError('Boolean value required');
     if (action === 'folder' && !['trash','archived','restore-trash','restore-archived'].includes(String(input.value))) throw new MailError('Invalid folder operation');
     if ((action === 'read-through' || action === 'unread-from') && !uuid(input.message_id)) throw new MailError('Invalid boundary message');
-        if (action === 'star' && input.message_id !== undefined && !uuid(input.message_id)) throw new MailError('Invalid message ID');
+    if (action === 'star' && input.message_id !== undefined && !uuid(input.message_id)) throw new MailError('Invalid message ID');
     if (action === 'ack' && (!Array.isArray(input.ids) || input.ids.length < 1 || input.ids.length > 100 || !input.ids.every(uuid) || new Set(input.ids).size !== input.ids.length)) throw new MailError('Invalid loaded IDs');
     const result = await retryTransaction(async () => {
       const queries = [sql`SELECT public.mail_lock(${user}::uuid)`,
@@ -50,6 +50,8 @@ export async function PATCH(request: Request, context: Context) {
       // The resolver is evaluated inside the locked transaction; mutations reference its result in SQL.
 
       if (action === 'pin') queries.push(sql`UPDATE public.conversations SET is_pinned = ${input.value as boolean},updated_at = now()
+        WHERE user_id = ${user}::uuid AND id = public.mail_resolve_conversation(${user}::uuid,${requested}::uuid) RETURNING id`);
+      if (action === 'priority') queries.push(sql`UPDATE public.conversations SET is_priority = ${input.value as boolean},updated_at = now()
         WHERE user_id = ${user}::uuid AND id = public.mail_resolve_conversation(${user}::uuid,${requested}::uuid) RETURNING id`);
       if (action === 'read') queries.push(sql`UPDATE public.emails SET is_read = ${input.value as boolean}
         WHERE user_id = ${user}::uuid AND conversation_id = public.mail_resolve_conversation(${user}::uuid,${requested}::uuid) RETURNING id`);
