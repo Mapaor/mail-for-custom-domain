@@ -27,30 +27,6 @@ export default function WebhookMonitorPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [isReconciling, setIsReconciling] = useState(false);
-  const [reconcileResult, setReconcileResult] = useState<string | null>(null);
-  const [reconcileError, setReconcileError] = useState<string | null>(null);
-
-  const reconcileWebhooks = async () => {
-    if (!window.confirm('Update existing users’ DNS records to their per-user webhook URLs? This changes live mail delivery configuration.')) return;
-    setIsReconciling(true);
-    setReconcileResult(null);
-    setReconcileError(null);
-    try {
-      const response = await fetch('/api/admin/webhooks/reconcile', { method: 'POST' });
-      const data: unknown = await response.json();
-      // Migration diagnostics may include DNS values; do not reveal endpoint tokens.
-      const result = JSON.stringify(data, null, 2).replace(/(\/api\/webhooks\/incomingMail\/)[A-Za-z0-9_-]{16}(?=[/\s"?#]|$)/g, '$1[redacted token]');
-      setReconcileResult(result);
-      if (!response.ok || response.status === 207) {
-        setReconcileError(`Migration incomplete (HTTP ${response.status}). Review the results and retry deferred or failed aliases.`);
-      }
-    } catch {
-      setReconcileError('Could not read the migration result. Check DNS health and server logs before retrying; some records may already have changed.');
-    } finally {
-      setIsReconciling(false);
-    }
-  };
 
   const fetchLogs = async (showRefreshing = false) => {
     if (showRefreshing) setIsRefreshing(true);
@@ -105,42 +81,6 @@ export default function WebhookMonitorPage() {
       
       <div className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8 bg-gray-50 dark:bg-gray-900">
         <div className="max-w-5xl mx-auto">
-          {/* Info Card */}
-          <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4 mb-6">
-            <div className="flex items-start gap-3">
-              {/* <Activity className="w-5 h-5 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0" /> */}
-              <div>
-                <h3 className="font-semibold text-blue-900 dark:text-blue-300 mb-1">Per-user webhook delivery</h3>
-                <p className="text-sm text-blue-800 dark:text-blue-400 mb-2">
-                  Each user has a stable delivery URL ending in /api/webhooks/incomingMail/&lt;token&gt;.
-                  The app manages these URLs in each alias’s ForwardEmail DNS rules. Do not copy another user’s URL or use the old shared URL for delivery.
-                </p>
-                <p className="text-xs text-blue-700 dark:text-blue-400 mt-2">
-                  This admin monitor reads delivery logs from GET /api/webhooks/incomingMail; that logs URL is not the per-user delivery endpoint. Tokens are not displayed here.
-                </p>
-                <p className="text-sm text-blue-800 dark:text-blue-400 mt-3 mb-2">
-                  After applying the updated database setup and deploying, migrate existing DNS rules below. Then verify DNS health and send a test message to each affected alias after DNS propagation.
-                </p>
-                <button
-                  type="button"
-                  onClick={reconcileWebhooks}
-                  disabled={isReconciling || Boolean(error)}
-                  className="px-4 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {isReconciling ? 'Migrating DNS…' : 'Migrate webhook DNS'}
-                </button>
-                <div aria-live="polite" className="mt-2 text-sm">
-                  {reconcileError && <p role="alert" className="text-red-700 dark:text-red-400">{reconcileError}</p>}
-                  {reconcileResult && (
-                    <details open>
-                      <summary className="cursor-pointer text-blue-900 dark:text-blue-300">Migration results (tokens redacted)</summary>
-                      <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-all text-xs text-blue-900 dark:text-blue-300">{reconcileResult}</pre>
-                    </details>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
 
           {/* Error Message */}
           {error && (
