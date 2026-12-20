@@ -212,6 +212,7 @@ Core features:
   - [X] Close 
   - [X] Forward all
   - [X] Priority icon
+- [ ] Basic search for each inbox that searches mail's subject, recipients and body.
 - [ ] Rich text editor for Compose (maybe TipTap?)
 - [ ] HTML signatures
 - [ ] Internal profile picture handling
