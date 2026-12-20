@@ -218,7 +218,7 @@
 }
 
 :root[data-appearance="writer"] .appearance-mail-toolbar {
-  padding: 0.625rem 0.875rem;
+  padding: 0.25rem 0.875rem 0.625rem;
   border-bottom: 1px solid var(--appearance-border);
   background: var(--appearance-surface);
 }
