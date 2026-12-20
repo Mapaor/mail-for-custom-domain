@@ -395,7 +395,13 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
               return <article id={`message-${message.id}`} key={message.id} className="bg-surface last:flex-1">
                 <div className="flex items-start gap-2 px-4 py-2 sm:px-6">
                   <button type="button" className="min-w-0 flex-1 text-left" aria-expanded={isExpanded} onClick={() => setExpanded(old => { const next = new Set(old); if (next.has(message.id)) next.delete(message.id); else next.add(message.id); return next; })}>
-                    <span className="flex items-center gap-2"><span className="min-w-0 truncate text-sm font-semibold text-foreground">{message.from_email}</span>{message.is_pinned && <Pin className="h-3.5 w-3.5 shrink-0 fill-current text-accent" aria-label={t('detail.pinned')} />}</span>
+                    <span className="flex items-center gap-2"><span className="min-w-0 truncate text-sm font-semibold text-foreground">{(() => {
+                      const sender = message.recipients?.from?.[0];
+                      const name = sender?.name?.trim().replace(/^\"|\"$/g, '');
+                      const email = sender?.address?.trim();
+                      if (name && email) return <>{name} <span className="font-normal text-subtle">&lt;{email}&gt;</span></>;
+                      return message.from_email.replace(/^\"([^\"]+)\"(?=\s*<)/, '$1');
+                    })()}</span>{message.is_pinned && <Pin className="h-3.5 w-3.5 shrink-0 fill-current text-accent" aria-label={t('detail.pinned')} />}</span>
                     <RecipientLine text={`${t('to')} ${message.to_email}${message.cc_email ? ` · ${t('cc')} ${message.cc_email}` : ''}`} />
                     <span className="mt-1 block truncate text-xs text-subtle">{format(new Date(message.original_date || message.received_at || message.sent_at || message.created_at), 'PPpp', { locale: dateLocale })} · {t(message.is_read ? 'conversation.read' : 'conversation.unreadStatus')}</span>
                     {!isExpanded && <span className="mt-2 block truncate text-sm text-muted dark:text-subtle">{message.body || t('conversation.noPreview')}</span>}
