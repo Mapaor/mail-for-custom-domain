@@ -57,6 +57,8 @@ The whole app can have different appearances.
 
 ![](/public/screenshots/linen-1.png)
 
+![](/public/screenshots/slate-1.png)
+
 </details>
 
 ### Features
