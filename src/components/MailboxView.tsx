@@ -209,9 +209,15 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
     requestAnimationFrame(() => document.getElementById(`message-${target}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }, [detail, expanded]);
   useEffect(() => {
-    const timer = window.setInterval(() => { if (!busy) { void list(); if (current.current) void load(current.current); } }, 30000);
+    const interval = folder === 'inbox' ? 20000 : 30000;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible' && !busy) {
+        void list();
+        if (current.current) void load(current.current);
+      }
+    }, interval);
     return () => window.clearInterval(timer);
-  }, [list, load, busy]);
+  }, [folder, list, load, busy]);
   useEffect(() => {
     const back = () => { const id = new URLSearchParams(window.location.search).get('conversationId'); if (id !== current.current) { seen.current.clear(); loaded.current = null; expandedFor.current = null; } current.current = id; setSelected(id); if (id) void load(id); else setDetail(null); };
     window.addEventListener('popstate', back);
