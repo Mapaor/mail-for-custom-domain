@@ -51,15 +51,14 @@ There are admin pages as well, for managing users and alias and for monitoring t
 
 ![](/public/screenshots/env-health.png)
 
-The whole app can have different appearances.
+The whole app can use a deployment-wide appearance, configured with `APP_APPEARANCE`:
 
-![](/public/screenshots/grove-1.png)
-
-![](/public/screenshots/linen-1.png)
-
-![](/public/screenshots/slate-1.png)
-
-![](/public/screenshots/soft-1.png)
+- `default` — the familiar blue, neutral interface.
+- `slate` — a denser, crisp workspace with compact rows.
+- `linen` — warm paper tones and restrained editorial typography.
+- `harbor` — a polished, balanced everyday-mail workspace.
+- `writer` — minimal chrome and a clean, typography-led reading experience.
+- `soft` — rounded surfaces with a gentle purple accent.
 
 </details>
 
@@ -174,7 +173,7 @@ Besides that in the Neon Consosle > Better Auth right click the admin@yourdomain
 - Securing our email with SPF+DKIM+DMARC by following the [DMARC_GUIDE](DMARC_GUIDE.md)
 - Personalizing our Web App icon and name following [PWA_GUIDE](PWA_GUIDE.md)
 - If you want to use a language different than english, spanish or catalan, you'll need to to translate it yourself by creating the necessary translations inside `src/messages/your-locale/` (eg: `fr`) and and then update `src/i18n/config.ts` and `src/i18n/request.ts` accordingly. Then set the `APP_LOCALE` environment variable to that value.
-- If you want to use a different app look, create an appearance css file under `src/app/appearances` and then import it in `globals.css` and also add it on `src/lib/appearance.ts` and on the test (`tests\appearance.test.mjs`) as well. Then set the `APP-APPEARANCE` environment variable to that value.
+- If you want to use a different app look, create an appearance CSS file under `src/app/appearances`, import it in `src/app/globals.css`, add it to `src/lib/appearance.ts` and `tests/appearance.test.mjs`, then set the `APP_APPEARANCE` environment variable. You can define a custom color palette, css rules, spacing, layout, custom font and even custom icons. See the existing apperances for reference. To use a local font put the bundled font files in `public/fonts/`.
 
 
 ## Local development
