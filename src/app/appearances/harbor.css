@@ -30,7 +30,7 @@
   --appearance-control-padding-inline: 0.875rem;
   --appearance-control-padding-block: 0.5625rem;
   --appearance-panel-padding: 1.25rem;
-  --appearance-mail-detail-padding-x: 1.5rem;
+  --appearance-mail-detail-padding-x: 0.75rem;
   --appearance-font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --appearance-heading-weight: 650;
   --appearance-heading-tracking: -0.025em;
@@ -157,9 +157,13 @@
 }
 
 :root[data-appearance="harbor"] .appearance-mail-detail {
-  padding: 1.5rem;
+  padding: 1.5rem var(--appearance-mail-detail-padding-x);
   background: var(--appearance-surface);
   color: var(--appearance-foreground);
+}
+
+:root[data-appearance="harbor"] .appearance-mail-detail :is(.appearance-mail-subject, article > div) {
+  padding-inline: var(--appearance-mail-detail-padding-x);
 }
 
 :root[data-appearance="harbor"] .appearance-mail-subject {
@@ -267,11 +271,11 @@
 
 @media (max-width: 640px) {
   :root[data-appearance="harbor"] {
-    --appearance-mail-detail-padding-x: 1rem;
+    --appearance-mail-detail-padding-x: 0.5rem;
   }
 
   :root[data-appearance="harbor"] .appearance-mail-detail {
-    padding: 1rem;
+    padding: 1rem var(--appearance-mail-detail-padding-x);
   }
 
   :root[data-appearance="harbor"] .appearance-form-panel:is(.appearance-panel, :not(form)) {
