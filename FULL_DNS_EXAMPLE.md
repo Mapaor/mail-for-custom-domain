@@ -39,8 +39,6 @@ default._bimi.fisica.cat | TXT | "v=BIMI1; l=https://mail.fisica.cat/bimi/logo.s
 ```
 
 FORWARD EMAIL EXAMPLE RECORDS
-
-*These are managed by the app when users sign up or modify forwarding settings; do not add them manually. Each user gets a distinct stable webhook URL. The placeholders below stand for different app-generated 64-character lowercase hexadecimal tokens; do not paste the placeholders into DNS or share one user’s URL with another alias. For existing shared-URL records, use the admin Webhook Monitor migration action described in [README.md](README.md#per-user-incoming-webhook-setup-and-migration).*
 ```
 fisica.cat | TXT | "forward-email=admin:pardo.marti@gmail.com,admin:https://mail.fisica.cat/api/webhooks/incomingMail/<admin-token>" | DNS Only | 1h
 fisica.cat | TXT | "forward-email=marti:marti.pardo.02@gmail.com,marti:https://mail.fisica.cat/api/webhooks/incomingMail/<marti-token>" | DNS Only | 1h
