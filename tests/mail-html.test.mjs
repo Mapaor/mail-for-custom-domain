@@ -26,8 +26,8 @@ test('plain Gmail HTML uses app typography, including in dark mode', () => {
   assert.equal(mailHtmlDisplayMode(gmailAutoDirection), 'normal');
   assert.match(sanitizeMailHtml(gmailAutoDirection), /Aviam si reps aquest correu/);
 
-  const gmailReply = `<div dir="ltr">Sí que funciona, salutacions!</div><br>
-    <div class="gmail_quote gmail_quote_container"><div dir="ltr" class="gmail_attr">Missatge anterior:<br></div>
+  const gmailReply = `<style>.gmail_quote{background:#fff}</style><div dir="ltr">Sí que funciona, salutacions!</div><br>
+    <div class="gmail_quote gmail_quote_container" style="background-color:#fff"><div dir="ltr" class="gmail_attr">Missatge anterior:<br></div>
     <blockquote class="gmail_quote">Ara anem a enviar a mails de gmail.</blockquote></div>`;
   assert.equal(mailHtmlDisplayMode(gmailReply), 'normal');
   assert.match(sanitizeMailHtml(gmailReply), /Missatge anterior/);

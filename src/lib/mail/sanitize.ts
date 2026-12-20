@@ -26,13 +26,16 @@ function simpleTextStyles(html: string): boolean {
 
 export function mailHtmlDisplayMode(html: string): 'normal' | 'designed' {
   const withoutReset = html.replace(/<style\b[^>]*>\s*p\s*\{\s*margin-top\s*:\s*0\s*;\s*margin-bottom\s*:\s*0\s*;?\s*\}\s*<\/style>/gi, '');
-  const noLayout = !/<\s*(?:table|img|picture|svg|video|style|link|iframe)\b/i.test(withoutReset);
+  const noLayout = !/<\s*(?:table|img|picture|svg|video|link|iframe)\b/i.test(withoutReset);
   const classes = [...withoutReset.matchAll(/\bclass\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)]
     .flatMap(match => (match[1] ?? match[2] ?? match[3]).split(/\s+/).filter(Boolean).map(name => name.toLowerCase()));
   const gmailTextClasses = new Set(['gmail_quote', 'gmail_quote_container', 'gmail_attr', 'gmail_signature', 'gmail_signature_prefix']);
   const isGmailText = classes.every(name => gmailTextClasses.has(name));
-  if (noLayout && /^\s*<div\s+dir=["']?(?:ltr|auto)\b/i.test(withoutReset) &&
-      isGmailText && simpleTextStyles(withoutReset)) return 'normal';
+  const gmailContent = withoutReset
+    .replace(/^\s*(?:<!doctype[^>]*>\s*)?(?:<html\b[^>]*>\s*)?(?:<head\b[^>]*>[\s\S]*?<\/head>\s*)?(?:<body\b[^>]*>\s*)?/i, '')
+    .replace(/^(?:<style\b[^>]*>[\s\S]*?<\/style>\s*)*/i, '');
+  const startsAsGmailText = /^<div\s+dir=["']?(?:ltr|auto)\b/i.test(gmailContent);
+  if (noLayout && startsAsGmailText && isGmailText && (classes.length > 0 || simpleTextStyles(withoutReset))) return 'normal';
 
   const outlookTextClasses = new Set(['elementtoproof', 'bodyfragment', 'plaintext']);
   const isOutlookText = classes.includes('elementtoproof') && classes.every(name => outlookTextClasses.has(name));
