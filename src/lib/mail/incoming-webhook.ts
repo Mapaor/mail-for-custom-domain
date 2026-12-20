@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 
 import { sql } from '@/lib/neon/server';
 import { stageAttachment } from '@/lib/mail/attachments';
-import { fingerprintIncoming, parseAddresses, parseIncoming } from '@/lib/mail/parsing';
+import { fingerprintIncoming, parseIncoming } from '@/lib/mail/parsing';
 import { authenticateIncoming, WebhookAuthUnavailableError } from '@/lib/mail/webhook-auth';
 import { ingestMail, MailError, mailErrorResponse, readMailBody } from '@/lib/mail/service';
 import { isPushConfigured, isStalePushSubscriptionError, sendPushNotification, type PushSubscriptionRecord } from '@/lib/push';
@@ -22,19 +22,6 @@ async function notify(owner: string, email: Record<string, unknown>) {
     }));
   } catch { console.error('Mail push dispatch failed'); }
 }
-function record(value: unknown): Record<string, unknown> | undefined {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-    ? value as Record<string, unknown> : undefined;
-}
-
-function field(value: unknown, ...keys: string[]): unknown {
-  const obj = record(value);
-  if (!obj) return undefined;
-  for (const key of keys) {
-    const found = Object.keys(obj).find(candidate => candidate.toLowerCase() === key.toLowerCase());
-    if (found !== undefined) return obj[found];
-  }
-}
 
 function withDiagnosticId(response: Response, diagnosticId: string): Response {
   const headers = new Headers(response.headers);
@@ -42,63 +29,7 @@ function withDiagnosticId(response: Response, diagnosticId: string): Response {
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
-function incomingRecipientContext(payload: unknown) {
-  const headers = field(payload, 'headers');
-  const relevantHeaderNames = new Set([
-    'to', 'cc', 'x-original-to', 'delivered-to', 'received',
-    'x-forward-email-session-id', 'x-forward-email-version',
-  ]);
-  const selectedHeaders = Object.fromEntries(Object.entries(record(headers) ?? {})
-    .filter(([name]) => relevantHeaderNames.has(name.toLowerCase())));
-  const headerLines = field(payload, 'headerLines');
-  const selectedHeaderLines = Array.isArray(headerLines)
-    ? headerLines.filter((entry) => {
-      const key = field(entry, 'key');
-      return typeof key === 'string' && relevantHeaderNames.has(key.toLowerCase());
-    }).slice(0, 20)
-    : [];
-  const session = field(payload, 'session');
-  const rawRecipients = JSON.stringify(field(payload, 'recipients'));
-  return {
-    topLevelKeys: Object.keys(record(payload) ?? {}).sort(),
-    recipients: rawRecipients === undefined ? null : rawRecipients.slice(0, 4000),
-    to: field(payload, 'to') ?? null,
-    cc: field(payload, 'cc') ?? null,
-    envelope: field(payload, 'envelope') ?? null,
-    session: {
-      recipient: field(session, 'recipient') ?? null,
-      mta: field(session, 'mta') ?? null,
-      clientHostname: field(session, 'clientHostname') ?? null,
-      arrivalDate: field(session, 'arrivalDate') ?? null,
-    },
-    headers: selectedHeaders,
-    headerLines: selectedHeaderLines,
-  };
-}
 
-function incomingRecipientDiagnostics(payload: unknown) {
-  const envelope = field(payload, 'envelope');
-  const session = field(payload, 'session');
-  const rawRecipients = field(payload, 'recipients');
-  const recipientsShape = {
-    type: Array.isArray(rawRecipients) ? 'array' : rawRecipients === null ? 'null' : typeof rawRecipients,
-    arrayLength: Array.isArray(rawRecipients) ? rawRecipients.length : null,
-    itemTypes: Array.isArray(rawRecipients) ? rawRecipients.slice(0, 20).map(item =>
-      Array.isArray(item) ? 'array' : item === null ? 'null' : typeof item) : [],
-    objectKeys: Array.isArray(rawRecipients)
-      ? [...new Set(rawRecipients.flatMap(item => Object.keys(record(item) ?? {})))].sort().slice(0, 30)
-      : Object.keys(record(rawRecipients) ?? {}).sort().slice(0, 30),
-  };
-  const candidates = {
-    recipients: parseAddresses(field(payload, 'recipients')).length,
-    envelopeRcptToOrTo: parseAddresses(field(envelope, 'rcptTo', 'to')).length,
-    sessionRecipient: parseAddresses(field(session, 'recipient')).length,
-  };
-  const selectedSource = field(payload, 'recipients') !== undefined ? 'recipients'
-    : field(envelope, 'rcptTo', 'to') !== undefined ? 'envelope'
-      : field(session, 'recipient') !== undefined ? 'session' : 'missing';
-  return { topLevelKeys: Object.keys(record(payload) ?? {}).sort(), recipientsShape, candidates, selectedSource };
-}
 
 export async function handleIncomingWebhook(request: Request, token: string | null) {
   const diagnosticId = randomUUID();
@@ -123,21 +54,14 @@ export async function handleIncomingWebhook(request: Request, token: string | nu
     }
     stage = 'parse_payload';
     let payload: unknown;
-    let diagnostics: ReturnType<typeof incomingRecipientDiagnostics> | undefined;
+
     let parsed;
     try {
       payload = JSON.parse(raw.toString('utf8'));
-      diagnostics = incomingRecipientDiagnostics(payload);
-      console.info('incoming_mail_webhook_recipient_context', {
-        diagnosticId,
-        ...incomingRecipientContext(payload),
-        parsedRecipients: parseAddresses(field(payload, 'recipients')).map(item => item.address),
-      });
+
       parsed = await parseIncoming(payload);
     } catch { throw new MailError('Unsupported or malformed mail payload', 422); }
-    console.info('incoming_mail_webhook', { diagnosticId, stage, payloadBytes: raw.length,
-      ...diagnostics, parsedEnvelopeRecipientCount: parsed.envelope_recipients.length,
-      headerToCount: parsed.recipients.to.length, headerCcCount: parsed.recipients.cc.length });
+
     stage = 'validate_payload';
     if (Buffer.byteLength(parsed.body) + Buffer.byteLength(parsed.html_body) > 4 * 1024 * 1024) throw new MailError('Message body too large', 413);
     const attachmentError = validateEmailAttachments(parsed.attachments.map(a => ({ size: a.bytes.length })));
@@ -160,10 +84,7 @@ export async function handleIncomingWebhook(request: Request, token: string | nu
         AND endpoint.created_at <= NOW() - INTERVAL '24 hours')`;
     const owners = new Map<string, string[]>();
     for (const row of profiles) owners.set(String(row.id), recipients.filter(a => a === row.email));
-    const matchedCount = [...owners.values()].reduce((count, addresses) => count + addresses.length, 0);
-    console.info('incoming_mail_webhook', { diagnosticId, stage, envelopeRecipientCount: recipients.length,
-      matchedProfileCount: profiles.length, matchedRecipientCount: matchedCount,
-      unmatchedRecipientCount: recipients.length - matchedCount });
+
     if (!owners.size) {
       console.warn('incoming_mail_webhook', { diagnosticId, stage: 'no_profile_match', status: 404,
         envelopeRecipientCount: recipients.length });
@@ -190,8 +111,7 @@ export async function handleIncomingWebhook(request: Request, token: string | nu
         after(() => notify(owner, stored.email));
       }
     }
-    console.info('incoming_mail_webhook', { diagnosticId, stage: 'complete', envelopeRecipientCount: recipients.length,
-      matchedRecipientCount: matchedCount, ownerCount: owners.size, createdCount: created.length });
+
     return withDiagnosticId(Response.json({ success: true, created_count: created.length, created }), diagnosticId);
   } catch (error) {
     const status = error instanceof WebhookAuthUnavailableError ? 503
