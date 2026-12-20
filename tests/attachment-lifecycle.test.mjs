@@ -1,0 +1,126 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import * as crypto from 'node:crypto';
+import ts from 'typescript';
+
+const filename = fileURLToPath(new URL('../src/lib/mail/attachments.ts', import.meta.url));
+const { outputText } = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true }, fileName: filename,
+});
+const owner = '11111111-1111-4111-8111-111111111111';
+const otherOwner = '99999999-9999-4999-8999-999999999999';
+const attachment = '44444444-4444-4444-8444-444444444444';
+const bytes = Buffer.from('fixture bytes');
+const checksum = crypto.createHash('sha256').update(bytes).digest('hex');
+
+function load({ sql, blob = {} }) {
+  const exports = {};
+  const mocks = {
+    'server-only': {}, 'node:crypto': crypto, '@/lib/neon/server': { sql },
+    '@/lib/email-attachments': { MAX_EMAIL_ATTACHMENT_BYTES: 20 * 1024 * 1024, MAX_EMAIL_ATTACHMENT_COUNT: 10 },
+    '@vercel/blob': blob,
+  };
+  vm.runInNewContext(outputText, {
+    exports, Buffer, Response, AbortSignal, ReadableStream,
+    require(name) { if (!(name in mocks)) throw new Error(`Unexpected import: ${name}`); return mocks[name]; },
+  });
+  return exports;
+}
+
+function attachmentHarness({ blobBytes = bytes, allowOwner = true } = {}) {
+  const calls = { transactions: [], blobGet: [], blobPut: [], blobDelete: [] };
+  const row = { id: attachment, user_id: owner, filename: 'fixture.txt', content_type: 'text/plain', size: bytes.length, checksum,
+    content_id: null, disposition: 'attachment', path: `mail/${owner}/${attachment}`, state: 'staged' };
+  const tag = (strings, ...values) => {
+    const query = strings.join('?').replace(/\s+/g, ' ');
+    const statement = { query, values };
+    calls.lastQuery = statement;
+    return { ...statement, then(resolve, reject) {
+      let rows = [];
+      if (query.includes('SELECT DISTINCT a.user_id')) rows = [];
+      else if (query.includes('SELECT q.path')) rows = [];
+      else throw new Error(`Unexpected SQL: ${query}`);
+      return Promise.resolve(rows).then(resolve, reject);
+    } };
+  };
+  tag.transaction = async queries => {
+    const query = queries[1].query;
+    calls.transactions.push(queries);
+    if (query.includes('WITH reused AS')) return [[], [row]];
+    if (query.includes("SET state = 'ready'")) return [[], [{ ...row, state: 'ready' }]];
+    if (query.includes('UPDATE public.mail_attachments a SET created_at')) {
+      const allowed = allowOwner && queries[1].values.includes(owner);
+      return [[], allowed ? [row] : []];
+    }
+    throw new Error(`Unexpected transaction: ${query}`);
+  };
+
+  const blob = {
+    put: async (...args) => { calls.blobPut.push(args); },
+    get: async (...args) => {
+      calls.blobGet.push(args);
+      const streamBytes = blobBytes;
+      return { statusCode: 200, blob: { size: streamBytes.length }, stream: new ReadableStream({ start(controller) { controller.enqueue(streamBytes); controller.close(); } }) };
+    },
+    del: async path => { calls.blobDelete.push(path); },
+  };
+  return { api: load({ sql: tag, blob }), calls, row };
+}
+
+test('attachment reservation validates bounded metadata before issuing database writes', async () => {
+  const h = attachmentHarness();
+  await assert.rejects(h.api.reserveAttachment(owner, { filename: 'x', contentType: 'text/plain', size: -1, checksum }), /Invalid attachment metadata/);
+  await assert.rejects(h.api.reserveAttachment(owner, { filename: 'x', contentType: 'text/plain', size: 1, checksum: 'bad' }), /Invalid attachment metadata/);
+  assert.equal(h.calls.transactions.length, 0);
+  const reserved = await h.api.reserveAttachment(owner, { filename: 'fixture.txt', contentType: 'TEXT/PLAIN; charset=utf-8', size: bytes.length, checksum });
+  assert.equal(reserved.id, attachment);
+  assert.equal(reserved.content_type, 'text/plain');
+  assert.match(reserved.pathname, new RegExp(`^mail/${owner}/`));
+  assert.match(h.calls.transactions[0][1].query, /public\.mail_attachments/);
+});
+
+test('staged upload authorization requires the owning user and exact reserved path', async () => {
+  const h = attachmentHarness();
+  await assert.rejects(h.api.authorizeClientUpload(otherOwner, attachment, h.row.path), error => error.status === 404);
+  await assert.rejects(h.api.authorizeClientUpload(owner, attachment, 'mail/forged/path'), error => error.status === 403);
+  const authorized = await h.api.authorizeClientUpload(owner, attachment, h.row.path);
+  assert.equal(authorized.id, attachment);
+});
+
+test('completion verifies private Blob size and checksum before marking attachment ready', async () => {
+  const h = attachmentHarness();
+  const ready = await h.api.completeAttachment(owner, attachment);
+  assert.equal(ready.id, attachment);
+  assert.equal(ready.filename, 'fixture.txt');
+  assert.equal(h.calls.blobGet.length, 1);
+  assert.equal(h.calls.blobGet[0][1].access, 'private');
+  assert.match(h.calls.transactions.at(-1)[1].query, /SET state = 'ready'/);
+});
+
+test('incomplete or corrupt uploads stay unready and fail completion', async () => {
+  const wrongBytes = attachmentHarness({ blobBytes: Buffer.from('corrupt') });
+  await assert.rejects(wrongBytes.api.completeAttachment(owner, attachment), error => error.status === 409);
+  assert.equal(wrongBytes.calls.transactions.some(tx => tx[1].query.includes("SET state = 'ready'")), false);
+
+  const incomplete = attachmentHarness({ allowOwner: false });
+  await assert.rejects(incomplete.api.completeAttachment(owner, attachment), error => error.status === 404);
+  assert.equal(incomplete.calls.blobGet.length, 0);
+});
+
+test('cleanup records a failed private Blob deletion for retry', async () => {
+  const calls = { failureRecorded: false };
+  const sql = async (strings, ...values) => {
+    const query = strings.join('?').replace(/\s+/g, ' ');
+    if (query.includes('SELECT DISTINCT a.user_id')) return [];
+    if (query.includes('SELECT q.path')) return [{ path: 'mail/expired/object' }];
+    if (query.includes('UPDATE public.mail_cleanup')) { calls.failureRecorded = true; return []; }
+    throw new Error(`Unexpected SQL: ${query} ${values}`);
+  };
+  sql.transaction = async () => [];
+  const api = load({ sql, blob: { del: async () => { throw new Error('mock blob outage'); } } });
+  assert.deepEqual(JSON.parse(JSON.stringify(await api.cleanupAttachments())), { deleted: 0, failed: 1 });
+  assert.equal(calls.failureRecorded, true);
+});
