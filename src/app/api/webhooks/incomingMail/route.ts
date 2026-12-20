@@ -59,6 +59,37 @@ function withDiagnosticId(response: Response, diagnosticId: string): Response {
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
+function incomingRecipientContext(payload: unknown) {
+  const headers = field(payload, 'headers');
+  const relevantHeaderNames = new Set(['to', 'cc', 'x-original-to', 'delivered-to', 'received']);
+  const selectedHeaders = Object.fromEntries(Object.entries(record(headers) ?? {})
+    .filter(([name]) => relevantHeaderNames.has(name.toLowerCase())));
+  const headerLines = field(payload, 'headerLines');
+  const selectedHeaderLines = Array.isArray(headerLines)
+    ? headerLines.filter((entry) => {
+      const key = field(entry, 'key');
+      return typeof key === 'string' && relevantHeaderNames.has(key.toLowerCase());
+    }).slice(0, 20)
+    : [];
+  const session = field(payload, 'session');
+  const rawRecipients = JSON.stringify(field(payload, 'recipients'));
+  return {
+    topLevelKeys: Object.keys(record(payload) ?? {}).sort(),
+    recipients: rawRecipients === undefined ? null : rawRecipients.slice(0, 4000),
+    to: field(payload, 'to') ?? null,
+    cc: field(payload, 'cc') ?? null,
+    envelope: field(payload, 'envelope') ?? null,
+    session: {
+      recipient: field(session, 'recipient') ?? null,
+      mta: field(session, 'mta') ?? null,
+      clientHostname: field(session, 'clientHostname') ?? null,
+      arrivalDate: field(session, 'arrivalDate') ?? null,
+    },
+    headers: selectedHeaders,
+    headerLines: selectedHeaderLines,
+  };
+}
+
 function incomingRecipientDiagnostics(payload: unknown) {
   const envelope = field(payload, 'envelope');
   const session = field(payload, 'session');
@@ -96,15 +127,19 @@ export async function POST(request: Request) {
         headers: { 'X-Webhook-Diagnostic-ID': diagnosticId } });
     }
     stage = 'parse_payload';
-    if (process.env.LOG_INCOMING_WEBHOOK_PAYLOAD === 'true') {
-      console.warn('incoming_mail_webhook_full_payload', { diagnosticId, rawPayload: raw.toString('utf8') });
-    }
     let payload: unknown;
     let diagnostics: ReturnType<typeof incomingRecipientDiagnostics> | undefined;
     let parsed;
     try {
       payload = JSON.parse(raw.toString('utf8'));
       diagnostics = incomingRecipientDiagnostics(payload);
+      if (process.env.LOG_INCOMING_WEBHOOK_RECIPIENTS === 'true') {
+        console.warn('incoming_mail_webhook_recipient_context', {
+          diagnosticId,
+          ...incomingRecipientContext(payload),
+          parsedRecipients: parseAddresses(field(payload, 'recipients')).map(item => item.address),
+        });
+      }
       parsed = await parseIncoming(payload);
     } catch { throw new MailError('Unsupported or malformed mail payload', 422); }
     console.info('incoming_mail_webhook', { diagnosticId, stage, payloadBytes: raw.length,
