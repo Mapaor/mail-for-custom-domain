@@ -190,19 +190,27 @@ Core features:
 - [X] Password reset option
 - [X] CC and BCC support
 - [X] HTML support
-- [X] Basic thread handling for replies
+- [X] Basic thread handling for replies (using email headers)
 - [X] Basic actions for emails
   - [X] Close 
-  - [X] Mark as unread
-  - [X] Pin
+  - [X] Mark as unread/read
   - [X] Delete
+- [X] Advanced thread handling (conversations as folders and emails as messages)
+- [X] More actions for emails
   - [X] Archive
   - [X] Trash
   - [ ] Star
-- [ ] Advanced actions for emails
-  - [ ] Reply All feature
-  - [ ] Forward feature
-    With proper thread and CC/BCC handling.
+- [X] Advanced actions for emails
+  - [X] Reply All
+    - [X] With proper CC/BCC handling
+  - [X] Forward
+- [X] Actions for email conversations
+  - [X] Mark all as read/unread
+  - [X] Archive all 
+  - [X] Trash all
+  - [X] Pin
+  - [X] Close 
+  - [ ] Forward all
 - [ ] Rich text editor for Compose (maybe TipTap?)
 - [ ] HTML signatures
 - [ ] Internal profile picture handling
