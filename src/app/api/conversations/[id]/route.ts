@@ -10,7 +10,7 @@ export async function GET(request: Request, context: Context) {
     const target = await canonical(user, id((await context.params).id));
     const { limit, offset } = page(new URL(request.url).searchParams);
     const [state, messages] = await Promise.all([
-      sql`SELECT c.id,c.is_pinned,c.is_priority,count(e.id)::int AS message_count,
+      sql`SELECT c.id,c.is_pinned,c.is_priority,bool_or(e.is_starred) AS is_starred,count(e.id)::int AS message_count,
         count(e.id) FILTER (WHERE NOT e.is_read)::int AS unread_count,
         count(e.id) FILTER (WHERE e.folder = 'inbox' AND e.type = 'incoming')::int AS inbox_count,
         count(e.id) FILTER (WHERE e.folder = 'inbox' AND e.type = 'outgoing')::int AS sent_count,
@@ -55,13 +55,21 @@ export async function PATCH(request: Request, context: Context) {
         WHERE user_id = ${user}::uuid AND id = public.mail_resolve_conversation(${user}::uuid,${requested}::uuid) RETURNING id`);
       if (action === 'read') queries.push(sql`UPDATE public.emails SET is_read = ${input.value as boolean}
         WHERE user_id = ${user}::uuid AND conversation_id = public.mail_resolve_conversation(${user}::uuid,${requested}::uuid) RETURNING id`);
-      if (action === 'star') queries.push(sql`WITH target AS (
+      if (action === 'star' && input.message_id !== undefined) queries.push(sql`UPDATE public.emails SET is_starred = ${input.value as boolean}
+        WHERE user_id = ${user}::uuid AND conversation_id = public.mail_resolve_conversation(${user}::uuid,${requested}::uuid)
+          AND id = ${input.message_id as string}::uuid RETURNING id`);
+      if (action === 'star' && input.message_id === undefined && input.value === true) queries.push(sql`WITH target AS (
         SELECT id FROM public.emails WHERE user_id = ${user}::uuid
           AND conversation_id = public.mail_resolve_conversation(${user}::uuid,${requested}::uuid)
-          AND (${input.message_id ?? null}::uuid IS NULL OR id = ${input.message_id ?? null}::uuid)
         ORDER BY coalesce(original_date,received_at,sent_at) DESC,coalesce(received_at,sent_at) DESC,id DESC LIMIT 1
-      ) UPDATE public.emails SET is_starred = ${input.value as boolean}
-        WHERE user_id = ${user}::uuid AND id IN (SELECT id FROM target) RETURNING id`);
+      ) UPDATE public.emails SET is_starred = true
+        WHERE user_id = ${user}::uuid AND id IN (SELECT id FROM target)
+          AND NOT EXISTS (SELECT 1 FROM public.emails WHERE user_id = ${user}::uuid
+            AND conversation_id = public.mail_resolve_conversation(${user}::uuid,${requested}::uuid) AND is_starred)
+        RETURNING id`);
+      if (action === 'star' && input.message_id === undefined && input.value === false) queries.push(sql`UPDATE public.emails SET is_starred = false
+        WHERE user_id = ${user}::uuid AND conversation_id = public.mail_resolve_conversation(${user}::uuid,${requested}::uuid)
+          AND is_starred RETURNING id`);
       if (action === 'folder') {
         const operation = String(input.value);
         const source = operation === 'restore-trash' ? 'trash' : 'archived';
@@ -102,7 +110,7 @@ export async function PATCH(request: Request, context: Context) {
       throw new MailError('Loaded IDs do not belong to this conversation', 409);
     }
     if ((action === 'read-through' || action === 'unread-from') && result[2].length === 0) throw new MailError('Boundary message not found', 404);
-    if (action === 'star' && result[2].length === 0) throw new MailError('Message not found', 404);
+    if (action === 'star' && input.message_id !== undefined && result[2].length === 0) throw new MailError('Message not found', 404);
     return Response.json({ success: true, canonical_id: target, affected: result[2].length }, { headers });
   } catch (error) { return mailErrorResponse(error); }
 }

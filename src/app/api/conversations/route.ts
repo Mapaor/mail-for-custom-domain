@@ -14,7 +14,7 @@ export async function GET(request: Request) {
         coalesce(e.original_date,e.received_at,e.sent_at) AS display_at
       FROM public.emails e WHERE e.user_id = ${user}::uuid
     ), grouped AS (
-      SELECT c.id,c.is_pinned,c.is_priority,count(m.id)::int AS message_count,
+      SELECT c.id,c.is_pinned,c.is_priority,bool_or(m.is_starred) AS is_starred,count(m.id)::int AS message_count,
         count(m.id) FILTER (WHERE NOT m.is_read)::int AS unread_count,
         count(m.id) FILTER (WHERE m.folder = 'inbox' AND m.type = 'incoming')::int AS inbox_count,
         count(m.id) FILTER (WHERE m.folder = 'inbox' AND m.type = 'outgoing')::int AS sent_count,
