@@ -334,7 +334,7 @@
 
 @media (max-width: 640px) {
   :root[data-appearance="harbor"] {
-    --appearance-mail-detail-padding-x: 0.625rem;
+    --appearance-mail-detail-padding-x: 0.425rem;
   }
 
   :root[data-appearance="harbor"] .appearance-mail-detail {

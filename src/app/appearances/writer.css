@@ -340,7 +340,7 @@
 
 @media (max-width: 640px) {
   :root[data-appearance="writer"] {
-    --appearance-mail-detail-padding-x: 0.75rem;
+    --appearance-mail-detail-padding-x: 0.45rem;
   }
 
   :root[data-appearance="writer"] .appearance-mail-detail {
