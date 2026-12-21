@@ -7,6 +7,7 @@ import {
   organizationLogoDarkPath,
   organizationLogoLightPath,
   shouldShowOrganizationLogo,
+  shouldUseBiggerOrganizationLogo,
 } from '@/lib/branding';
 
 const APEX_DOMAIN = process.env.NEXT_PUBLIC_APEX_DOMAIN || 'example.com';
@@ -31,10 +32,10 @@ export default async function SignUpPage() {
               alt={t('organizationLogo', { domain: APEX_DOMAIN })}
               width={240}
               height={72}
-              className="h-14 w-auto mx-auto mb-4"
+              className={`${shouldUseBiggerOrganizationLogo ? 'h-24' : 'h-14'} w-auto mx-auto mb-4`}
             />
           )}
-          <h1 className="text-4xl font-bold text-foreground mb-2">{APEX_DOMAIN}</h1>
+          {!shouldUseBiggerOrganizationLogo && <h1 className="text-4xl font-bold text-foreground mb-2">{APEX_DOMAIN}</h1>}
           <p className="text-muted dark:text-subtle">
             {registrationEnabled ? t('signUpSubtitle') : t('registrationStatus')}
           </p>

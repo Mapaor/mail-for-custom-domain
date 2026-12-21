@@ -15,6 +15,7 @@ type SidebarProps = {
   organizationLogoDarkPath: string;
   organizationLogoLightPath: string;
   showOrganizationLogo: boolean;
+  useBiggerOrganizationLogo: boolean;
 };
 
 const parseJsonResponse = async <T,>(response: Response): Promise<T | null> => {
@@ -36,6 +37,7 @@ export default function Sidebar({
   organizationLogoDarkPath,
   organizationLogoLightPath,
   showOrganizationLogo,
+  useBiggerOrganizationLogo,
 }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -163,19 +165,19 @@ export default function Sidebar({
       }`}>
       <div className={`appearance-sidebar-header appearance-sidebar-padding border-b border-outline flex ${showOrganizationLogo ? 'flex-col items-start' : 'items-center'} justify-between gap-3`}>
         {showOrganizationLogo && (
-          <div className="max-w-28">
+          <div className={useBiggerOrganizationLogo ? 'w-full' : 'max-w-28'}>
             <OrganizationLogo
               darkPath={organizationLogoDarkPath}
               lightPath={organizationLogoLightPath}
               alt={t('sidebar.organizationLogo', {domain: apexDomain})}
               height={140}
               width={240}
-              className="h-auto max-h-12 w-auto max-w-full object-contain"
+              className={`${useBiggerOrganizationLogo ? 'h-auto max-h-24' : 'h-auto max-h-12'} w-auto max-w-full object-contain`}
             />
           </div>
         )}
         <div className="min-w-0">
-          <h1 className="appearance-sidebar-title appearance-heading text-xl font-semibold text-foreground">{apexDomain}</h1>
+          {!useBiggerOrganizationLogo && <h1 className="appearance-sidebar-title appearance-heading text-xl font-semibold text-foreground">{apexDomain}</h1>}
           {!showOrganizationLogo && (
             <p className="appearance-sidebar-subtitle text-sm text-muted mt-1">{t('sidebar.mailDashboard')}</p>
           )}

@@ -12,6 +12,7 @@ type SignInFormProps = {
   organizationLogoDarkPath: string;
   organizationLogoLightPath: string;
   showOrganizationLogo: boolean;
+  useBiggerOrganizationLogo: boolean;
 };
 
 export default function SignInForm({
@@ -19,6 +20,7 @@ export default function SignInForm({
   organizationLogoDarkPath,
   organizationLogoLightPath,
   showOrganizationLogo,
+  useBiggerOrganizationLogo,
 }: SignInFormProps) {
   const t = useTranslations('Auth');
   const [email, setEmail] = useState('');
@@ -76,10 +78,10 @@ export default function SignInForm({
               alt={t('organizationLogo', { domain: apexDomain })}
               width={240}
               height={72}
-              className="h-14 w-auto mx-auto mb-4"
+              className={`${useBiggerOrganizationLogo ? 'h-24' : 'h-14'} w-auto mx-auto mb-4`}
             />
           )}
-          <h1 className="text-4xl font-bold text-foreground mb-2">{apexDomain}</h1>
+          {!useBiggerOrganizationLogo && <h1 className="text-4xl font-bold text-foreground mb-2">{apexDomain}</h1>}
           <p className="text-muted dark:text-subtle">{t('signInSubtitle')}</p>
         </div>
 

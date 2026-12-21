@@ -3,6 +3,7 @@ import {
   organizationLogoDarkPath,
   organizationLogoLightPath,
   shouldShowOrganizationLogo,
+  shouldUseBiggerOrganizationLogo,
 } from '@/lib/branding';
 
 const APEX_DOMAIN = process.env.NEXT_PUBLIC_APEX_DOMAIN || 'example.com';
@@ -19,6 +20,7 @@ export default function DashboardLayout({
         organizationLogoDarkPath={organizationLogoDarkPath}
         organizationLogoLightPath={organizationLogoLightPath}
         showOrganizationLogo={shouldShowOrganizationLogo}
+        useBiggerOrganizationLogo={shouldUseBiggerOrganizationLogo}
       />
       <main className="flex-1 overflow-hidden lg:ml-0">
         {children}
