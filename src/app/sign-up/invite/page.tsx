@@ -18,11 +18,11 @@ export default async function InviteSignUpPage() {
         <div className="text-center mb-8">
           {shouldShowOrganizationLogo && (
             <picture>
-              {organizationLogoDarkPath && (
-                <source media="(prefers-color-scheme: dark)" srcSet={organizationLogoDarkPath} />
-              )}
               {organizationLogoLightPath && (
-                <source media="(prefers-color-scheme: light)" srcSet={organizationLogoLightPath} />
+                <source media="(prefers-color-scheme: dark)" srcSet={organizationLogoLightPath} />
+              )}
+              {organizationLogoDarkPath && (
+                <source media="(prefers-color-scheme: light)" srcSet={organizationLogoDarkPath} />
               )}
               <Image
                 src={organizationLogoLightPath || organizationLogoDarkPath}

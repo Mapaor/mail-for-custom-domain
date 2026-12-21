@@ -165,11 +165,11 @@ export default function Sidebar({
         {showOrganizationLogo && (
           <div className="max-w-28">
             <picture>
-              {organizationLogoDarkPath && (
-                <source media="(prefers-color-scheme: dark)" srcSet={organizationLogoDarkPath} />
-              )}
               {organizationLogoLightPath && (
-                <source media="(prefers-color-scheme: light)" srcSet={organizationLogoLightPath} />
+                <source media="(prefers-color-scheme: dark)" srcSet={organizationLogoLightPath} />
+              )}
+              {organizationLogoDarkPath && (
+                <source media="(prefers-color-scheme: light)" srcSet={organizationLogoDarkPath} />
               )}
               <Image
                 src={organizationLogoLightPath || organizationLogoDarkPath}
