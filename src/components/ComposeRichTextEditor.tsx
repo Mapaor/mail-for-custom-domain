@@ -5,10 +5,12 @@ import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
 import Link from '@tiptap/extension-link';
 import { Markdown } from '@tiptap/markdown';
+import Mathematics from '@tiptap/extension-mathematics';
+import 'katex/dist/katex.min.css';
 import { DOMSerializer } from '@tiptap/pm/model';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
-import { Bold, Heading1, Heading2, Heading3, Italic, Link as LinkIcon, List, ListOrdered, Redo2, Strikethrough, Underline as UnderlineIcon, Undo2 } from 'lucide-react';
+import { Bold, Braces, FunctionSquare, Heading1, Heading2, Heading3, Italic, Link as LinkIcon, List, ListOrdered, Redo2, Strikethrough, Underline as UnderlineIcon, Undo2 } from 'lucide-react';
 
 type ComposeRichTextEditorProps = {
   value: string;
@@ -30,6 +32,9 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
   const [linkError, setLinkError] = useState('');
+  const [mathDialog, setMathDialog] = useState<'inline' | 'block' | null>(null);
+  const [mathLatex, setMathLatex] = useState('');
+  const mathPosition = useRef<number | null>(null);
   const editorRef = useRef<ReturnType<typeof useEditor>>(null);
   const editor = useEditor({
     immediatelyRender: false,
@@ -38,13 +43,18 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
       Underline,
       Link.configure({ openOnClick: false, autolink: true, defaultProtocol: 'https' }),
       Markdown,
+      Mathematics.configure({
+        katexOptions: { throwOnError: false },
+        inlineOptions: { onClick: (node, pos) => { mathPosition.current = pos; setMathLatex(node.attrs.latex); setMathDialog('inline'); } },
+        blockOptions: { onClick: (node, pos) => { mathPosition.current = pos; setMathLatex(node.attrs.latex); setMathDialog('block'); } },
+      }),
     ],
     content: value,
     editable: !disabled,
     editorProps: {
       attributes: {
         'aria-label': label,
-        class: 'min-h-64 px-4 py-3 text-foreground outline-none sm:min-h-80 [&_a]:text-accent [&_a]:underline [&_h1]:my-4 [&_h1]:text-3xl [&_h1]:font-bold [&_h2]:my-3 [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:my-2 [&_h3]:text-xl [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-6',
+        class: 'min-h-64 px-4 py-3 text-foreground !outline-none focus:!outline-none sm:min-h-80 [&_a]:text-accent [&_a]:underline [&_code]:rounded [&_code]:bg-surface-raised [&_code]:px-1 [&_code]:font-mono [&_pre]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-surface-raised [&_pre]:p-3 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-sm [&_.tiptap-mathematics-render]:my-2 [&_.tiptap-mathematics-render[data-type=block-math]]:my-4 [&_.tiptap-mathematics-render[data-type=block-math]]:overflow-x-auto [&_h1]:my-4 [&_h1]:text-3xl [&_h1]:font-bold [&_h2]:my-3 [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:my-2 [&_h3]:text-xl [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-6',
       },
       transformPastedText: (text, plain) => {
         if (plain && /[`*_~\[\]#>-]|\n\s*\d+\.\s/.test(text)) {
@@ -84,11 +94,23 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
     { label: t('italic'), icon: Italic, active: editor.isActive('italic'), run: () => editor.chain().focus().toggleItalic().run() },
     { label: t('underline'), icon: UnderlineIcon, active: editor.isActive('underline'), run: () => editor.chain().focus().toggleUnderline().run() },
     { label: t('strikethrough'), icon: Strikethrough, active: editor.isActive('strike'), run: () => editor.chain().focus().toggleStrike().run() },
+    { label: t('inlineCode'), icon: Braces, active: editor.isActive('code'), run: () => editor.chain().focus().toggleCode().run() },
+    { label: t('codeBlock'), icon: Braces, active: editor.isActive('codeBlock'), run: () => editor.chain().focus().toggleCodeBlock().run() },
     { label: t('heading1'), icon: Heading1, active: editor.isActive('heading', { level: 1 }), run: () => editor.chain().focus().toggleHeading({ level: 1 }).run() },
     { label: t('heading2'), icon: Heading2, active: editor.isActive('heading', { level: 2 }), run: () => editor.chain().focus().toggleHeading({ level: 2 }).run() },
     { label: t('heading3'), icon: Heading3, active: editor.isActive('heading', { level: 3 }), run: () => editor.chain().focus().toggleHeading({ level: 3 }).run() },
     { label: t('bulletList'), icon: List, active: editor.isActive('bulletList'), run: () => editor.chain().focus().toggleBulletList().run() },
     { label: t('numberedList'), icon: ListOrdered, active: editor.isActive('orderedList'), run: () => editor.chain().focus().toggleOrderedList().run() },
+    { label: t('inlineEquation'), icon: FunctionSquare, active: editor.isActive('inlineMath'), run: () => {
+      mathPosition.current = editor.state.selection.from;
+      setMathLatex(editor.isActive('inlineMath') ? editor.getAttributes('inlineMath').latex : '');
+      setMathDialog('inline');
+    } },
+    { label: t('blockEquation'), icon: FunctionSquare, active: editor.isActive('blockMath'), run: () => {
+      mathPosition.current = editor.state.selection.from;
+      setMathLatex(editor.isActive('blockMath') ? editor.getAttributes('blockMath').latex : '');
+      setMathDialog('block');
+    } },
     { label: t('link'), icon: LinkIcon, active: editor.isActive('link'), run: () => {
       setLinkUrl(editor.getAttributes('link').href || '');
       setLinkError('');
@@ -97,6 +119,21 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
     { label: t('undo'), icon: Undo2, disabled: !editor.can().undo(), run: () => editor.chain().focus().undo().run() },
     { label: t('redo'), icon: Redo2, disabled: !editor.can().redo(), run: () => editor.chain().focus().redo().run() },
   ];
+
+  function applyMath(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editor || !mathDialog || !mathLatex.trim()) return;
+    const position = mathPosition.current ?? editor.state.selection.from;
+    const latex = mathLatex.trim();
+    const existingNode = editor.state.doc.nodeAt(position);
+    if (existingNode?.type.name === (mathDialog === 'inline' ? 'inlineMath' : 'blockMath')) {
+      if (mathDialog === 'inline') editor.commands.updateInlineMath({ latex, pos: position });
+      else editor.commands.updateBlockMath({ latex, pos: position });
+    } else if (mathDialog === 'inline') editor.commands.insertInlineMath({ latex, pos: position });
+    else editor.commands.insertBlockMath({ latex, pos: position });
+    mathPosition.current = null;
+    setMathDialog(null);
+  }
 
   function applyLink(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -128,6 +165,17 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
       ><Icon className="h-4 w-4" aria-hidden="true" /></button>)}
     </div>
     <EditorContent editor={editor} />
+    {mathDialog && <div className="fixed inset-0 z-50 flex items-center justify-center bg-overlay/60 p-4" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) { mathPosition.current = null; setMathDialog(null); } }}>
+      <form role="dialog" aria-modal="true" aria-labelledby="compose-math-title" onSubmit={applyMath} className="w-full max-w-sm space-y-3 rounded-xl border border-border bg-surface p-4 text-foreground shadow-xl dark:bg-surface-raised">
+        <h2 id="compose-math-title" className="text-base font-semibold">{t(mathDialog === 'inline' ? 'inlineEquation' : 'blockEquation')}</h2>
+        <label htmlFor="compose-math-latex" className="sr-only">{t('equationLatex')}</label>
+        <input id="compose-math-latex" autoFocus value={mathLatex} onChange={event => setMathLatex(event.target.value)} placeholder={t('equationPlaceholder')} className="w-full rounded-lg border border-control-border bg-surface px-3 py-2 font-mono text-sm text-foreground outline-none focus:border-transparent focus:ring-2 focus:ring-search-focus dark:border-border-strong dark:bg-surface-raised" />
+        <div className="flex justify-end gap-2">
+          <button type="button" onClick={() => { mathPosition.current = null; setMathDialog(null); }} className="rounded-lg border border-control-border px-3 py-2 text-sm text-muted hover:bg-surface-raised">{t('cancel')}</button>
+          <button type="submit" disabled={!mathLatex.trim()} className="rounded-lg bg-action px-3 py-2 text-sm font-medium text-accent-foreground hover:bg-action-hover disabled:opacity-50">{t('insertEquation')}</button>
+        </div>
+      </form>
+    </div>}
     {linkDialogOpen && <div className="fixed inset-0 z-50 flex items-center justify-center bg-overlay/60 p-4" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setLinkDialogOpen(false); }}>
       <form role="dialog" aria-modal="true" aria-labelledby="compose-link-title" onSubmit={applyLink} className="w-full max-w-md space-y-4 rounded-xl border border-border bg-surface p-5 text-foreground shadow-xl dark:bg-surface-raised">
         <div>
