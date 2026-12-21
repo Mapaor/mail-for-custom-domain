@@ -22,6 +22,11 @@ test('plain Gmail HTML uses app typography, including in dark mode', () => {
   assert.match(sanitizeMailHtml(html), /Hi from Gmail/);
   assert.doesNotMatch(sanitizeMailHtml(html), /style=|class=/);
 
+  const bareUrl = sanitizeMailHtml('<div dir="ltr">See https://example.com/path?q=mail, thanks</div>');
+  assert.match(bareUrl, /See <a href="https:\/\/example\.com\/path\?q=mail" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">https:\/\/example\.com\/path\?q=mail<\/a>, thanks/);
+  assert.match(sanitizeMailHtml('<div dir="ltr">www.example.com</div>'), /<a href="https:\/\/www\.example\.com" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">/);
+  assert.match(sanitizeMailHtml('<div dir="ltr"><code>https:\/\/example.com</code></div>'), /<code>https:\/\/example\.com<\/code>/);
+
   const gmailAutoDirection = '<div dir="auto">Aviam si reps aquest correu.</div>';
   assert.equal(mailHtmlDisplayMode(gmailAutoDirection), 'normal');
   assert.match(sanitizeMailHtml(gmailAutoDirection), /Aviam si reps aquest correu/);

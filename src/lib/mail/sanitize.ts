@@ -1,6 +1,19 @@
 import 'server-only';
 import sanitizeHtml from 'sanitize-html';
 
+const linkifyBareUrls = (text: string, tagName: string) => {
+  if (['code', 'pre', 'a', 'style'].includes(tagName)) return text;
+  return text.replace(
+    /(^|[\s([{])((?:https?:\/\/|www\.)[^\s<>"']+)/gi,
+    (_match, prefix: string, rawUrl: string) => {
+      const url = rawUrl.replace(/[.,!?;:)}\]]+$/g, '');
+      const trailing = rawUrl.slice(url.length);
+      const href = /^www\./i.test(url) ? `https://${url}` : url;
+      return `${prefix}<a href="${href}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${url}</a>${trailing}`;
+    },
+  );
+};
+
 // Classify structure, not the From address (which is untrusted). Err on the side of
 // preserving sender formatting when the markup does not match a simple text editor.
 function simpleTextStyles(html: string): boolean {
@@ -71,6 +84,7 @@ export function sanitizeMailHtml(html: string, mode: 'normal' | 'designed' = mai
     allowedSchemes: ['http', 'https', 'mailto'],
     allowedSchemesByTag: { img: ['http', 'https', 'cid'] },
     allowProtocolRelative: false,
+    textFilter: linkifyBareUrls,
     allowedStyles: { '*': {
       color: [/^(?:#[a-f\d]{3,8}|[a-z]+|rgba?\([\d.,%\s]+\))$/i],
       'background-color': [/^(?:#[a-f\d]{3,8}|[a-z]+|rgba?\([\d.,%\s]+\))$/i],
