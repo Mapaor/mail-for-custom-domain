@@ -43,7 +43,7 @@ export default function AliasManagementPage() {
   const [editingAlias, setEditingAlias] = useState<string | null>(null);
   const [aliasInput, setAliasInput] = useState('');
   const [recipientsInput, setRecipientsInput] = useState('');
-  const [ruleFilter, setRuleFilter] = useState<RuleFilter>('all');
+  const [ruleFilter, setRuleFilter] = useState<RuleFilter>('aliases');
   const [invitationLinks, setInvitationLinks] = useState<Record<string, string>>({});
   const [copiedInvitationAlias, setCopiedInvitationAlias] = useState<string | null>(null);
 
@@ -269,7 +269,7 @@ export default function AliasManagementPage() {
           </div>
 
           <div role="group" aria-label={t('aliases.filterLabel')} className="inline-flex rounded-[var(--appearance-panel-radius)] border border-border-strong bg-surface p-1 dark:border-border">
-            {(['all', 'users', 'aliases'] as const).map((filter) => (
+            {(['aliases', 'users', 'all'] as const).map((filter) => (
               <button
                 key={filter}
                 type="button"
