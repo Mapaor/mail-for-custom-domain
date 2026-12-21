@@ -126,6 +126,10 @@
   --appearance-danger-soft-foreground: #c5a09b;
 }
 
+:root[data-appearance="writer"] .appearance-sidebar-mobile-open {
+  top: 0.75rem;
+}
+
 :root[data-appearance="writer"] .appearance-danger-zone {
   border-color: var(--appearance-danger);
 }
