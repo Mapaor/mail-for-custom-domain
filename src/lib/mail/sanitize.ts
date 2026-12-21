@@ -74,6 +74,7 @@ export function sanitizeMailHtml(html: string, mode: 'normal' | 'designed' = mai
       ...(mode === 'designed' ? ['style', 'section', 'article'] : [])],
     allowedAttributes: {
       '*': mode === 'designed' ? ['style', 'dir', 'lang', 'align', 'class', 'bgcolor'] : ['dir', 'lang', 'align'],
+      img: mode === 'designed' ? ['src', 'alt', 'title', 'width', 'height', 'referrerpolicy', 'loading'] : ['src', 'alt', 'title', 'width', 'height', 'referrerpolicy', 'loading', 'style'],
       a: ['href', 'title', 'target', 'rel', 'referrerpolicy'],
       img: ['src', 'alt', 'title', 'width', 'height', 'referrerpolicy', 'loading'],
       table: ['width', 'border', 'cellpadding', 'cellspacing', 'role'],
