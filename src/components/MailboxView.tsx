@@ -68,6 +68,25 @@ function RecipientLine({ text }: { text: string }) {
   return <button type="button" className="block w-full text-left" aria-expanded={isExpanded} onClick={() => setIsExpanded(value => !value)}>{content}</button>;
 }
 
+export function renderPlainTextWithLinks(text: string) {
+  const urlPattern = /https?:\/\/[^\s<>"']+|www\.[^\s<>"']+/gi;
+  const parts: React.ReactNode[] = [];
+  let lastIndex = 0;
+  for (const match of text.matchAll(urlPattern)) {
+    const rawUrl = match[0];
+    const url = rawUrl.replace(/[.,!?;:)}\]]+$/g, '');
+    if (!url) continue;
+    const start = match.index!;
+    if (start > lastIndex) parts.push(text.slice(lastIndex, start));
+    parts.push(<a key={start} href={/^www\./i.test(url) ? `https://${url}` : url} target="_blank"
+      rel="noopener noreferrer" referrerPolicy="no-referrer" className="text-[var(--appearance-mail-link,var(--appearance-link,#2563eb))] underline underline-offset-2 break-all">{url}</a>);
+    if (rawUrl.length > url.length) parts.push(rawUrl.slice(url.length));
+    lastIndex = start + rawUrl.length;
+  }
+  if (lastIndex < text.length) parts.push(text.slice(lastIndex));
+  return parts;
+}
+
 export default function MailboxView({ folder, headerProps }: { folder: Folder; headerProps?: Partial<ComponentProps<typeof Header>> }) {
   const t = useTranslations('Mail');
   const tDashboard = useTranslations('Dashboard');
@@ -434,7 +453,7 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
                   </div>
                 </div>
                 {isExpanded && <div className="px-3 py-4 sm:px-4">
-                  {message.html_body && /<\/?[a-z][^>]*>/i.test(message.html_body) ? <MailHtmlFrame email={message} title={t('conversation.messageNumber', { count: index + 1 })} className="w-full border-0 bg-transparent" appearance={appearance} /> : <p className="whitespace-pre-wrap break-words text-sm text-foreground dark:text-control [[data-appearance]:not([data-appearance=default])_&]:text-foreground">{message.html_body || message.body}</p>}
+                  {message.html_body && /<\/?[a-z][^>]*>/i.test(message.html_body) ? <MailHtmlFrame email={message} title={t('conversation.messageNumber', { count: index + 1 })} className="w-full border-0 bg-transparent" appearance={appearance} /> : <p className="whitespace-pre-wrap break-words text-sm text-foreground dark:text-control [[data-appearance]:not([data-appearance=default])_&]:text-foreground">{renderPlainTextWithLinks(message.html_body || message.body)}</p>}
                   {!!message.attachments?.length && <div className="mt-4 border-t border-border pt-4">
                     <div className="flex items-center gap-2 text-sm font-medium text-control dark:text-muted [[data-appearance]:not([data-appearance=default])_&]:text-muted"><AppIcon name="attachment" className="h-4 w-4" />{t('detail.attachments', { count: message.attachments.length })}</div>
                     <div className="mt-2 space-y-3">{message.attachments.map((attachment, i) => {
