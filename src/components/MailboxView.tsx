@@ -412,7 +412,7 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
                 <div className="relative shrink-0" data-mail-menu>
                 <button type="button" className={iconButton} onClick={() => toggleMenu('conversation')} aria-label={t('detail.actions')} title={t('detail.actions')} aria-expanded={openMenu === 'conversation'}><AppIcon name="actions" className="h-4 w-4" /></button>
                 {openMenu === 'conversation' && <div className={`${menuClass} top-full mt-1`}>
-                  <button type="button" className={`${menuItem} sm:hidden`} onClick={() => run(toggleTheme)}><Moon className="h-4 w-4 dark:hidden" /><Sun className="hidden h-4 w-4 dark:block" />{tDashboard('header.toggleTheme')}</button>
+
                   <button type="button" className={menuItem} onClick={() => run(close)}><ArrowLeft className="h-4 w-4" />{t('detail.close')}</button>
                   {!singleMessage && detail.messages[0] && <a className={menuItem} href={`/dashboard/compose?${new URLSearchParams({ action: 'forward-all', source_id: detail.messages[0].id, subject: `Fwd: ${detail.conversation.subject}` })}`}><Forward className="h-4 w-4" />{t('conversation.forwardAll')}</a>}
                   {latestMessage && <button type="button" className={menuItem} disabled={busy} onClick={() => run(() => void mutate('star', !detail.conversation.is_starred))}><Star className={`h-4 w-4 ${detail.conversation.is_starred ? 'fill-current text-amber-500' : ''}`} />{t(detail.conversation.is_starred ? 'detail.unstar' : 'detail.star')}</button>}
