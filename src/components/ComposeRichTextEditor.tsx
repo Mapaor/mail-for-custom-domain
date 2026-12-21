@@ -68,6 +68,32 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
     editable: !disabled,
     editorProps: {
       handleKeyDown: (view, event) => {
+        const mod = event.ctrlKey || event.metaKey;
+        const currentEditor = editorRef.current;
+        if (mod && event.key.toLowerCase() === 't' && !event.shiftKey) {
+          event.preventDefault();
+          currentEditor?.chain().focus().unsetAllMarks().clearNodes().run();
+          return true;
+        }
+        if (mod && event.shiftKey && ['1', '2', '3'].includes(event.key)) {
+          event.preventDefault();
+          currentEditor?.chain().focus().toggleHeading({ level: Number(event.key) as 1 | 2 | 3 }).run();
+          return true;
+        }
+        if (mod && !event.shiftKey && event.key.toLowerCase() === 's') {
+          event.preventDefault();
+          currentEditor?.chain().focus().toggleStrike().run();
+          return true;
+        }
+        if (mod && !event.shiftKey && event.key.toLowerCase() === 'k') {
+          event.preventDefault();
+          if (currentEditor) {
+            setLinkUrl(currentEditor.getAttributes('link').href || '');
+            setLinkError('');
+            setLinkDialogOpen(true);
+          }
+          return true;
+        }
         if (event.key !== 'Tab') return false;
         const currentEditor = editorRef.current;
         if (!currentEditor) return false;
