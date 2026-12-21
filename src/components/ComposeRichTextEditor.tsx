@@ -4,6 +4,7 @@ import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
 import Link from '@tiptap/extension-link';
+import Image from '@tiptap/extension-image';
 import { Markdown } from '@tiptap/markdown';
 
 import TextAlign from '@tiptap/extension-text-align';
@@ -12,7 +13,7 @@ import { DOMSerializer } from '@tiptap/pm/model';
 
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
-import { AlignCenter, AlignLeft, AlignRight, Bold, Braces, CaseSensitive, Code2, Heading1, Heading2, Heading3, Italic, Link as LinkIcon, List, ListOrdered, Redo2, Strikethrough, TextQuote, Underline as UnderlineIcon, Undo2 } from 'lucide-react';
+import { AlignCenter, AlignLeft, AlignRight, Bold, Braces, Code2, Heading1, Heading2, Heading3, Image as ImageIcon, Italic, Link as LinkIcon, List, ListOrdered, MessageSquareQuote, Redo2, Strikethrough, Type, Underline as UnderlineIcon, Undo2 } from 'lucide-react';
 
 type ComposeRichTextEditorProps = {
   value: string;
@@ -34,6 +35,10 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
   const [linkError, setLinkError] = useState('');
+  const [imageDialogOpen, setImageDialogOpen] = useState(false);
+  const [imageUrl, setImageUrl] = useState('');
+  const [imageAlt, setImageAlt] = useState('');
+  const [imageError, setImageError] = useState('');
   const [alignmentVersion, setAlignmentVersion] = useState(0);
 
   const editorRef = useRef<ReturnType<typeof useEditor>>(null);
@@ -44,6 +49,7 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
       TextAlign.configure({ types: ['heading', 'paragraph'] }),
       Underline,
       Link.configure({ openOnClick: false, autolink: true, defaultProtocol: 'https' }),
+      Image.configure({ inline: false, allowBase64: false }),
       Markdown,
 
     ],
@@ -75,7 +81,7 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
       },
       attributes: {
         'aria-label': label,
-        class: 'min-h-64 px-4 py-3 text-foreground !outline-none focus:!outline-none sm:min-h-80 [&_[style*=text-align]]:text-inherit [&_a]:text-accent [&_a]:underline [&_blockquote]:my-3 [&_blockquote]:border-l-4 [&_blockquote]:border-border-strong [&_blockquote]:pl-4 [&_blockquote]:text-muted [&_code]:rounded [&_code]:bg-surface-raised [&_code]:px-1 [&_code]:font-mono [&_pre]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-surface-raised [&_pre]:p-3 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-sm [&_h1]:my-4 [&_h1]:text-3xl [&_h1]:font-bold [&_h2]:my-3 [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:my-2 [&_h3]:text-xl [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-6',
+        class: 'min-h-64 px-4 py-3 text-foreground !outline-none focus:!outline-none sm:min-h-80 [&_[style*=text-align]]:text-inherit [&_a]:text-accent [&_a]:underline [&_blockquote]:my-3 [&_blockquote]:border-l-4 [&_blockquote]:border-border-strong [&_blockquote]:pl-4 [&_blockquote]:text-muted [&_code]:rounded [&_code]:bg-surface-raised [&_code]:px-1 [&_code]:font-mono [&_pre]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-surface-raised [&_pre]:p-3 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-sm [&_img]:my-3 [&_img]:max-w-full [&_img]:rounded [&_h1]:my-4 [&_h1]:text-3xl [&_h1]:font-bold [&_h2]:my-3 [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:my-2 [&_h3]:text-xl [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-6',
       },
       transformPastedHTML: html => {
         const template = document.createElement('template');
@@ -137,7 +143,7 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
   void alignmentVersion;
 
   const actions: ToolbarAction[] = [
-    { label: t('clearFormatting'), icon: CaseSensitive, run: () => editor.chain().focus().unsetAllMarks().clearNodes().run() },
+    { label: t('clearFormatting'), icon: Type, run: () => editor.chain().focus().unsetAllMarks().clearNodes().run() },
     { label: t('bold'), icon: Bold, active: editor.isActive('bold'), run: () => editor.chain().focus().toggleBold().run() },
     { label: t('italic'), icon: Italic, active: editor.isActive('italic'), run: () => editor.chain().focus().toggleItalic().run() },
     { label: t('underline'), icon: UnderlineIcon, active: editor.isActive('underline'), run: () => editor.chain().focus().toggleUnderline().run() },
@@ -147,6 +153,12 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
       setLinkUrl(editor.getAttributes('link').href || '');
       setLinkError('');
       setLinkDialogOpen(true);
+    } },
+    { label: t('insertImage'), icon: ImageIcon, run: () => {
+      setImageUrl('');
+      setImageAlt('');
+      setImageError('');
+      setImageDialogOpen(true);
     } },
     { label: t('heading1'), icon: Heading1, active: editor.isActive('heading', { level: 1 }), run: () => editor.chain().focus().toggleHeading({ level: 1 }).run() },
     { label: t('heading2'), icon: Heading2, active: editor.isActive('heading', { level: 2 }), run: () => editor.chain().focus().toggleHeading({ level: 2 }).run() },
@@ -163,12 +175,28 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
       if (!selectedText) return;
       editor.chain().focus().insertContentAt({ from, to }, { type: 'codeBlock', content: [{ type: 'text', text: selectedText }] }).run();
     } },
-    { label: t('blockquote'), icon: TextQuote, active: editor.isActive('blockquote'), run: () => editor.chain().focus().toggleBlockquote().run() },
+    { label: t('blockquote'), icon: MessageSquareQuote, active: editor.isActive('blockquote'), run: () => editor.chain().focus().toggleBlockquote().run() },
     { label: alignmentLabel, icon: AlignmentIcon, active: currentAlignment !== 'left', run: () => editor.chain().focus().setTextAlign(nextAlignment).run() },
     { label: t('undo'), icon: Undo2, disabled: !editor.can().undo(), run: () => editor.chain().focus().undo().run() },
     { label: t('redo'), icon: Redo2, disabled: !editor.can().redo(), run: () => editor.chain().focus().redo().run() },
   ];
 
+
+  function applyImage() {
+    if (!editor) return;
+    let url = imageUrl.trim();
+    if (!url) return setImageError(t('invalidImageUrl'));
+    if (!/^[a-z][a-z\d+.-]*:/i.test(url)) url = `https://${url}`;
+    try {
+      const parsed = new URL(url);
+      if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error();
+    } catch {
+      setImageError(t('invalidImageUrl'));
+      return;
+    }
+    editor.chain().focus().setImage({ src: url, alt: imageAlt.trim() }).run();
+    setImageDialogOpen(false);
+  }
 
   function applyLink(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -201,6 +229,22 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
     </div>
     <EditorContent editor={editor} />
 
+    {imageDialogOpen && <div className="fixed inset-0 z-50 flex items-center justify-center bg-overlay/60 p-4" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setImageDialogOpen(false); }}>
+      <div role="dialog" aria-modal="true" aria-labelledby="compose-image-title" className="w-full max-w-md space-y-4 rounded-xl border border-border bg-surface p-5 text-foreground shadow-xl dark:bg-surface-raised">
+        <h2 id="compose-image-title" className="text-lg font-semibold">{t('insertImage')}</h2>
+        <div>
+          <label htmlFor="compose-image-url" className="block text-sm font-medium text-muted">{t('imageUrl')}</label>
+          <input id="compose-image-url" type="text" inputMode="url" autoFocus value={imageUrl} onChange={event => { setImageUrl(event.target.value); setImageError(''); }} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); applyImage(); } }} placeholder={t('imageUrlPlaceholder')} className="mt-1 w-full rounded-lg border border-control-border bg-surface px-3 py-2 text-foreground outline-none focus:border-transparent focus:ring-2 focus:ring-search-focus dark:border-border-strong dark:bg-surface-raised" />
+          <label htmlFor="compose-image-alt" className="mt-3 block text-sm font-medium text-muted">{t('imageAlt')}</label>
+          <input id="compose-image-alt" type="text" value={imageAlt} onChange={event => setImageAlt(event.target.value)} placeholder={t('imageAltPlaceholder')} className="mt-1 w-full rounded-lg border border-control-border bg-surface px-3 py-2 text-foreground outline-none focus:border-transparent focus:ring-2 focus:ring-search-focus dark:border-border-strong dark:bg-surface-raised" />
+          {imageError && <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">{imageError}</p>}
+        </div>
+        <div className="flex justify-end gap-2">
+          <button type="button" onClick={() => setImageDialogOpen(false)} className="rounded-lg border border-control-border px-3 py-2 text-sm text-muted hover:bg-surface-raised">{t('cancel')}</button>
+          <button type="button" onClick={applyImage} className="rounded-lg bg-action px-3 py-2 text-sm font-medium text-accent-foreground hover:bg-action-hover">{t('insertImage')}</button>
+        </div>
+      </div>
+    </div>}
     {linkDialogOpen && <div className="fixed inset-0 z-50 flex items-center justify-center bg-overlay/60 p-4" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setLinkDialogOpen(false); }}>
       <div role="dialog" aria-modal="true" aria-labelledby="compose-link-title" className="w-full max-w-md space-y-4 rounded-xl border border-border bg-surface p-5 text-foreground shadow-xl dark:bg-surface-raised">
         <div>
