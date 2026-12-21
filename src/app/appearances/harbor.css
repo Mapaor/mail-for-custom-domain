@@ -85,6 +85,10 @@
   --appearance-overlay: rgb(3 8 14 / 0.6);
 }
 
+:root[data-appearance="harbor"] .appearance-sidebar-mobile-open {
+  top: 1rem;
+}
+
 :root[data-appearance="harbor"] .appearance-sidebar {
   border-color: var(--appearance-border);
   background: var(--appearance-surface);

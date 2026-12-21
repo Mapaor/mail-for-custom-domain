@@ -127,7 +127,7 @@
 }
 
 :root[data-appearance="writer"] .appearance-sidebar-mobile-open {
-  top: 0.75rem;
+  top: 1.00rem;
 }
 
 :root[data-appearance="writer"] .appearance-danger-zone {
