@@ -52,14 +52,22 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
       TextAlign.configure({ types: ['heading', 'paragraph'] }),
       Underline,
       Link.configure({ openOnClick: false, autolink: true, defaultProtocol: 'https' }),
-      Image.configure({
-        inline: false,
-        allowBase64: false,
-        HTMLAttributes: { style: 'max-width: 100%; height: auto;' },
-        renderHTML({ HTMLAttributes }) {
-          return ['img', { ...HTMLAttributes, style: `width: ${HTMLAttributes.width || 100}%; max-width: 100%; height: auto;` }];
+      Image.extend({
+        addAttributes() {
+          return {
+            ...this.parent?.(),
+            width: {
+              default: 100,
+              parseHTML: element => Number.parseInt(element.getAttribute('data-width-percent') || '100', 10),
+              renderHTML: attributes => ({
+                'data-width-percent': String(attributes.width),
+                width: `${attributes.width}%`,
+                style: `width: ${attributes.width}%; max-width: 100%; height: auto;`,
+              }),
+            },
+          };
         },
-      }),
+      }).configure({ inline: false, allowBase64: false }),
       Markdown,
 
     ],
