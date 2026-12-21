@@ -162,7 +162,6 @@
 
 :root[data-appearance="writer"] .appearance-sidebar-section {
   padding-block: 0.5rem;
-  border-top: 1px solid var(--appearance-border);
 }
 
 :root[data-appearance="writer"] .appearance-sidebar-link {
@@ -190,7 +189,6 @@
 :root[data-appearance="writer"] .appearance-sidebar-footer {
   margin-top: 0.75rem;
   padding: 0.75rem 0.625rem 0;
-  border-top: 1px solid var(--appearance-border);
   color: var(--appearance-subtle);
   font-size: 0.75rem;
 }
@@ -300,7 +298,6 @@
 
 :root[data-appearance="writer"] .appearance-form-field:not(input):not(textarea) {
   padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--appearance-border);
 }
 
 :root[data-appearance="writer"] .appearance-data-table {
