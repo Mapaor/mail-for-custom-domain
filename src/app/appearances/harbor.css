@@ -49,7 +49,7 @@
 }
 
 :root.dark[data-appearance="harbor"] {
-  --appearance-canvas: #131c27;
+  --appearance-canvas: #111324;
   --appearance-surface: #1b2735;
   --appearance-surface-raised: #253548;
   --appearance-foreground: #edf3f8;
