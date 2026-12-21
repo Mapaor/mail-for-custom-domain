@@ -3,7 +3,7 @@ import { auth, getAuthToken } from '@/lib/auth/server';
 import { createAuthedClient } from '@/lib/neon/client';
 import { sql } from '@/lib/neon/server';
 import { retryTransaction, uuid } from '@/lib/mail/service';
-import { removeForwardEmailAppWebhook } from '@/lib/cloudflare';
+import { setForwardEmailAliasRecipients } from '@/lib/cloudflare';
 
 // GET - List all users (admin only)
 export async function GET() {
@@ -133,7 +133,7 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    // Remove only the app inbox webhook; keep destinations so this can become DNS-only.
+    // Remove all forwarding destinations for the deleted alias.
     let dnsDeleted = false;
     let dnsError = null;
 
@@ -163,11 +163,11 @@ export async function DELETE(request: NextRequest) {
     }
 
     try {
-      const cleanupResult = await removeForwardEmailAppWebhook(targetProfile.alias);
+      const cleanupResult = await setForwardEmailAliasRecipients(targetProfile.alias, []);
       dnsDeleted = cleanupResult.success;
       dnsError = cleanupResult.error || null;
     } catch {
-      dnsError = 'DNS cleanup failed; remove the obsolete app webhook manually';
+      dnsError = 'DNS cleanup failed; remove the alias forwarding rule manually';
       console.error('Error removing deleted account webhook from DNS');
     }
 
