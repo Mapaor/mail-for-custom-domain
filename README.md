@@ -234,12 +234,11 @@ If you encounter a deployment error in Vercel, run `npm run build` and `npm star
   - [X] Harbor theme
   - [X] Writer theme 
 - [X] Profile names (name-addr)
+- [X] Rich text editor for Compose (using TipTap)
+- [ ] HTML signatures
 - [ ] Internal profile picture handling (not bimi, simply between internal emails)
 - [ ] Cloudflare R2 integration (STORAGE_METHOD deployment wide config env var with options "cloudflare-r2" or "vercel-blob")
 - [ ] Cloudflare Email Routing + Cloudflare Worker integration (FORWARDING_METHOD deployment wide config env var with options "cloudflare-worker" or "forward-email"). Forwarding to personal inbox will require verification (not necessarly a bad thing).
-- [ ] HTML signatures
-- [ ] Rich text editor for Compose (maybe TipTap?)
-- [ ] Overall frontend and UI redesign (without changing the backend or app logic)
 
 ## Questions
 If you have any questions contact me at [marti@fisica.cat](mailto:marti@fisica.cat) ;)
