@@ -24,7 +24,7 @@ export default async function SignUpPage() {
     <div className="min-h-screen bg-linear-to-br from-accent-soft to-surface-raised dark:from-canvas dark:to-surface flex items-center justify-center p-4">
       <div className="max-w-md w-full">
         {/* Logo/Header */}
-        <div className="text-center mb-8">
+        <div className="text-center mb-4">
           {shouldShowOrganizationLogo && (
             <OrganizationLogo
               darkPath={organizationLogoDarkPath}
