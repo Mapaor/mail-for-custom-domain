@@ -434,7 +434,7 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
                   </div>
                 </div>
                 {isExpanded && <div className="px-4 py-4 sm:px-6">
-                  {message.html_body && /<\/?[a-z][^>]*>/i.test(message.html_body) ? <MailHtmlFrame email={message} title={t('conversation.messageNumber', { count: index + 1 })} className="w-full border-0 bg-transparent" /> : <p className="whitespace-pre-wrap break-words text-sm text-foreground dark:text-control [[data-appearance]:not([data-appearance=default])_&]:text-foreground">{message.html_body || message.body}</p>}
+                  {message.html_body && /<\/?[a-z][^>]*>/i.test(message.html_body) ? <MailHtmlFrame email={message} title={t('conversation.messageNumber', { count: index + 1 })} className="w-full border-0 bg-transparent" appearance={appearance} /> : <p className="whitespace-pre-wrap break-words text-sm text-foreground dark:text-control [[data-appearance]:not([data-appearance=default])_&]:text-foreground">{message.html_body || message.body}</p>}
                   {!!message.attachments?.length && <div className="mt-4 border-t border-border pt-4">
                     <div className="flex items-center gap-2 text-sm font-medium text-control dark:text-muted [[data-appearance]:not([data-appearance=default])_&]:text-muted"><AppIcon name="attachment" className="h-4 w-4" />{t('detail.attachments', { count: message.attachments.length })}</div>
                     <div className="mt-2 space-y-3">{message.attachments.map((attachment, i) => {
