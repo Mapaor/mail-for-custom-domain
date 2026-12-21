@@ -12,7 +12,7 @@ import { DOMSerializer } from '@tiptap/pm/model';
 
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
-import { AlignCenter, Bold, Braces, CaseSensitive, Code2, Quote, Heading1, Heading2, Heading3, Italic, Link as LinkIcon, List, ListOrdered, Redo2, Strikethrough, Underline as UnderlineIcon, Undo2 } from 'lucide-react';
+import { AlignCenter, AlignLeft, AlignRight, Bold, Braces, CaseSensitive, Code2, Heading1, Heading2, Heading3, Italic, Link as LinkIcon, List, ListOrdered, Redo2, Strikethrough, TextQuote, Underline as UnderlineIcon, Undo2 } from 'lucide-react';
 
 type ComposeRichTextEditorProps = {
   value: string;
@@ -23,7 +23,7 @@ type ComposeRichTextEditorProps = {
 
 type ToolbarAction = {
   label: string;
-  icon: typeof Bold;
+  icon: typeof AlignCenter;
   active?: boolean;
   disabled?: boolean;
   run: () => void;
@@ -34,6 +34,7 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
   const [linkError, setLinkError] = useState('');
+  const [alignmentVersion, setAlignmentVersion] = useState(0);
 
   const editorRef = useRef<ReturnType<typeof useEditor>>(null);
   const editor = useEditor({
@@ -96,6 +97,7 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
 
     },
     onUpdate: ({ editor: currentEditor }) => onChangeAction(currentEditor.getHTML()),
+    onSelectionUpdate: () => setAlignmentVersion(version => version + 1),
   });
   editorRef.current = editor;
 
@@ -109,31 +111,32 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
 
   if (!editor) return <div className="min-h-64 sm:min-h-80" aria-busy="true" />;
 
+  const currentAlignment = editor.getAttributes('paragraph').textAlign || editor.getAttributes('heading').textAlign || 'left';
+  const nextAlignment = currentAlignment === 'left' ? 'center' : currentAlignment === 'center' ? 'right' : 'left';
+  const AlignmentIcon = nextAlignment === 'left' ? AlignLeft : nextAlignment === 'center' ? AlignCenter : AlignRight;
+  const alignmentLabel = t(`align${nextAlignment.charAt(0).toUpperCase()}${nextAlignment.slice(1)}`);
+  void alignmentVersion;
+
   const actions: ToolbarAction[] = [
+    { label: t('clearFormatting'), icon: CaseSensitive, run: () => editor.chain().focus().unsetAllMarks().clearNodes().run() },
     { label: t('bold'), icon: Bold, active: editor.isActive('bold'), run: () => editor.chain().focus().toggleBold().run() },
     { label: t('italic'), icon: Italic, active: editor.isActive('italic'), run: () => editor.chain().focus().toggleItalic().run() },
     { label: t('underline'), icon: UnderlineIcon, active: editor.isActive('underline'), run: () => editor.chain().focus().toggleUnderline().run() },
     { label: t('strikethrough'), icon: Strikethrough, active: editor.isActive('strike'), run: () => editor.chain().focus().toggleStrike().run() },
-    { label: t('clearFormatting'), icon: CaseSensitive, run: () => editor.chain().focus().unsetAllMarks().clearNodes().run() },
     { label: t('inlineCode'), icon: Code2, active: editor.isActive('code'), run: () => editor.chain().focus().toggleCode().run() },
-    { label: t('codeBlock'), icon: Braces, active: editor.isActive('codeBlock'), run: () => editor.chain().focus().toggleCodeBlock().run() },
-    { label: t('heading1'), icon: Heading1, active: editor.isActive('heading', { level: 1 }), run: () => editor.chain().focus().toggleHeading({ level: 1 }).run() },
-    { label: t('heading2'), icon: Heading2, active: editor.isActive('heading', { level: 2 }), run: () => editor.chain().focus().toggleHeading({ level: 2 }).run() },
-    { label: t('heading3'), icon: Heading3, active: editor.isActive('heading', { level: 3 }), run: () => editor.chain().focus().toggleHeading({ level: 3 }).run() },
-    { label: t('bulletList'), icon: List, active: editor.isActive('bulletList'), run: () => editor.chain().focus().toggleBulletList().run() },
-    { label: t('numberedList'), icon: ListOrdered, active: editor.isActive('orderedList'), run: () => editor.chain().focus().toggleOrderedList().run() },
-    { label: t('blockquote'), icon: Quote, active: editor.isActive('blockquote'), run: () => editor.chain().focus().toggleBlockquote().run() },
-    { label: t('alignment'), icon: AlignCenter, active: editor.isActive({ textAlign: 'center' }) || editor.isActive({ textAlign: 'right' }), run: () => {
-      const current = editor.getAttributes('paragraph').textAlign || editor.getAttributes('heading').textAlign || 'left';
-      const next = current === 'left' ? 'center' : current === 'center' ? 'right' : 'left';
-      editor.chain().focus().setTextAlign(next).run();
-    } },
-
     { label: t('link'), icon: LinkIcon, active: editor.isActive('link'), run: () => {
       setLinkUrl(editor.getAttributes('link').href || '');
       setLinkError('');
       setLinkDialogOpen(true);
     } },
+    { label: t('heading1'), icon: Heading1, active: editor.isActive('heading', { level: 1 }), run: () => editor.chain().focus().toggleHeading({ level: 1 }).run() },
+    { label: t('heading2'), icon: Heading2, active: editor.isActive('heading', { level: 2 }), run: () => editor.chain().focus().toggleHeading({ level: 2 }).run() },
+    { label: t('heading3'), icon: Heading3, active: editor.isActive('heading', { level: 3 }), run: () => editor.chain().focus().toggleHeading({ level: 3 }).run() },
+    { label: t('bulletList'), icon: List, active: editor.isActive('bulletList'), run: () => editor.chain().focus().toggleBulletList().run() },
+    { label: t('numberedList'), icon: ListOrdered, active: editor.isActive('orderedList'), run: () => editor.chain().focus().toggleOrderedList().run() },
+    { label: t('codeBlock'), icon: Braces, active: editor.isActive('codeBlock'), run: () => editor.chain().focus().toggleCodeBlock().run() },
+    { label: t('blockquote'), icon: TextQuote, active: editor.isActive('blockquote'), run: () => editor.chain().focus().toggleBlockquote().run() },
+    { label: alignmentLabel, icon: AlignmentIcon, active: currentAlignment !== 'left', run: () => editor.chain().focus().setTextAlign(nextAlignment).run() },
     { label: t('undo'), icon: Undo2, disabled: !editor.can().undo(), run: () => editor.chain().focus().undo().run() },
     { label: t('redo'), icon: Redo2, disabled: !editor.can().redo(), run: () => editor.chain().focus().redo().run() },
   ];

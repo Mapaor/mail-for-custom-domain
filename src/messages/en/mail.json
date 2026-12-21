@@ -59,6 +59,9 @@
         "strikethrough": "Strikethrough",
         "clearFormatting": "Clear formatting",
         "alignment": "Text alignment",
+        "alignLeft": "Align left",
+        "alignCenter": "Align center",
+        "alignRight": "Align right",
         "inlineCode": "Inline code",
         "codeBlock": "Code block",
 

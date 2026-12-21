@@ -59,6 +59,9 @@
         "strikethrough": "Tachado",
         "clearFormatting": "Quitar formato",
         "alignment": "Alineación del texto",
+        "alignLeft": "Alinear a la izquierda",
+        "alignCenter": "Centrar",
+        "alignRight": "Alinear a la derecha",
         "inlineCode": "Código en línea",
         "codeBlock": "Bloque de código",
 

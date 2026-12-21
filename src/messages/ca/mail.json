@@ -59,6 +59,9 @@
         "strikethrough": "Barrat",
         "clearFormatting": "Esborra el format",
         "alignment": "Alineació del text",
+        "alignLeft": "Alinea a l'esquerra",
+        "alignCenter": "Centra",
+        "alignRight": "Alinea a la dreta",
         "inlineCode": "Codi en línia",
         "codeBlock": "Bloc de codi",
 
