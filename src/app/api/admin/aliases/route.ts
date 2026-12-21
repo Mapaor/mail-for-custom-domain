@@ -163,7 +163,7 @@ export async function GET() {
           recordCount: group.recordIds.size,
           hasDnsRule: group.recordIds.size > 0,
           profile: profile
-            ? { email: profile.email, forwardTo: profile.forward_to, forwardToRecipients: profile.forward_to_recipients, role: profile.role }
+            ? { id: profile.id, email: profile.email, forwardTo: profile.forward_to, forwardToRecipients: profile.forward_to_recipients, role: profile.role }
             : null,
           invitation: group.alias ? invitationByAlias.get(group.alias.toLowerCase()) ?? null : null,
         };

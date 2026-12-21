@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { AlertCircle, AtSign, Check, Copy, Plus, RefreshCw, Save, Trash2, UserPlus, X, XCircle } from 'lucide-react';
+import { AlertCircle, AtSign, Check, Copy, Plus, RefreshCw, Save, Trash2, UserMinus, UserPlus, X, XCircle } from 'lucide-react';
 import Header from '@/components/Header';
 import { isSimpleForwardingAlias, MAX_FORWARD_EMAIL_RECIPIENTS } from '@/lib/forward-email-rules';
 
@@ -13,7 +13,7 @@ interface AliasRule {
   rawTargets: string[];
   recordCount: number;
   hasDnsRule: boolean;
-  profile: { email: string; forwardTo: string | null; role: string } | null;
+  profile: { id: string; email: string; forwardTo: string | null; role: string } | null;
   invitation: { expiresAt: string } | null;
 }
 
@@ -232,6 +232,37 @@ export default function AliasManagementPage() {
     }
   };
 
+  const convertToDnsOnly = async (rule: AliasRule) => {
+    if (!rule.alias || !rule.profile) return;
+    const address = `${rule.alias}@${apexDomain}`;
+    if (!window.confirm(t('aliases.confirmDemote', { address, email: rule.profile.email }))) return;
+    setIsSaving(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const response = await fetch('/api/admin/aliases/demote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: rule.profile.id }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        setError(data.error || t('aliases.demoteError'));
+        return;
+      }
+      setNotice(data.webhookRemoved
+        ? t('aliases.demoteSuccess', { address })
+        : t('aliases.demoteWebhookError', { address }));
+      if (editingAlias === rule.alias) resetForm();
+      await fetchRules();
+    } catch (demoteError) {
+      console.error('Failed to convert user to DNS-only alias:', demoteError);
+      setError(t('aliases.demoteError'));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   const clearRecipients = async (alias: string) => {
     if (!window.confirm(t('aliases.confirmClear', { address: `${alias}@${apexDomain}` }))) return;
     setIsSaving(true);
@@ -441,6 +472,17 @@ export default function AliasManagementPage() {
                         </div>
                         {editable && (
                           <div className="flex min-w-0 shrink-0 flex-wrap gap-2 sm:w-64 sm:justify-end">
+                            {rule.profile && (
+                              <button
+                                type="button"
+                                onClick={() => void convertToDnsOnly(rule)}
+                                disabled={isSaving}
+                                className="inline-flex items-center gap-2 rounded-lg border border-amber-200 px-3 py-2 text-sm font-medium text-amber-800 hover:bg-amber-50 disabled:opacity-50 dark:border-amber-900 dark:text-amber-300 dark:hover:bg-amber-950/30"
+                              >
+                                <UserMinus className="h-4 w-4" />
+                                {t('aliases.demote')}
+                              </button>
+                            )}
                             {!rule.profile && rule.invitation && invitationLinks[rule.alias!] && (
                               <div className="basis-full">
                                 <label htmlFor={`alias-invite-${rule.alias}`} className="mb-1 block text-xs font-medium text-subtle">{t('aliases.invitationLink')}</label>
