@@ -66,7 +66,7 @@ export default function ConversationRow({ row, active, onOpen, appearance, label
     harbor: <span className="block min-w-0"><span className="appearance-mail-meta mb-1 flex items-center justify-between gap-2">{sender}{time}</span>{subject}<span className="mt-1 block">{preview}</span>{status && <span className="mt-2 block">{status}</span>}</span>,
     writer: <span className="block min-w-0"><span className="appearance-mail-meta mb-1 flex items-center justify-between gap-2">{sender}{time}</span>{subject}<span className="mt-1 block">{preview}</span>{status && <span className="mt-2 block">{status}</span>}</span>,
   };
-  return <button type="button" onClick={() => onOpen(row.id)} aria-current={active ? 'true' : undefined} className={`appearance-mail-row appearance-mail-row--${appearance} block w-full min-w-0 border-b border-border p-4 text-left transition-colors hover:bg-canvas focus-visible:outline-2 focus-visible:outline-accent ${active ? 'bg-accent-soft' : row.unread_count ? 'bg-accent-soft/30' : ''}`}>
+  return <button type="button" onClick={() => onOpen(row.id)} aria-current={active ? 'true' : undefined} data-unread={row.unread_count > 0 ? 'true' : undefined} className={`appearance-mail-row appearance-mail-row--${appearance} block w-full min-w-0 border-b border-border p-4 text-left transition-colors hover:bg-canvas focus-visible:outline-2 focus-visible:outline-accent ${active ? 'bg-accent-soft' : row.unread_count ? 'bg-accent-soft/30' : ''}`}>
     {presentations[appearance]}
   </button>;
 }

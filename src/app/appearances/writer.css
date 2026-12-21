@@ -213,11 +213,11 @@
   background: var(--appearance-canvas);
 }
 
-:root[data-appearance="writer"] .appearance-mail-row:not([aria-current="true"]):not([aria-selected="true"]):not([data-active="true"]):has(.appearance-mail-status) {
+:root[data-appearance="writer"] .appearance-mail-row[data-unread="true"]:not([aria-current="true"]):not([aria-selected="true"]):not([data-active="true"]) {
   background: #f0f1ef;
 }
 
-:root.dark[data-appearance="writer"] .appearance-mail-row:not([aria-current="true"]):not([aria-selected="true"]):not([data-active="true"]):has(.appearance-mail-status) {
+:root.dark[data-appearance="writer"] .appearance-mail-row[data-unread="true"]:not([aria-current="true"]):not([aria-selected="true"]):not([data-active="true"]) {
   background: #282c2a;
 }
 

@@ -144,11 +144,11 @@
   background: var(--appearance-canvas);
 }
 
-:root[data-appearance="harbor"] .appearance-mail-row:not([aria-current="true"]):not([aria-selected="true"]):not([data-active="true"]):has(.appearance-mail-status) {
+:root[data-appearance="harbor"] .appearance-mail-row[data-unread="true"]:not([aria-current="true"]):not([aria-selected="true"]):not([data-active="true"]) {
   background: var(--appearance-accent-soft);
 }
 
-:root[data-appearance="harbor"] .appearance-mail-row:not([aria-current="true"]):not([aria-selected="true"]):not([data-active="true"]):not(:has(.appearance-mail-status)) :is(.appearance-mail-meta, .appearance-mail-subject, .appearance-mail-preview) {
+:root[data-appearance="harbor"] .appearance-mail-row:not([data-unread="true"]):not([aria-current="true"]):not([aria-selected="true"]):not([data-active="true"]) :is(.appearance-mail-meta, .appearance-mail-subject, .appearance-mail-preview) {
   color: var(--appearance-dim);
 }
 
