@@ -57,6 +57,7 @@
         "italic": "Cursiva",
         "underline": "Subrayado",
         "strikethrough": "Tachado",
+        "heading1": "Encabezado 1",
         "heading2": "Encabezado 2",
         "heading3": "Encabezado 3",
         "bulletList": "Lista con viñetas",

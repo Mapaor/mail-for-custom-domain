@@ -5,10 +5,10 @@ import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
 import Link from '@tiptap/extension-link';
 import { Markdown } from '@tiptap/markdown';
-import { DOMParser as ProseMirrorDOMParser, Slice } from '@tiptap/pm/model';
+import { DOMSerializer } from '@tiptap/pm/model';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
-import { Bold, Heading2, Heading3, Italic, Link as LinkIcon, List, ListOrdered, Redo2, Strikethrough, Underline as UnderlineIcon, Undo2 } from 'lucide-react';
+import { Bold, Heading1, Heading2, Heading3, Italic, Link as LinkIcon, List, ListOrdered, Redo2, Strikethrough, Underline as UnderlineIcon, Undo2 } from 'lucide-react';
 
 type ComposeRichTextEditorProps = {
   value: string;
@@ -44,26 +44,26 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
     editorProps: {
       attributes: {
         'aria-label': label,
-        class: 'min-h-64 px-4 py-3 text-foreground outline-none sm:min-h-80 [&_a]:text-accent [&_a]:underline [&_h2]:my-3 [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:my-2 [&_h3]:text-xl [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-6',
+        class: 'min-h-64 px-4 py-3 text-foreground outline-none sm:min-h-80 [&_a]:text-accent [&_a]:underline [&_h1]:my-4 [&_h1]:text-3xl [&_h1]:font-bold [&_h2]:my-3 [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:my-2 [&_h3]:text-xl [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-6',
       },
-      clipboardTextParser: (text, $context, plain, view) => {
+      transformPastedText: (text, plain) => {
         if (plain && /[`*_~\[\]#>-]|\n\s*\d+\.\s/.test(text)) {
-          const parsedContent = editorRef.current?.markdown?.parse(text);
-          if (parsedContent) {
-            const parsedNode = view.state.schema.nodeFromJSON(parsedContent);
-            return new Slice(parsedNode.content, 0, 0);
+          const markdown = editorRef.current?.markdown?.parse(text);
+          const currentEditor = editorRef.current;
+          if (markdown && currentEditor) {
+            const container = document.createElement('div');
+            const serialized = DOMSerializer.fromSchema(currentEditor.schema).serializeFragment(
+              currentEditor.schema.nodeFromJSON(markdown).content,
+            );
+            const wrapper = document.createElement('div');
+            wrapper.appendChild(serialized);
+            container.appendChild(wrapper);
+            return container.innerHTML;
           }
         }
-        if (plain) {
-          const container = document.createElement('div');
-          text.split(/(?:\r\n?|\n)+/).forEach(line => {
-            const paragraph = container.appendChild(document.createElement('p'));
-            if (line) paragraph.textContent = line;
-          });
-          return ProseMirrorDOMParser.fromSchema(view.state.schema).parseSlice(container, { context: $context });
-        }
-        return Slice.empty;
+        return text;
       },
+
     },
     onUpdate: ({ editor: currentEditor }) => onChangeAction(currentEditor.getHTML()),
   });
@@ -84,6 +84,7 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
     { label: t('italic'), icon: Italic, active: editor.isActive('italic'), run: () => editor.chain().focus().toggleItalic().run() },
     { label: t('underline'), icon: UnderlineIcon, active: editor.isActive('underline'), run: () => editor.chain().focus().toggleUnderline().run() },
     { label: t('strikethrough'), icon: Strikethrough, active: editor.isActive('strike'), run: () => editor.chain().focus().toggleStrike().run() },
+    { label: t('heading1'), icon: Heading1, active: editor.isActive('heading', { level: 1 }), run: () => editor.chain().focus().toggleHeading({ level: 1 }).run() },
     { label: t('heading2'), icon: Heading2, active: editor.isActive('heading', { level: 2 }), run: () => editor.chain().focus().toggleHeading({ level: 2 }).run() },
     { label: t('heading3'), icon: Heading3, active: editor.isActive('heading', { level: 3 }), run: () => editor.chain().focus().toggleHeading({ level: 3 }).run() },
     { label: t('bulletList'), icon: List, active: editor.isActive('bulletList'), run: () => editor.chain().focus().toggleBulletList().run() },
@@ -118,8 +119,8 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
     setLinkDialogOpen(false);
   }
 
-  return <div className="overflow-hidden rounded-lg border border-control-border bg-surface transition-all focus-within:border-transparent focus-within:ring focus-within:ring-search-focus dark:border-border-strong dark:bg-surface-raised">
-    <div className="flex flex-wrap gap-1 border-b border-border bg-surface-raised p-2 dark:bg-surface-raised" role="toolbar" aria-label={t('toolbarLabel')}>
+  return <div className="overflow-hidden rounded-lg border border-control-border bg-surface transition-all focus-within:border-transparent focus-within:ring-2 focus-within:ring-search-focus dark:border-border-strong dark:bg-surface-raised">
+    <div className="flex flex-wrap gap-1 bg-surface-raised p-2 dark:bg-surface-raised" role="toolbar" aria-label={t('toolbarLabel')}>
       {actions.map(({ label: actionLabel, icon: Icon, active, disabled: actionDisabled, run }) => <button
         key={actionLabel} type="button" onMouseDown={event => event.preventDefault()} onClick={run} disabled={disabled || actionDisabled}
         aria-label={actionLabel} aria-pressed={active} title={actionLabel}
@@ -132,7 +133,7 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
         <div>
           <h2 id="compose-link-title" className="text-lg font-semibold">{t('linkDialogTitle')}</h2>
           <label htmlFor="compose-link-url" className="mt-3 block text-sm font-medium text-muted">{t('linkUrl')}</label>
-          <input id="compose-link-url" type="url" inputMode="url" autoFocus value={linkUrl} onChange={event => { setLinkUrl(event.target.value); setLinkError(''); }} placeholder={t('linkPlaceholder')} className="mt-1 w-full rounded-lg border border-control-border bg-surface px-3 py-2 text-foreground outline-none focus:border-transparent focus:ring focus:ring-search-focus dark:border-border-strong dark:bg-surface-raised" />
+          <input id="compose-link-url" type="url" inputMode="url" autoFocus value={linkUrl} onChange={event => { setLinkUrl(event.target.value); setLinkError(''); }} placeholder={t('linkPlaceholder')} className="mt-1 w-full rounded-lg border border-control-border bg-surface px-3 py-2 text-foreground outline-none focus:border-transparent focus:ring-2 focus:ring-search-focus dark:border-border-strong dark:bg-surface-raised" />
           {linkError && <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">{linkError}</p>}
         </div>
         <div className="flex justify-end gap-2">
