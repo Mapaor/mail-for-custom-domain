@@ -10,7 +10,7 @@ import 'katex/dist/katex.min.css';
 import { DOMSerializer } from '@tiptap/pm/model';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
-import { Bold, Braces, FunctionSquare, Heading1, Heading2, Heading3, Italic, Link as LinkIcon, List, ListOrdered, Redo2, Strikethrough, Underline as UnderlineIcon, Undo2 } from 'lucide-react';
+import { Bold, Braces, Code2, FunctionSquare, Heading1, Heading2, Heading3, Italic, Link as LinkIcon, List, ListOrdered, Redo2, Sigma, Strikethrough, Underline as UnderlineIcon, Undo2 } from 'lucide-react';
 
 type ComposeRichTextEditorProps = {
   value: string;
@@ -94,14 +94,14 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
     { label: t('italic'), icon: Italic, active: editor.isActive('italic'), run: () => editor.chain().focus().toggleItalic().run() },
     { label: t('underline'), icon: UnderlineIcon, active: editor.isActive('underline'), run: () => editor.chain().focus().toggleUnderline().run() },
     { label: t('strikethrough'), icon: Strikethrough, active: editor.isActive('strike'), run: () => editor.chain().focus().toggleStrike().run() },
-    { label: t('inlineCode'), icon: Braces, active: editor.isActive('code'), run: () => editor.chain().focus().toggleCode().run() },
+    { label: t('inlineCode'), icon: Code2, active: editor.isActive('code'), run: () => editor.chain().focus().toggleCode().run() },
     { label: t('codeBlock'), icon: Braces, active: editor.isActive('codeBlock'), run: () => editor.chain().focus().toggleCodeBlock().run() },
     { label: t('heading1'), icon: Heading1, active: editor.isActive('heading', { level: 1 }), run: () => editor.chain().focus().toggleHeading({ level: 1 }).run() },
     { label: t('heading2'), icon: Heading2, active: editor.isActive('heading', { level: 2 }), run: () => editor.chain().focus().toggleHeading({ level: 2 }).run() },
     { label: t('heading3'), icon: Heading3, active: editor.isActive('heading', { level: 3 }), run: () => editor.chain().focus().toggleHeading({ level: 3 }).run() },
     { label: t('bulletList'), icon: List, active: editor.isActive('bulletList'), run: () => editor.chain().focus().toggleBulletList().run() },
     { label: t('numberedList'), icon: ListOrdered, active: editor.isActive('orderedList'), run: () => editor.chain().focus().toggleOrderedList().run() },
-    { label: t('inlineEquation'), icon: FunctionSquare, active: editor.isActive('inlineMath'), run: () => {
+    { label: t('inlineEquation'), icon: Sigma, active: editor.isActive('inlineMath'), run: () => {
       mathPosition.current = editor.state.selection.from;
       setMathLatex(editor.isActive('inlineMath') ? editor.getAttributes('inlineMath').latex : '');
       setMathDialog('inline');
