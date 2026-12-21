@@ -47,6 +47,7 @@
       "subjectPlaceholder": "Escribe el asunto",
       "message": "Mensaje",
       "plainText": "Texto sin formato",
+      "editor": "Editor",
       "html": "HTML",
       "messagePlaceholder": "Escribe tu mensaje aquí...",
       "htmlPlaceholder": "Escribe aquí tu mensaje en HTML...",

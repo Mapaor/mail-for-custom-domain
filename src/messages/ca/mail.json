@@ -47,6 +47,7 @@
       "subjectPlaceholder": "Escriu l'assumpte",
       "message": "Missatge",
       "plainText": "Text",
+      "editor": "Editor",
       "html": "HTML",
       "messagePlaceholder": "Escriu el missatge aquí...",
       "htmlPlaceholder": "Escriu aquí el missatge en HTML...",

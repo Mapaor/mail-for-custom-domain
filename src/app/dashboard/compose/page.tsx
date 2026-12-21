@@ -2,12 +2,15 @@
 
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { upload } from '@vercel/blob/client';
 import { useTranslations } from 'next-intl';
 import Header from '@/components/Header';
 import { Send, AlertCircle, CheckCircle, Paperclip, Plus, X } from 'lucide-react';
 import type { CoreSendRequest, SendAttempt } from '@/lib/types';
+
+const ComposeRichTextEditor = dynamic(() => import('@/components/ComposeRichTextEditor'), { ssr: false });
 
 type ComposeSendRequest = Omit<CoreSendRequest, 'action'> & {
   action: CoreSendRequest['action'] | 'forward' | 'forward-all';
@@ -34,7 +37,8 @@ function ComposeForm() {
   const [subject, setSubject] = useState(params.get('subject') || '');
   const [body, setBody] = useState('');
   const [htmlBody, setHtmlBody] = useState('');
-  const [messageFormat, setMessageFormat] = useState<'text' | 'html'>('text');
+  const [editorBody, setEditorBody] = useState('');
+  const [messageFormat, setMessageFormat] = useState<'text' | 'editor' | 'html'>('text');
   const [files, setFiles] = useState<File[]>([]);
   const [isAttachmentPickerOpen, setIsAttachmentPickerOpen] = useState(false);
   const [ownEmail, setOwnEmail] = useState('');
@@ -100,7 +104,7 @@ function ComposeForm() {
     if (busy.current || checking || (attempt && blocked(attempt.status) && !resend)) return;
     if (resend && (!attempt || ['conflict', 'not-found'].includes(attempt.status))) return;
     if (resend && !window.confirm(t('compose.resendWarning'))) return;
-    const currentBody = messageFormat === 'html' ? htmlBody : body;
+    const currentBody = messageFormat === 'html' ? htmlBody : messageFormat === 'editor' ? editorBody : body;
     if (!to.trim() || !subject.trim() || (!isForward && !currentBody.trim())) return setError(t('compose.requiredFields'));
     if (isForward && !source) return setError('Forward source is missing.');
     if (new TextEncoder().encode(currentBody).byteLength > 128 * 1024) return setError(t('compose.bodyTooLarge'));
@@ -150,7 +154,7 @@ function ComposeForm() {
       const composition: Pick<ComposeSendRequest, 'action' | 'source_id' | 'to' | 'cc' | 'bcc' | 'subject' | 'body' | 'html_body' | 'attachment_ids'> = {
         action,
         ...(source ? { source_id: source } : {}), to, cc, bcc, subject,
-        ...(messageFormat === 'html' ? { html_body: htmlBody } : { body }), attachment_ids: ids,
+        ...(messageFormat === 'text' ? { body } : { html_body: messageFormat === 'editor' ? editorBody : htmlBody }), attachment_ids: ids,
       };
       const signature = JSON.stringify(composition);
       if (resend || frozen.current?.signature !== signature) {
@@ -258,16 +262,17 @@ function ComposeForm() {
           </div>
           <div className="appearance-form-field">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <label htmlFor={messageFormat === 'html' ? 'html-body' : 'body'} className="text-sm font-medium text-muted">{t('compose.message')}</label>
+              <label htmlFor={messageFormat === 'html' ? 'html-body' : messageFormat === 'editor' ? 'editor-body' : 'body'} className="text-sm font-medium text-muted">{t('compose.message')}</label>
               <div className="flex gap-1 rounded-lg bg-surface-raised p-1 dark:bg-surface-raised">
-                {(['text', 'html'] as const).map(format => <button
+                {(['text', 'editor', 'html'] as const).map(format => <button
                   key={format} type="button" onClick={() => setMessageFormat(format)} aria-pressed={messageFormat === format}
                   className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${messageFormat === format ? 'bg-surface text-accent shadow-sm [html:not([data-appearance=default])_&]:shadow-none dark:bg-border-strong' : 'text-muted hover:text-foreground dark:hover:text-control'}`}
-                >{t(format === 'text' ? 'compose.plainText' : 'compose.html')}</button>)}
+                >{t(format === 'text' ? 'compose.plainText' : format === 'editor' ? 'compose.editor' : 'compose.html')}</button>)}
               </div>
             </div>
             {messageFormat === 'text' ? <textarea id="body" className={`${inputClass} h-64 resize-none sm:h-80`} rows={12} value={body} onChange={e => setBody(e.target.value)} placeholder={t('compose.messagePlaceholder')} />
-              : <textarea id="html-body" className={`${inputClass} h-64 resize-none font-mono text-sm sm:h-80`} rows={12} value={htmlBody} onChange={e => setHtmlBody(e.target.value)} placeholder={t('compose.htmlPlaceholder')} />}
+              : messageFormat === 'editor' ? <div id="editor-body"><ComposeRichTextEditor value={editorBody} onChangeAction={setEditorBody} disabled={sending || checking} label={t('compose.message')} /></div>
+                : <textarea id="html-body" className={`${inputClass} h-64 resize-none font-mono text-sm sm:h-80`} rows={12} value={htmlBody} onChange={e => setHtmlBody(e.target.value)} placeholder={t('compose.htmlPlaceholder')} />}
           </div>
           <div className="appearance-form-field space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
