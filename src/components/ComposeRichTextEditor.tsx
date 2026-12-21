@@ -175,7 +175,7 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
         <div>
           <h2 id="compose-link-title" className="text-lg font-semibold">{t('linkDialogTitle')}</h2>
           <label htmlFor="compose-link-url" className="mt-3 block text-sm font-medium text-muted">{t('linkUrl')}</label>
-          <input id="compose-link-url" type="url" inputMode="url" autoFocus value={linkUrl} onChange={event => { setLinkUrl(event.target.value); setLinkError(''); }} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); applyLink(event as unknown as React.FormEvent<HTMLFormElement>); } }} placeholder={t('linkPlaceholder')} className="mt-1 w-full rounded-lg border border-control-border bg-surface px-3 py-2 text-foreground outline-none focus:border-transparent focus:ring-2 focus:ring-search-focus dark:border-border-strong dark:bg-surface-raised" />
+          <input id="compose-link-url" type="text" inputMode="url" autoFocus value={linkUrl} onChange={event => { setLinkUrl(event.target.value); setLinkError(''); }} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); applyLink(event as unknown as React.FormEvent<HTMLFormElement>); } }} placeholder={t('linkPlaceholder')} className="mt-1 w-full rounded-lg border border-control-border bg-surface px-3 py-2 text-foreground outline-none focus:border-transparent focus:ring-2 focus:ring-search-focus dark:border-border-strong dark:bg-surface-raised" />
           {linkError && <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">{linkError}</p>}
         </div>
         <div className="flex justify-end gap-2">
