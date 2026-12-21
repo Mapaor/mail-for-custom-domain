@@ -4,8 +4,9 @@ import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
 import Link from '@tiptap/extension-link';
-import { useEffect } from 'react';
-import { Bold, Heading2, Italic, Link as LinkIcon, List, ListOrdered, Redo2, Strikethrough, Underline as UnderlineIcon, Undo2 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { useEffect, useState } from 'react';
+import { Bold, Heading2, Heading3, Italic, Link as LinkIcon, List, ListOrdered, Redo2, Strikethrough, Underline as UnderlineIcon, Undo2 } from 'lucide-react';
 
 type ComposeRichTextEditorProps = {
   value: string;
@@ -23,6 +24,10 @@ type ToolbarAction = {
 };
 
 export default function ComposeRichTextEditor({ value, onChangeAction, disabled = false, label }: ComposeRichTextEditorProps) {
+  const t = useTranslations('Mail.compose.editorToolbar');
+  const [linkDialogOpen, setLinkDialogOpen] = useState(false);
+  const [linkUrl, setLinkUrl] = useState('');
+  const [linkError, setLinkError] = useState('');
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
@@ -35,7 +40,7 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
     editorProps: {
       attributes: {
         'aria-label': label,
-        class: 'min-h-64 px-4 py-3 text-foreground outline-none sm:min-h-80 [&_a]:text-accent [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-6',
+        class: 'min-h-64 px-4 py-3 text-foreground outline-none sm:min-h-80 [&_a]:text-accent [&_a]:underline [&_h2]:my-3 [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:my-2 [&_h3]:text-xl [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-6',
       },
     },
     onUpdate: ({ editor: currentEditor }) => onChangeAction(currentEditor.getHTML()),
@@ -52,26 +57,46 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
   if (!editor) return <div className="min-h-64 sm:min-h-80" aria-busy="true" />;
 
   const actions: ToolbarAction[] = [
-    { label: 'Bold', icon: Bold, active: editor.isActive('bold'), run: () => editor.chain().focus().toggleBold().run() },
-    { label: 'Italic', icon: Italic, active: editor.isActive('italic'), run: () => editor.chain().focus().toggleItalic().run() },
-    { label: 'Underline', icon: UnderlineIcon, active: editor.isActive('underline'), run: () => editor.chain().focus().toggleUnderline().run() },
-    { label: 'Strikethrough', icon: Strikethrough, active: editor.isActive('strike'), run: () => editor.chain().focus().toggleStrike().run() },
-    { label: 'Heading', icon: Heading2, active: editor.isActive('heading', { level: 2 }), run: () => editor.chain().focus().toggleHeading({ level: 2 }).run() },
-    { label: 'Bulleted list', icon: List, active: editor.isActive('bulletList'), run: () => editor.chain().focus().toggleBulletList().run() },
-    { label: 'Numbered list', icon: ListOrdered, active: editor.isActive('orderedList'), run: () => editor.chain().focus().toggleOrderedList().run() },
-    { label: 'Link', icon: LinkIcon, active: editor.isActive('link'), run: () => {
-      if (editor.isActive('link')) editor.chain().focus().unsetLink().run();
-      else {
-        const url = window.prompt('Enter link URL');
-        if (url) editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
-      }
+    { label: t('bold'), icon: Bold, active: editor.isActive('bold'), run: () => editor.chain().focus().toggleBold().run() },
+    { label: t('italic'), icon: Italic, active: editor.isActive('italic'), run: () => editor.chain().focus().toggleItalic().run() },
+    { label: t('underline'), icon: UnderlineIcon, active: editor.isActive('underline'), run: () => editor.chain().focus().toggleUnderline().run() },
+    { label: t('strikethrough'), icon: Strikethrough, active: editor.isActive('strike'), run: () => editor.chain().focus().toggleStrike().run() },
+    { label: t('heading2'), icon: Heading2, active: editor.isActive('heading', { level: 2 }), run: () => editor.chain().focus().toggleHeading({ level: 2 }).run() },
+    { label: t('heading3'), icon: Heading3, active: editor.isActive('heading', { level: 3 }), run: () => editor.chain().focus().toggleHeading({ level: 3 }).run() },
+    { label: t('bulletList'), icon: List, active: editor.isActive('bulletList'), run: () => editor.chain().focus().toggleBulletList().run() },
+    { label: t('numberedList'), icon: ListOrdered, active: editor.isActive('orderedList'), run: () => editor.chain().focus().toggleOrderedList().run() },
+    { label: t('link'), icon: LinkIcon, active: editor.isActive('link'), run: () => {
+      setLinkUrl(editor.getAttributes('link').href || '');
+      setLinkError('');
+      setLinkDialogOpen(true);
     } },
-    { label: 'Undo', icon: Undo2, disabled: !editor.can().undo(), run: () => editor.chain().focus().undo().run() },
-    { label: 'Redo', icon: Redo2, disabled: !editor.can().redo(), run: () => editor.chain().focus().redo().run() },
+    { label: t('undo'), icon: Undo2, disabled: !editor.can().undo(), run: () => editor.chain().focus().undo().run() },
+    { label: t('redo'), icon: Redo2, disabled: !editor.can().redo(), run: () => editor.chain().focus().redo().run() },
   ];
 
+  function applyLink(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editor) return;
+    let url = linkUrl.trim();
+    if (!url) {
+      editor.chain().focus().extendMarkRange('link').unsetLink().run();
+      setLinkDialogOpen(false);
+      return;
+    }
+    if (!/^[a-z][a-z\d+.-]*:/i.test(url)) url = `https://${url}`;
+    try {
+      const parsed = new URL(url);
+      if (!['http:', 'https:', 'mailto:', 'tel:'].includes(parsed.protocol)) throw new Error();
+    } catch {
+      setLinkError(t('invalidLink'));
+      return;
+    }
+    editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
+    setLinkDialogOpen(false);
+  }
+
   return <div className="overflow-hidden rounded-lg border border-control-border bg-surface transition-all focus-within:border-transparent focus-within:ring focus-within:ring-search-focus dark:border-border-strong dark:bg-surface-raised">
-    <div className="flex flex-wrap gap-1 border-b border-border bg-surface-raised p-2 dark:bg-surface-raised" role="toolbar" aria-label="Text formatting">
+    <div className="flex flex-wrap gap-1 border-b border-border bg-surface-raised p-2 dark:bg-surface-raised" role="toolbar" aria-label={t('toolbarLabel')}>
       {actions.map(({ label: actionLabel, icon: Icon, active, disabled: actionDisabled, run }) => <button
         key={actionLabel} type="button" onMouseDown={event => event.preventDefault()} onClick={run} disabled={disabled || actionDisabled}
         aria-label={actionLabel} aria-pressed={active} title={actionLabel}
@@ -79,5 +104,20 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
       ><Icon className="h-4 w-4" aria-hidden="true" /></button>)}
     </div>
     <EditorContent editor={editor} />
+    {linkDialogOpen && <div className="fixed inset-0 z-50 flex items-center justify-center bg-overlay/60 p-4" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setLinkDialogOpen(false); }}>
+      <form role="dialog" aria-modal="true" aria-labelledby="compose-link-title" onSubmit={applyLink} className="w-full max-w-md space-y-4 rounded-xl border border-border bg-surface p-5 text-foreground shadow-xl dark:bg-surface-raised">
+        <div>
+          <h2 id="compose-link-title" className="text-lg font-semibold">{t('linkDialogTitle')}</h2>
+          <label htmlFor="compose-link-url" className="mt-3 block text-sm font-medium text-muted">{t('linkUrl')}</label>
+          <input id="compose-link-url" type="url" inputMode="url" autoFocus value={linkUrl} onChange={event => { setLinkUrl(event.target.value); setLinkError(''); }} placeholder={t('linkPlaceholder')} className="mt-1 w-full rounded-lg border border-control-border bg-surface px-3 py-2 text-foreground outline-none focus:border-transparent focus:ring focus:ring-search-focus dark:border-border-strong dark:bg-surface-raised" />
+          {linkError && <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">{linkError}</p>}
+        </div>
+        <div className="flex justify-end gap-2">
+          {editor.isActive('link') && <button type="button" onClick={() => { editor.chain().focus().extendMarkRange('link').unsetLink().run(); setLinkDialogOpen(false); }} className="mr-auto rounded-lg px-3 py-2 text-sm text-muted hover:bg-surface-raised">{t('removeLink')}</button>}
+          <button type="button" onClick={() => setLinkDialogOpen(false)} className="rounded-lg border border-control-border px-3 py-2 text-sm text-muted hover:bg-surface-raised">{t('cancel')}</button>
+          <button type="submit" className="rounded-lg bg-action px-3 py-2 text-sm font-medium text-accent-foreground hover:bg-action-hover">{t('applyLink')}</button>
+        </div>
+      </form>
+    </div>}
   </div>;
 }
