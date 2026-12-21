@@ -77,6 +77,25 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
         'aria-label': label,
         class: 'min-h-64 px-4 py-3 text-foreground !outline-none focus:!outline-none sm:min-h-80 [&_[style*=text-align]]:text-inherit [&_a]:text-accent [&_a]:underline [&_blockquote]:my-3 [&_blockquote]:border-l-4 [&_blockquote]:border-border-strong [&_blockquote]:pl-4 [&_blockquote]:text-muted [&_code]:rounded [&_code]:bg-surface-raised [&_code]:px-1 [&_code]:font-mono [&_pre]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-surface-raised [&_pre]:p-3 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-sm [&_h1]:my-4 [&_h1]:text-3xl [&_h1]:font-bold [&_h2]:my-3 [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:my-2 [&_h3]:text-xl [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-6',
       },
+      transformPastedHTML: html => {
+        const template = document.createElement('template');
+        template.innerHTML = html;
+        template.content.querySelectorAll('script, style, meta, link, xml, o\\:p').forEach(node => node.remove());
+        template.content.querySelectorAll('*').forEach(element => {
+          for (const attribute of Array.from(element.attributes)) {
+            if (attribute.name === 'style' || attribute.name === 'class' || attribute.name.startsWith('data-') || attribute.name.startsWith('on') || attribute.name === 'id') {
+              element.removeAttribute(attribute.name);
+            }
+          }
+          if (element.tagName === 'A') {
+            const href = element.getAttribute('href');
+            if (!href || !/^(?:https?:|mailto:|tel:)/i.test(href)) element.removeAttribute('href');
+            element.removeAttribute('target');
+            element.removeAttribute('rel');
+          }
+        });
+        return template.innerHTML;
+      },
       transformPastedText: (text, plain) => {
         if (plain && /[`*_~\[\]#>-]|\n\s*\d+\.\s/.test(text)) {
           const markdown = editorRef.current?.markdown?.parse(text);
@@ -134,7 +153,16 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
     { label: t('heading3'), icon: Heading3, active: editor.isActive('heading', { level: 3 }), run: () => editor.chain().focus().toggleHeading({ level: 3 }).run() },
     { label: t('bulletList'), icon: List, active: editor.isActive('bulletList'), run: () => editor.chain().focus().toggleBulletList().run() },
     { label: t('numberedList'), icon: ListOrdered, active: editor.isActive('orderedList'), run: () => editor.chain().focus().toggleOrderedList().run() },
-    { label: t('codeBlock'), icon: Braces, active: editor.isActive('codeBlock'), run: () => editor.chain().focus().toggleCodeBlock().run() },
+    { label: t('codeBlock'), icon: Braces, active: editor.isActive('codeBlock'), run: () => {
+      const { from, to, empty } = editor.state.selection;
+      if (empty) {
+        editor.chain().focus().toggleCodeBlock().run();
+        return;
+      }
+      const selectedText = editor.state.doc.textBetween(from, to, '\n');
+      if (!selectedText) return;
+      editor.chain().focus().insertContentAt({ from, to }, { type: 'codeBlock', content: [{ type: 'text', text: selectedText }] }).run();
+    } },
     { label: t('blockquote'), icon: TextQuote, active: editor.isActive('blockquote'), run: () => editor.chain().focus().toggleBlockquote().run() },
     { label: alignmentLabel, icon: AlignmentIcon, active: currentAlignment !== 'left', run: () => editor.chain().focus().setTextAlign(nextAlignment).run() },
     { label: t('undo'), icon: Undo2, disabled: !editor.can().undo(), run: () => editor.chain().focus().undo().run() },
