@@ -30,6 +30,14 @@ const { default: ConversationRow } = loadTsx('src/components/ConversationRow.tsx
   '@/components/AppIcon': { default: AppIcon },
 });
 const { default: MailHtmlFrame } = loadTsx('src/components/MailHtmlFrame.tsx');
+const { renderPlainTextWithLinks } = loadTsx('src/components/MailboxView.tsx', {
+  '@/components/Header': { default: () => null },
+  '@/components/AppIcon': { default: () => null },
+  '@/components/ConversationRow': { default: () => null },
+  '@/contexts/AppearanceContext': { useAppearance: () => ({ appearance: 'default' }) },
+  '@/contexts/ThemeContext': { useTheme: () => ({ toggleTheme: () => {} }) },
+  '@/components/MailHtmlFrame': { default: MailHtmlFrame },
+});
 
 function render(appearance, props) {
   return renderToStaticMarkup(React.createElement(context.AppearanceProvider, { appearance },
@@ -51,6 +59,15 @@ function renderRow(appearance, overrides = {}, active = false) {
       row: { ...row, ...overrides }, labels, active, appearance, onOpen: () => {},
     })));
 }
+
+test('plain-text email links render safely with the theme link color', () => {
+  const markup = renderToStaticMarkup(React.createElement('p', null,
+    renderPlainTextWithLinks('See https://example.com/path, then www.example.org.')));
+  assert.match(markup, /See <a href="https:\/\/example\.com\/path" target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"/);
+  assert.match(markup, /https:\/\/example\.com\/path<\/a>, then <a href="https:\/\/www\.example\.org"/);
+  assert.match(markup, /www\.example\.org<\/a>\./);
+  assert.doesNotMatch(markup, /<a[^>]*>.*<a/s);
+});
 
 test('normal HTML matches the surrounding message surface behind the isolated iframe', () => {
   const defaultCss = readFileSync(join(root, 'src/app/appearances/default.css'), 'utf8');
