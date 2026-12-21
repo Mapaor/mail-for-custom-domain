@@ -95,7 +95,6 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
           return true;
         }
         if (event.key !== 'Tab') return false;
-        const currentEditor = editorRef.current;
         if (!currentEditor) return false;
         if (currentEditor.isActive('listItem')) {
           const chain = currentEditor.chain().focus();
