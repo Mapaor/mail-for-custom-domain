@@ -95,7 +95,7 @@
 }
 
 :root[data-appearance="harbor"] .appearance-sidebar-section {
-  padding-block: 0.625rem;
+  padding-block: 0.5rem;
 }
 
 :root[data-appearance="harbor"] .appearance-sidebar-link {
@@ -118,7 +118,7 @@
 
 :root[data-appearance="harbor"] .appearance-sidebar-footer {
   margin-top: 1rem;
-  padding: 1rem 0.75rem 0;
+  padding: 1rem 0.75rem 0.75rem;
   border-top: 1px solid var(--appearance-border);
   color: var(--appearance-subtle);
   font-size: 0.8125rem;
@@ -169,6 +169,10 @@
 
 :root[data-appearance="harbor"] .appearance-mail-detail :is(.appearance-mail-subject, article > div) {
   padding-inline: var(--appearance-mail-detail-padding-x);
+}
+
+:root[data-appearance="harbor"] .appearance-mail-detail article:has(> div > button[aria-expanded="false"]) > div {
+  opacity: 0.65;
 }
 
 :root[data-appearance="harbor"] .appearance-mail-subject {
