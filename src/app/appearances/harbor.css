@@ -215,7 +215,7 @@
 
 :root[data-appearance="harbor"] .appearance-page-header {
   gap: 1rem;
-  padding-inline: 0.5rem;
+  padding-inline: 1.5rem;
   padding-block: 0.875rem;
   background: var(--appearance-surface);
 }
