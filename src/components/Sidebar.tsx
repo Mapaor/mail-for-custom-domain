@@ -47,9 +47,17 @@ export default function Sidebar({
   const { appearance } = useAppearance();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
-  const [otherInboxesManuallyOpen, setOtherInboxesManuallyOpen] = useState<boolean | null>(null);
+  const [otherInboxesManuallyOpen, setOtherInboxesManuallyOpen] = useState<{ pathname: string; open: boolean } | null>(null);
   const isOtherInboxPage = ['/dashboard/trash', '/dashboard/archived', '/dashboard/starred'].includes(pathname);
-  const otherInboxesOpen = otherInboxesManuallyOpen ?? isOtherInboxPage;
+  const defaultOtherInboxesOpen = isOtherInboxPage || (
+    pathname === '/dashboard/inbox' &&
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).has('conversationId') &&
+    new URLSearchParams(window.location.search).has('emailId')
+  );
+  const otherInboxesOpen = otherInboxesManuallyOpen?.pathname === pathname
+    ? otherInboxesManuallyOpen.open
+    : defaultOtherInboxesOpen;
 
   useEffect(() => {
     async function loadProfile() {
@@ -132,7 +140,7 @@ export default function Sidebar({
 
   const otherInboxes = (
     <li className="appearance-sidebar-other-inboxes">
-      <button type="button" onClick={() => setOtherInboxesManuallyOpen((open) => !(open ?? isOtherInboxPage))} aria-expanded={otherInboxesOpen} aria-controls={otherInboxesOpen ? 'sidebar-other-inboxes' : undefined} className="appearance-nav-item appearance-sidebar-toggle flex w-full items-center gap-3 text-control hover:bg-control-hover">
+      <button type="button" onClick={() => setOtherInboxesManuallyOpen({ pathname, open: !otherInboxesOpen })} aria-expanded={otherInboxesOpen} aria-controls={otherInboxesOpen ? 'sidebar-other-inboxes' : undefined} className="appearance-nav-item appearance-sidebar-toggle flex w-full items-center gap-3 text-control hover:bg-control-hover">
         <AppIcon name={otherInboxesOpen ? 'chevronDown' : 'chevronRight'} className="appearance-sidebar-chevron h-4 w-4 shrink-0" />
         <span className="font-medium">{t('sidebar.otherInboxes')}</span>
       </button>
