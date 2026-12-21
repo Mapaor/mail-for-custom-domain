@@ -62,7 +62,7 @@
   --appearance-control-padding-inline: 0.75rem;
   --appearance-control-padding-block: 0.5rem;
   --appearance-panel-padding: 1.125rem;
-  --appearance-mail-detail-padding-x: 0.75rem;
+  --appearance-mail-detail-padding-x: 0.5rem;
   --appearance-font: "iA Writer Quattro S", ui-monospace, monospace;
   --appearance-heading-weight: 600;
   --appearance-heading-tracking: -0.035em;
@@ -343,7 +343,7 @@
 
 @media (max-width: 640px) {
   :root[data-appearance="writer"] {
-    --appearance-mail-detail-padding-x: 0.5rem;
+    --appearance-mail-detail-padding-x: 0.375rem;
   }
 
   :root[data-appearance="writer"] .appearance-mail-detail {
