@@ -360,7 +360,7 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
   }
   const menuItem = 'flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-control hover:bg-surface-raised disabled:opacity-50 dark:text-control dark:hover:bg-surface-raised [[data-appearance]:not([data-appearance=default])_&]:text-control [[data-appearance]:not([data-appearance=default])_&]:rounded-[var(--appearance-control-radius)]';
   const dangerItem = 'flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 disabled:opacity-50 dark:text-red-400 dark:hover:bg-red-900/20 [[data-appearance]:not([data-appearance=default])_&]:rounded-[var(--appearance-control-radius)]';
-  const iconButton = 'appearance-icon-control p-2 text-subtle transition-colors hover:bg-surface-raised hover:text-control dark:hover:bg-surface-raised dark:hover:text-control [[data-appearance]:not([data-appearance=default])_&]:hover:text-control disabled:opacity-50';
+  const iconButton = 'appearance-icon-control inline-flex items-center justify-center p-2 text-subtle transition-colors hover:bg-surface-raised hover:text-control dark:hover:bg-surface-raised dark:hover:text-control [[data-appearance]:not([data-appearance=default])_&]:hover:text-control disabled:opacity-50';
   const menuClass = 'absolute right-0 z-20 w-60 max-h-80 overflow-y-auto rounded-md border border-border bg-surface py-1 shadow-lg [[data-appearance]:not([data-appearance=default])_&]:rounded-[var(--appearance-panel-radius)] [[data-appearance]:not([data-appearance=default])_&]:shadow-none';
   const toggleMenu = (id: string) => setOpenMenu(current => current === id ? null : id);
   const run = (action: () => void) => { setOpenMenu(null); action(); };

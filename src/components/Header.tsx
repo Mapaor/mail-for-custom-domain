@@ -40,10 +40,10 @@ export default function Header({
           <button
             type="button"
             onClick={mobileMenu.open}
-            className="appearance-sidebar-mobile-open lg:hidden shrink-0 p-2 bg-surface border border-outline appearance-icon-control"
+            className="appearance-sidebar-mobile-open lg:hidden inline-flex shrink-0 items-center justify-center p-2 bg-surface border border-outline appearance-icon-control"
             aria-label={t('sidebar.openMenu')}
           >
-            <AppIcon name="menu" className="w-6 h-6 text-control" />
+            <AppIcon name="menu" className="h-6 w-6 shrink-0 text-control" />
           </button>
         )}
         <h2 className="appearance-page-title min-w-0 text-lg sm:text-xl lg:text-2xl appearance-heading font-semibold text-foreground">{title}</h2>
@@ -86,7 +86,7 @@ export default function Header({
           <button
             onClick={onRefresh}
             disabled={isRefreshing}
-            className="appearance-header-button appearance-header-control flex items-center gap-2 text-xs sm:text-sm font-medium text-control bg-control-surface border border-control-border hover:bg-control-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="appearance-header-button appearance-header-control flex items-center justify-center gap-2 text-xs sm:text-sm font-medium text-control bg-control-surface border border-control-border hover:bg-control-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             <AppIcon name="refresh" className={`ml-auto mr-auto w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
             <span className="hidden sm:inline">{t('header.refresh')}</span>
@@ -96,11 +96,11 @@ export default function Header({
         {/* CSS-only theme toggle - both icons rendered, CSS controls visibility */}
         <button
           onClick={toggleTheme}
-          className="appearance-header-button appearance-icon-control p-2 text-control bg-control-surface border border-control-border hover:bg-control-hover transition-colors"
+          className="appearance-header-button appearance-icon-control inline-flex items-center justify-center p-2 text-control bg-control-surface border border-control-border hover:bg-control-hover transition-colors"
           aria-label={t('header.toggleTheme')}
         >
-          <AppIcon name="themeDark" className="w-5 h-5 ml-auto mr-auto dark:hidden" />
-          <AppIcon name="themeLight" className="w-5 h-5 ml-auto mr-auto hidden dark:block" />
+          <AppIcon name="themeDark" className="h-5 w-5 shrink-0 dark:hidden" />
+          <AppIcon name="themeLight" className="hidden h-5 w-5 shrink-0 dark:block" />
         </button>
       </div>
     </header>
