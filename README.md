@@ -62,9 +62,13 @@ The whole app can use a deployment-wide appearance, configured with `APP_APPEARA
 - `linen`
     ![](/public/screenshots/showcase/appearances/linen-1.png)
 - `harbor`
-    ![](/public/screenshots/showcase/appearances/harbor-1.png)
+    ![](/public/screenshots/showcase/appearances/harbor-light.png)
+
+    ![](/public/screenshots/showcase/appearances/harbor-dark.png)
 - `writer`
-    ![](/public/screenshots/showcase/appearances/writer-1.png)
+    ![](/public/screenshots/showcase/appearances/writer-light.png)
+
+    ![](/public/screenshots/showcase/appearances/writer-dark.png)
 
 </details>
 
@@ -227,7 +231,8 @@ If you encounter a deployment error in Vercel, run `npm run build` and `npm star
   - [X] Forward all
 - [X] Basic search for each inbox that searches mail's subject, recipients and body.
 - [X] Full appearance redesign so it's customizable
-- [ ] User downgrading to alias
+  - [X] Harbor theme
+  - [X] Writer theme 
 - [X] Profile names (name-addr)
 - [ ] Internal profile picture handling (not bimi, simply between internal emails)
 - [ ] Cloudflare R2 integration (STORAGE_METHOD deployment wide config env var with options "cloudflare-r2" or "vercel-blob")
