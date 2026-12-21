@@ -134,13 +134,6 @@ export default function AppIcon({ name, ...props }: AppIconProps) {
     ? defaultIcons[name]
     : iconOverrides[appearance][name] ?? defaultIcons[name];
 
-  if (
-    typeof Icon !== 'function' &&
-    !(typeof Icon === 'object' && Icon !== null && '$$typeof' in Icon)
-  ) {
-    console.error(`Invalid icon component for "${name}" in appearance "${appearance}"`, Icon);
-    return null;
-  }
 
   return <Icon {...props} />;
 }

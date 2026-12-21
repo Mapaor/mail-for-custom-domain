@@ -81,10 +81,7 @@ export default function Header({
         
         {/* CSS-only theme toggle - both icons rendered, CSS controls visibility */}
         <button
-          onClick={() => {
-            console.log('Theme button clicked!');
-            toggleTheme();
-          }}
+          onClick={toggleTheme}
           className="appearance-header-button appearance-icon-control p-2 text-control bg-control-surface border border-control-border hover:bg-control-hover transition-colors"
           aria-label={t('header.toggleTheme')}
         >
