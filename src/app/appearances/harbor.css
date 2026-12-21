@@ -61,6 +61,9 @@
   --appearance-accent: #83b8ed;
   --appearance-accent-hover: #acd0f3;
   --appearance-accent-foreground: #122b43;
+  --appearance-action: #285f9e;
+  --appearance-action-hover: #3678bd;
+  --appearance-action-foreground: #ffffff;
   --appearance-accent-soft: #223d58;
   --appearance-accent-soft-foreground: #c6e1fb;
   --appearance-control: #d7e2ec;

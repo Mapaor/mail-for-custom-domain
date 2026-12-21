@@ -10,7 +10,6 @@ test('appearance defaults to the existing look for missing and unsupported value
 
 test('appearance accepts supported presets regardless of case or surrounding whitespace', () => {
   assert.equal(resolveAppearance('default'), 'default');
-  assert.equal(resolveAppearance(' SOFT '), 'soft');
   assert.equal(resolveAppearance('SLATE'), 'slate');
   assert.equal(resolveAppearance(' linen '), 'linen');
   assert.equal(resolveAppearance('HARBOR'), 'harbor');

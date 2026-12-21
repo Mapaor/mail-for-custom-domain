@@ -56,17 +56,15 @@ There are admin pages as well, for managing users and alias and for monitoring t
 The whole app can use a deployment-wide appearance, configured with `APP_APPEARANCE`. You can also create your own.
 
 - `default`
-    ![](/public/screenshots/showcase/default-1.png)
+    ![](/public/screenshots/showcase/appearances/default-1.png)
 - `slate`
-    ![](/public/screenshots/showcase/slate-1.png)
+    ![](/public/screenshots/showcase/appearances/slate-1.png)
 - `linen`
-    ![](/public/screenshots/showcase/linen-1.png)
-- `soft`
-    ![](/public/screenshots/showcase/soft-1.png)
+    ![](/public/screenshots/showcase/appearances/linen-1.png)
 - `harbor`
-    ![](/public/screenshots/showcase/harbor-1.png)
+    ![](/public/screenshots/showcase/appearances/harbor-1.png)
 - `writer`
-    ![](/public/screenshots/showcase/writer-1.png)
+    ![](/public/screenshots/showcase/appearances/writer-1.png)
 
 </details>
 

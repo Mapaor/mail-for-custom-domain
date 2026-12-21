@@ -107,16 +107,6 @@ const defaultIcons = {
 // Only meaningful shape changes need overrides; all other names retain their
 // familiar default icon. Callers' fill, color and strokeWidth props pass through.
 const iconOverrides: Record<Exclude<AppAppearance, 'default'>, Partial<Record<AppIconName, IconRenderer>>> = {
-  soft: {
-    inbox: Mailbox,
-    sent: SendHorizontal,
-    compose: MailPlus,
-    search: SearchCheck,
-    settings: Settings2,
-    users: UsersRound,
-    notification: BellRing,
-    close: CircleX,
-  },
   slate: {
     inbox: Mails,
     compose: SquarePen,

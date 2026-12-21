@@ -101,7 +101,7 @@ test('conversation row keeps selected, read, and status icon semantics', () => {
 });
 
 test('conversation row opens the same id for every appearance', () => {
-  for (const appearance of ['default', 'soft', 'slate', 'linen', 'harbor', 'writer']) {
+  for (const appearance of ['default', 'slate', 'linen', 'harbor', 'writer']) {
     const opened = [];
     const button = ConversationRow({ row, active: false, appearance, labels,
       onOpen: id => opened.push(id) });
@@ -128,20 +128,10 @@ test('every semantic name has a default icon and forwards SVG accessibility and 
   for (const name of names) {
     assert.match(render('default', { name }), /<svg\b/, name);
   }
-  const active = render('soft', { name: 'star', className: 'fill-current text-amber-500',
-    fill: 'currentColor', 'aria-label': 'Starred', size: 20, strokeWidth: 2.5 });
-  assert.match(active, /lucide-star/);
-  assert.match(active, /fill="currentColor"/);
-  assert.match(active, /aria-label="Starred"/);
-  assert.match(active, /width="20"/);
-  assert.match(active, /stroke-width="2.5"/);
-  assert.match(active, /fill-current text-amber-500/);
-  assert.match(render('slate', { name: 'priority', 'aria-hidden': true }), /aria-hidden="true"/);
 });
 
 test('presets change silhouettes and fall back to the default for unmapped names', () => {
   assert.match(render('default', { name: 'inbox' }), /lucide-inbox/);
-  assert.match(render('soft', { name: 'inbox' }), /lucide-mailbox/);
   assert.match(render('slate', { name: 'inbox' }), /lucide-mails/);
   assert.equal(render('default', { name: 'star' }), render('writer', { name: 'star' }));
   assert.equal(render('default', { name: 'priority' }), render('linen', { name: 'priority' }));

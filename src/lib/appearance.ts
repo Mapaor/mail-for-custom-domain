@@ -1,4 +1,4 @@
-export const supportedAppearances = ['default', 'soft', 'slate', 'linen', 'harbor', 'writer'] as const;
+export const supportedAppearances = ['default', 'slate', 'linen', 'harbor', 'writer'] as const;
 export type AppAppearance = (typeof supportedAppearances)[number];
 
 export function resolveAppearance(value: string | undefined): AppAppearance {

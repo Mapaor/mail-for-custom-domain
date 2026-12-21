@@ -1,6 +1,5 @@
 @import "tailwindcss";
 @import "./appearances/default.css";
-@import "./appearances/soft.css";
 @import "./appearances/slate.css";
 @import "./appearances/linen.css";
 @import "./appearances/harbor.css";
