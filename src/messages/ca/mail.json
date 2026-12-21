@@ -69,7 +69,8 @@
 
         "heading1": "Encapçalament 1",
         "heading2": "Encapçalament 2",
-        "heading3": "Encapçalament 3",
+        "heading3": "Encapçalament horitzontal",
+        "divider": "Separador horitzontal",
         "bulletList": "Llista amb vinyetes",
         "numberedList": "Llista numerada",
         "blockquote": "Bloc de citació",
