@@ -66,7 +66,7 @@ export default function MailHtmlFrame({ email, title, className, appearance }: {
     ? { foreground: '#e5e7eb', muted: '#9ca3af', border: '#4b5563', link: '#93c5fd' }
     : { foreground: '#1f2937', muted: '#4b5563', border: '#d1d5db', link: '#2563eb' };
   // CSS variables on the app root do not inherit into srcDoc; paint normal mail on the iframe itself.
-  const background = normal ? 'var(--mail-message-background, var(--appearance-canvas, #f9fafb))' : '#fff';
+  const background = normal ? 'var(--mail-message-background, var(--appearance-surface, #fff))' : '#fff';
   const documentBackground = normal ? 'transparent' : '#fff';
   const collapsibleHtml = html.replace(/<(blockquote|div|section)\b([^>]*)>([\s\S]*?)<\/\1\s*>/gi, (element, tag: string, attributes: string, contents: string) => {
     const classes = /\bclass\s*=\s*["']([^"']*)["']/i.exec(attributes)?.[1]?.toLowerCase().split(/\s+/) ?? [];

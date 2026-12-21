@@ -52,16 +52,18 @@ function renderRow(appearance, overrides = {}, active = false) {
     })));
 }
 
-test('normal HTML uses the current theme canvas behind the isolated iframe', () => {
+test('normal HTML matches the surrounding message surface behind the isolated iframe', () => {
   const defaultCss = readFileSync(join(root, 'src/app/appearances/default.css'), 'utf8');
-  assert.match(defaultCss, /--mail-message-background:\s*var\(--appearance-canvas\)/);
+  assert.match(defaultCss, /--mail-message-background:\s*var\(--appearance-surface\)/);
+  const mailbox = readFileSync(join(root, 'src/components/MailboxView.tsx'), 'utf8');
+  assert.match(mailbox, /<article[^>]*className="bg-surface last:flex-1"/);
   for (const theme of ['default', 'harbor', 'linen', 'slate', 'writer']) {
     const css = readFileSync(join(root, `src/app/appearances/${theme}.css`), 'utf8');
-    assert.equal((css.match(/--appearance-canvas:/g) ?? []).length, 2, `${theme} needs light and dark canvas colors`);
+    assert.equal((css.match(/--appearance-surface:/g) ?? []).length, 2, `${theme} needs light and dark surface colors`);
   }
   const email = { id: 'message', html_body: '<div dir="ltr">Hello</div>', html_display_mode: 'normal', attachments: [] };
   const normal = renderToStaticMarkup(React.createElement(MailHtmlFrame, { email, title: 'Message' }));
-  assert.match(normal, /background-color:var\(--mail-message-background/);
+  assert.match(normal, /background-color:var\(--mail-message-background, var\(--appearance-surface, #fff\)\)/);
   assert.match(normal, /html,body\{background-color:transparent!important/);
   const designed = renderToStaticMarkup(React.createElement(MailHtmlFrame, {
     email: { ...email, html_display_mode: 'designed' }, title: 'Designed message',
