@@ -13,7 +13,7 @@ import { DOMSerializer } from '@tiptap/pm/model';
 
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
-import { AlignCenter, AlignLeft, AlignRight, Bold, Braces, Code2, Heading1, Heading2, Heading3, Image as ImageIcon, Italic, Link as LinkIcon, List, ListOrdered, MessageSquareQuote, Redo2, Strikethrough, Type, Underline as UnderlineIcon, Undo2 } from 'lucide-react';
+import { AlignCenter, AlignLeft, AlignRight, Bold, Braces, CirclePlus, Code2, Heading1, Heading2, Heading3, Image as ImageIcon, Italic, Link as LinkIcon, List, ListOrdered, MessageSquareQuote, Redo2, Strikethrough, Type, Underline as UnderlineIcon, Undo2 } from 'lucide-react';
 
 type ComposeRichTextEditorProps = {
   value: string;
@@ -23,6 +23,7 @@ type ComposeRichTextEditorProps = {
 };
 
 type ToolbarAction = {
+  id: string;
   label: string;
   icon: typeof AlignCenter;
   active?: boolean;
@@ -38,8 +39,10 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
   const [imageDialogOpen, setImageDialogOpen] = useState(false);
   const [imageUrl, setImageUrl] = useState('');
   const [imageAlt, setImageAlt] = useState('');
+  const [imageWidth, setImageWidth] = useState('100');
   const [imageError, setImageError] = useState('');
   const [alignmentVersion, setAlignmentVersion] = useState(0);
+  const [showMoreTools, setShowMoreTools] = useState(false);
 
   const editorRef = useRef<ReturnType<typeof useEditor>>(null);
   const editor = useEditor({
@@ -49,7 +52,14 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
       TextAlign.configure({ types: ['heading', 'paragraph'] }),
       Underline,
       Link.configure({ openOnClick: false, autolink: true, defaultProtocol: 'https' }),
-      Image.configure({ inline: false, allowBase64: false }),
+      Image.configure({
+        inline: false,
+        allowBase64: false,
+        HTMLAttributes: { style: 'max-width: 100%; height: auto;' },
+        renderHTML({ HTMLAttributes }) {
+          return ['img', { ...HTMLAttributes, style: `width: ${HTMLAttributes.width || 100}%; max-width: 100%; height: auto;` }];
+        },
+      }),
       Markdown,
 
     ],
@@ -143,29 +153,30 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
   void alignmentVersion;
 
   const actions: ToolbarAction[] = [
-    { label: t('clearFormatting'), icon: Type, run: () => editor.chain().focus().unsetAllMarks().clearNodes().run() },
-    { label: t('bold'), icon: Bold, active: editor.isActive('bold'), run: () => editor.chain().focus().toggleBold().run() },
-    { label: t('italic'), icon: Italic, active: editor.isActive('italic'), run: () => editor.chain().focus().toggleItalic().run() },
-    { label: t('underline'), icon: UnderlineIcon, active: editor.isActive('underline'), run: () => editor.chain().focus().toggleUnderline().run() },
-    { label: t('strikethrough'), icon: Strikethrough, active: editor.isActive('strike'), run: () => editor.chain().focus().toggleStrike().run() },
-    { label: t('inlineCode'), icon: Code2, active: editor.isActive('code'), run: () => editor.chain().focus().toggleCode().run() },
-    { label: t('link'), icon: LinkIcon, active: editor.isActive('link'), run: () => {
+    { id: 'clearFormatting', label: t('clearFormatting'), icon: Type, run: () => editor.chain().focus().unsetAllMarks().clearNodes().run() },
+    { id: 'bold', label: t('bold'), icon: Bold, active: editor.isActive('bold'), run: () => editor.chain().focus().toggleBold().run() },
+    { id: 'italic', label: t('italic'), icon: Italic, active: editor.isActive('italic'), run: () => editor.chain().focus().toggleItalic().run() },
+    { id: 'underline', label: t('underline'), icon: UnderlineIcon, active: editor.isActive('underline'), run: () => editor.chain().focus().toggleUnderline().run() },
+    { id: 'strikethrough', label: t('strikethrough'), icon: Strikethrough, active: editor.isActive('strike'), run: () => editor.chain().focus().toggleStrike().run() },
+    { id: 'inlineCode', label: t('inlineCode'), icon: Code2, active: editor.isActive('code'), run: () => editor.chain().focus().toggleCode().run() },
+    { id: 'link', label: t('link'), icon: LinkIcon, active: editor.isActive('link'), run: () => {
       setLinkUrl(editor.getAttributes('link').href || '');
       setLinkError('');
       setLinkDialogOpen(true);
     } },
-    { label: t('insertImage'), icon: ImageIcon, run: () => {
+    { id: 'insertImage', label: t('insertImage'), icon: ImageIcon, run: () => {
       setImageUrl('');
       setImageAlt('');
+      setImageWidth('100');
       setImageError('');
       setImageDialogOpen(true);
     } },
-    { label: t('heading1'), icon: Heading1, active: editor.isActive('heading', { level: 1 }), run: () => editor.chain().focus().toggleHeading({ level: 1 }).run() },
-    { label: t('heading2'), icon: Heading2, active: editor.isActive('heading', { level: 2 }), run: () => editor.chain().focus().toggleHeading({ level: 2 }).run() },
-    { label: t('heading3'), icon: Heading3, active: editor.isActive('heading', { level: 3 }), run: () => editor.chain().focus().toggleHeading({ level: 3 }).run() },
-    { label: t('bulletList'), icon: List, active: editor.isActive('bulletList'), run: () => editor.chain().focus().toggleBulletList().run() },
-    { label: t('numberedList'), icon: ListOrdered, active: editor.isActive('orderedList'), run: () => editor.chain().focus().toggleOrderedList().run() },
-    { label: t('codeBlock'), icon: Braces, active: editor.isActive('codeBlock'), run: () => {
+    { id: 'heading1', label: t('heading1'), icon: Heading1, active: editor.isActive('heading', { level: 1 }), run: () => editor.chain().focus().toggleHeading({ level: 1 }).run() },
+    { id: 'heading2', label: t('heading2'), icon: Heading2, active: editor.isActive('heading', { level: 2 }), run: () => editor.chain().focus().toggleHeading({ level: 2 }).run() },
+    { id: 'heading3', label: t('heading3'), icon: Heading3, active: editor.isActive('heading', { level: 3 }), run: () => editor.chain().focus().toggleHeading({ level: 3 }).run() },
+    { id: 'bulletList', label: t('bulletList'), icon: List, active: editor.isActive('bulletList'), run: () => editor.chain().focus().toggleBulletList().run() },
+    { id: 'numberedList', label: t('numberedList'), icon: ListOrdered, active: editor.isActive('orderedList'), run: () => editor.chain().focus().toggleOrderedList().run() },
+    { id: 'codeBlock', label: t('codeBlock'), icon: Braces, active: editor.isActive('codeBlock'), run: () => {
       const { from, to, empty } = editor.state.selection;
       if (empty) {
         editor.chain().focus().toggleCodeBlock().run();
@@ -175,10 +186,10 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
       if (!selectedText) return;
       editor.chain().focus().insertContentAt({ from, to }, { type: 'codeBlock', content: [{ type: 'text', text: selectedText }] }).run();
     } },
-    { label: t('blockquote'), icon: MessageSquareQuote, active: editor.isActive('blockquote'), run: () => editor.chain().focus().toggleBlockquote().run() },
-    { label: alignmentLabel, icon: AlignmentIcon, active: currentAlignment !== 'left', run: () => editor.chain().focus().setTextAlign(nextAlignment).run() },
-    { label: t('undo'), icon: Undo2, disabled: !editor.can().undo(), run: () => editor.chain().focus().undo().run() },
-    { label: t('redo'), icon: Redo2, disabled: !editor.can().redo(), run: () => editor.chain().focus().redo().run() },
+    { id: 'blockquote', label: t('blockquote'), icon: MessageSquareQuote, active: editor.isActive('blockquote'), run: () => editor.chain().focus().toggleBlockquote().run() },
+    { id: 'alignment', label: alignmentLabel, icon: AlignmentIcon, active: currentAlignment !== 'left', run: () => editor.chain().focus().setTextAlign(nextAlignment).run() },
+    { id: 'undo', label: t('undo'), icon: Undo2, disabled: !editor.can().undo(), run: () => editor.chain().focus().undo().run() },
+    { id: 'redo', label: t('redo'), icon: Redo2, disabled: !editor.can().redo(), run: () => editor.chain().focus().redo().run() },
   ];
 
 
@@ -194,7 +205,9 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
       setImageError(t('invalidImageUrl'));
       return;
     }
-    editor.chain().focus().setImage({ src: url, alt: imageAlt.trim() }).run();
+    const width = Number(imageWidth);
+    if (!Number.isInteger(width) || width < 1 || width > 100) return setImageError(t('invalidImageWidth'));
+    editor.chain().focus().setImage({ src: url, alt: imageAlt.trim(), width }).run();
     setImageDialogOpen(false);
   }
 
@@ -221,10 +234,19 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
 
   return <div className="overflow-hidden rounded-lg border border-control-border bg-surface transition-all focus-within:border-transparent focus-within:ring-2 focus-within:ring-search-focus dark:border-border-strong dark:bg-surface-raised">
     <div className="flex flex-wrap gap-1 bg-surface-raised p-2 dark:bg-surface-raised" role="toolbar" aria-label={t('toolbarLabel')}>
-      {actions.map(({ label: actionLabel, icon: Icon, active, disabled: actionDisabled, run }) => <button
-        key={actionLabel} type="button" onMouseDown={event => event.preventDefault()} onClick={run} disabled={disabled || actionDisabled}
-        aria-label={actionLabel} aria-pressed={active} title={actionLabel}
+      {actions.filter(action => ['bold', 'italic', 'underline', 'link', 'heading3', 'bulletList', 'numberedList', 'undo', 'redo'].includes(action.id)).map(({ id, label: actionLabel, icon: Icon, active, disabled: actionDisabled, run }) => <button
+        key={id} type="button" onMouseDown={event => event.preventDefault()} onClick={run} disabled={disabled || actionDisabled}
+        aria-label={actionLabel} aria-pressed={active}
+        title={actionLabel}
         className={`inline-flex h-9 w-9 items-center justify-center rounded-md p-0 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${active ? 'bg-surface text-accent dark:bg-border-strong' : 'text-muted hover:bg-surface hover:text-foreground dark:hover:bg-border-strong dark:hover:text-control'}`}
+      ><Icon className="h-4 w-4" aria-hidden="true" /></button>)}
+      <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => setShowMoreTools(open => !open)} aria-label={t(showMoreTools ? 'hideMoreTools' : 'showMoreTools')} aria-expanded={showMoreTools} title={t(showMoreTools ? 'hideMoreTools' : 'showMoreTools')} className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-accent-soft p-0 text-accent-soft-foreground transition-colors hover:bg-accent-soft/80 dark:bg-[var(--appearance-accent-soft)]/30 dark:text-[color-mix(in_srgb,var(--appearance-accent-soft-foreground),var(--appearance-accent-strong)_30%)]">
+        <CirclePlus className="h-4 w-4 transition-transform" aria-hidden="true" />
+      </button>
+      {actions.filter(action => !['bold', 'italic', 'underline', 'link', 'heading3', 'bulletList', 'numberedList', 'undo', 'redo'].includes(action.id)).map(({ id, label: actionLabel, icon: Icon, active, disabled: actionDisabled, run }) => <button
+        key={id} type="button" onMouseDown={event => event.preventDefault()} onClick={run} disabled={disabled || actionDisabled || !showMoreTools}
+        aria-label={actionLabel} aria-pressed={active} title={actionLabel}
+        className={`inline-flex h-9 w-9 items-center justify-center rounded-md p-0 transition-all disabled:cursor-not-allowed ${showMoreTools ? (active ? 'bg-surface text-accent dark:bg-border-strong' : 'text-muted hover:bg-surface hover:text-foreground dark:hover:bg-border-strong dark:hover:text-control') : 'hidden'}`}
       ><Icon className="h-4 w-4" aria-hidden="true" /></button>)}
     </div>
     <EditorContent editor={editor} />
@@ -235,6 +257,11 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
         <div>
           <label htmlFor="compose-image-url" className="block text-sm font-medium text-muted">{t('imageUrl')}</label>
           <input id="compose-image-url" type="text" inputMode="url" autoFocus value={imageUrl} onChange={event => { setImageUrl(event.target.value); setImageError(''); }} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); applyImage(); } }} placeholder={t('imageUrlPlaceholder')} className="mt-1 w-full rounded-lg border border-control-border bg-surface px-3 py-2 text-foreground outline-none focus:border-transparent focus:ring-2 focus:ring-search-focus dark:border-border-strong dark:bg-surface-raised" />
+          <label htmlFor="compose-image-width" className="mt-3 block text-sm font-medium text-muted">{t('imageWidth')}</label>
+          <div className="mt-1 flex items-center gap-2">
+            <input id="compose-image-width" type="number" min="1" max="100" step="1" value={imageWidth} onChange={event => { setImageWidth(event.target.value); setImageError(''); }} className="w-24 rounded-lg border border-control-border bg-surface px-3 py-2 text-foreground outline-none focus:border-transparent focus:ring-2 focus:ring-search-focus dark:border-border-strong dark:bg-surface-raised" />
+            <span className="text-sm text-muted">%</span>
+          </div>
           <label htmlFor="compose-image-alt" className="mt-3 block text-sm font-medium text-muted">{t('imageAlt')}</label>
           <input id="compose-image-alt" type="text" value={imageAlt} onChange={event => setImageAlt(event.target.value)} placeholder={t('imageAltPlaceholder')} className="mt-1 w-full rounded-lg border border-control-border bg-surface px-3 py-2 text-foreground outline-none focus:border-transparent focus:ring-2 focus:ring-search-focus dark:border-border-strong dark:bg-surface-raised" />
           {imageError && <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">{imageError}</p>}
