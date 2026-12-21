@@ -10,7 +10,7 @@ import 'katex/dist/katex.min.css';
 import { DOMSerializer } from '@tiptap/pm/model';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
-import { Bold, Braces, Code2, FunctionSquare, Heading1, Heading2, Heading3, Italic, Link as LinkIcon, List, ListOrdered, Redo2, Sigma, Strikethrough, Underline as UnderlineIcon, Undo2 } from 'lucide-react';
+import { Bold, Braces, Code2, Quote, FunctionSquare, Heading1, Heading2, Heading3, Italic, Link as LinkIcon, List, ListOrdered, Redo2, Sigma, Strikethrough, Underline as UnderlineIcon, Undo2 } from 'lucide-react';
 
 type ComposeRichTextEditorProps = {
   value: string;
@@ -54,7 +54,7 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
     editorProps: {
       attributes: {
         'aria-label': label,
-        class: 'min-h-64 px-4 py-3 text-foreground !outline-none focus:!outline-none sm:min-h-80 [&_a]:text-accent [&_a]:underline [&_code]:rounded [&_code]:bg-surface-raised [&_code]:px-1 [&_code]:font-mono [&_pre]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-surface-raised [&_pre]:p-3 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-sm [&_.tiptap-mathematics-render]:my-2 [&_.tiptap-mathematics-render[data-type=block-math]]:my-4 [&_.tiptap-mathematics-render[data-type=block-math]]:overflow-x-auto [&_h1]:my-4 [&_h1]:text-3xl [&_h1]:font-bold [&_h2]:my-3 [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:my-2 [&_h3]:text-xl [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-6',
+        class: 'min-h-64 px-4 py-3 text-foreground !outline-none focus:!outline-none sm:min-h-80 [&_a]:text-accent [&_a]:underline [&_blockquote]:my-3 [&_blockquote]:border-l-4 [&_blockquote]:border-border-strong [&_blockquote]:pl-4 [&_blockquote]:text-muted [&_code]:rounded [&_code]:bg-surface-raised [&_code]:px-1 [&_code]:font-mono [&_pre]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-surface-raised [&_pre]:p-3 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-sm [&_.tiptap-mathematics-render]:my-2 [&_.tiptap-mathematics-render[data-type=block-math]]:my-4 [&_.tiptap-mathematics-render[data-type=block-math]]:overflow-x-auto [&_h1]:my-4 [&_h1]:text-3xl [&_h1]:font-bold [&_h2]:my-3 [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:my-2 [&_h3]:text-xl [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-6',
       },
       transformPastedText: (text, plain) => {
         if (plain && /[`*_~\[\]#>-]|\n\s*\d+\.\s/.test(text)) {
@@ -101,6 +101,7 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
     { label: t('heading3'), icon: Heading3, active: editor.isActive('heading', { level: 3 }), run: () => editor.chain().focus().toggleHeading({ level: 3 }).run() },
     { label: t('bulletList'), icon: List, active: editor.isActive('bulletList'), run: () => editor.chain().focus().toggleBulletList().run() },
     { label: t('numberedList'), icon: ListOrdered, active: editor.isActive('orderedList'), run: () => editor.chain().focus().toggleOrderedList().run() },
+    { label: t('blockquote'), icon: Quote, active: editor.isActive('blockquote'), run: () => editor.chain().focus().toggleBlockquote().run() },
     { label: t('inlineEquation'), icon: Sigma, active: editor.isActive('inlineMath'), run: () => {
       const { from, to } = editor.state.selection;
       if (from !== to) {

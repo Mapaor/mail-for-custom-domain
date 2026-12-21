@@ -69,6 +69,7 @@
         "heading3": "Heading 3",
         "bulletList": "Bulleted list",
         "numberedList": "Numbered list",
+        "blockquote": "Quote block",
         "link": "Link",
         "undo": "Undo",
         "redo": "Redo",
