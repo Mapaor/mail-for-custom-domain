@@ -33,6 +33,7 @@
 
 :root[data-appearance="writer"] {
   --appearance-canvas: #f7f7f6;
+  --mail-message-background: var(--appearance-canvas);
   --appearance-surface: #ffffff;
   --appearance-surface-raised: #efefed;
   --appearance-foreground: #202222;
@@ -87,6 +88,7 @@
 
 :root.dark[data-appearance="writer"] {
   --appearance-canvas: #171918;
+  --mail-message-background: var(--appearance-canvas);
   --appearance-surface: #1e2120;
   --appearance-surface-raised: #282c2a;
   --appearance-foreground: #e8eae7;

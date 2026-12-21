@@ -1,6 +1,7 @@
 /* Compact, crisp surfaces with a teal accent. */
 :root[data-appearance="slate"] {
   --appearance-canvas: #edf2f4;
+  --mail-message-background: var(--appearance-canvas);
   --appearance-surface: #ffffff;
   --appearance-surface-raised: #e4ecef;
   --appearance-foreground: #172a35;
@@ -50,6 +51,7 @@
 
 :root.dark[data-appearance="slate"] {
   --appearance-canvas: #111e27;
+  --mail-message-background: var(--appearance-canvas);
   --appearance-surface: #1b2c36;
   --appearance-surface-raised: #28404b;
   --appearance-foreground: #f0f6f5;

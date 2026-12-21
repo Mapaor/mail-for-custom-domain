@@ -1,5 +1,6 @@
 :root {
   --appearance-canvas: #f9fafb;
+  --mail-message-background: var(--appearance-canvas);
   --appearance-surface: #ffffff;
   --appearance-surface-raised: #f3f4f6;
   --appearance-foreground: #111827;
@@ -48,6 +49,7 @@
 
 :root.dark {
   --appearance-canvas: #111827;
+  --mail-message-background: var(--appearance-canvas);
   --appearance-surface: #1f2937;
   --appearance-surface-raised: #374151;
   --appearance-foreground: #ffffff;
