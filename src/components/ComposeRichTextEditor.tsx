@@ -263,12 +263,12 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
   ><Icon className="h-4 w-4" aria-hidden="true" /></button>;
 
   const action = (id: string): ToolbarAction => actions.find(item => item.id === id)!;
-  const primaryIds = ['bold', 'italic', 'underline', 'link', 'heading3', 'bulletList', 'numberedList'];
+  const primaryIds = ['bold', 'italic', 'underline', 'link', 'insertImage', 'heading3', 'bulletList', 'numberedList'];
 
   return <div className="overflow-hidden rounded-lg border border-control-border bg-surface transition-all focus-within:border-transparent focus-within:ring-2 focus-within:ring-search-focus dark:border-border-strong dark:bg-surface-raised">
     <div className="flex flex-wrap gap-0.5 bg-surface-raised p-1 dark:bg-surface-raised sm:gap-1 sm:p-2" role="toolbar" aria-label={t('toolbarLabel')}>
       {toolbarButton(action('clearFormatting'))}
-      {(showMoreTools ? ['bold', 'italic', 'underline', 'strikethrough', 'inlineCode', 'link', 'heading1', 'heading2', 'heading3', 'bulletList', 'numberedList', 'codeBlock', 'blockquote', 'insertImage', 'alignment'] : primaryIds).map(id => toolbarButton(action(id)))}
+      {(showMoreTools ? ['bold', 'italic', 'underline', 'strikethrough', 'inlineCode', 'link', 'insertImage', 'heading1', 'heading2', 'heading3', 'bulletList', 'numberedList', 'codeBlock', 'blockquote', 'alignment'] : primaryIds).map(id => toolbarButton(action(id)))}
       <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => setShowMoreTools(open => !open)} aria-label={t(showMoreTools ? 'hideMoreTools' : 'showMoreTools')} aria-expanded={showMoreTools} title={t(showMoreTools ? 'hideMoreTools' : 'showMoreTools')} className="inline-flex h-9 w-9 items-center justify-center rounded-md p-0 text-muted transition-colors hover:bg-surface hover:text-foreground dark:hover:bg-border-strong dark:hover:text-control">
         {showMoreTools ? <CircleMinus className="h-4 w-4" aria-hidden="true" /> : <CirclePlus className="h-4 w-4" aria-hidden="true" />}
       </button>
