@@ -32,13 +32,15 @@ export default async function SignUpPage() {
               alt={t('organizationLogo', { domain: APEX_DOMAIN })}
               width={240}
               height={72}
-              className={`${shouldUseBiggerOrganizationLogo ? 'h-24' : 'h-14'} w-auto mx-auto mb-4`}
+              className={`${shouldUseBiggerOrganizationLogo ? 'h-24 mb-2' : 'h-14 mb-1'} w-auto mx-auto`}
             />
           )}
           {!shouldUseBiggerOrganizationLogo && <h1 className="text-4xl font-bold text-foreground mb-2">{APEX_DOMAIN}</h1>}
-          <p className="text-muted dark:text-subtle">
-            {registrationEnabled ? t('signUpSubtitle') : t('registrationStatus')}
-          </p>
+          {!shouldUseBiggerOrganizationLogo && (
+            <p className="text-muted dark:text-subtle">
+              {registrationEnabled ? t('signUpSubtitle') : t('registrationStatus')}
+            </p>
+          )}
         </div>
 
         {/* Conditionally render based on server-side check */}

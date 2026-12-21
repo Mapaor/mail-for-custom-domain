@@ -78,11 +78,11 @@ export default function SignInForm({
               alt={t('organizationLogo', { domain: apexDomain })}
               width={240}
               height={72}
-              className={`${useBiggerOrganizationLogo ? 'h-24' : 'h-14'} w-auto mx-auto mb-4`}
+              className={`${useBiggerOrganizationLogo ? 'h-24 mb-2' : 'h-14 mb-1'} w-auto mx-auto`}
             />
           )}
           {!useBiggerOrganizationLogo && <h1 className="text-4xl font-bold text-foreground mb-2">{apexDomain}</h1>}
-          <p className="text-muted dark:text-subtle">{t('signInSubtitle')}</p>
+          {!useBiggerOrganizationLogo && <p className="text-muted dark:text-subtle">{t('signInSubtitle')}</p>}
         </div>
 
         {/* Sign In Form */}
