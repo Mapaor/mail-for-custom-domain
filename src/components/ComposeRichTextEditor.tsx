@@ -58,12 +58,8 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
             ...this.parent?.(),
             width: {
               default: 100,
-              parseHTML: element => Number.parseInt(element.getAttribute('data-width-percent') || '100', 10),
-              renderHTML: attributes => ({
-                'data-width-percent': String(attributes.width),
-                width: `${attributes.width}%`,
-                style: `width: ${attributes.width}%; max-width: 100%; height: auto;`,
-              }),
+              parseHTML: element => Number.parseInt(element.getAttribute('width') || '100', 10),
+              renderHTML: attributes => ({ width: `${attributes.width}%` }),
             },
           };
         },
@@ -99,7 +95,7 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
       },
       attributes: {
         'aria-label': label,
-        class: 'min-h-64 px-4 py-3 text-foreground !outline-none focus:!outline-none sm:min-h-80 [&_[style*=text-align]]:text-inherit [&_a]:text-accent [&_a]:underline [&_blockquote]:my-3 [&_blockquote]:border-l-4 [&_blockquote]:border-border-strong [&_blockquote]:pl-4 [&_blockquote]:text-muted [&_code]:rounded [&_code]:bg-surface-raised [&_code]:px-1 [&_code]:font-mono [&_pre]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-surface-raised [&_pre]:p-3 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-sm [&_img]:my-3 [&_img]:max-w-full [&_img]:rounded [&_h1]:my-4 [&_h1]:text-3xl [&_h1]:font-bold [&_h2]:my-3 [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:my-2 [&_h3]:text-xl [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-6',
+        class: 'min-h-64 px-4 py-3 text-foreground !outline-none focus:!outline-none sm:min-h-80 [&_[style*=text-align]]:text-inherit [&_a]:text-accent [&_a]:underline [&_blockquote]:my-3 [&_blockquote]:border-l-4 [&_blockquote]:border-border-strong [&_blockquote]:pl-4 [&_blockquote]:text-muted [&_code]:rounded [&_code]:bg-surface-raised [&_code]:px-1 [&_code]:font-mono [&_pre]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-surface-raised [&_pre]:p-3 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-sm [&_img]:my-3 [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded [&_h1]:my-4 [&_h1]:text-3xl [&_h1]:font-bold [&_h2]:my-3 [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:my-2 [&_h3]:text-xl [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-6',
       },
       transformPastedHTML: html => {
         const template = document.createElement('template');
