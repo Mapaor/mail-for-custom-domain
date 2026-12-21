@@ -172,7 +172,7 @@
 }
 
 :root[data-appearance="harbor"] .appearance-mail-detail article:has(> div > button[aria-expanded="false"]) > div {
-  opacity: 0.65;
+  opacity: 0.45;
 }
 
 :root[data-appearance="harbor"] .appearance-mail-subject {
