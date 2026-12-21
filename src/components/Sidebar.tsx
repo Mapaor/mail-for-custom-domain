@@ -4,7 +4,7 @@ import Link from 'next/link';
 import OrganizationLogo from '@/components/OrganizationLogo';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import MobileMenuContext from '@/components/MobileMenuContext';
 import AppIcon from '@/components/AppIcon';
 import { useAppearance } from '@/contexts/AppearanceContext';
@@ -58,6 +58,12 @@ export default function Sidebar({
   const otherInboxesOpen = otherInboxesManuallyOpen?.pathname === pathname
     ? otherInboxesManuallyOpen.open
     : defaultOtherInboxesOpen;
+  const activeOtherInboxRef = useRef<HTMLAnchorElement>(null);
+
+  useEffect(() => {
+    if (!isOtherInboxPage || !otherInboxesOpen) return;
+    activeOtherInboxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [isOtherInboxPage, otherInboxesOpen, pathname]);
 
   useEffect(() => {
     async function loadProfile() {
@@ -126,6 +132,7 @@ export default function Sidebar({
     return (
       <li key={item.href}>
         <Link
+          ref={active && otherNavItems.some((navItem) => navItem.href === item.href) ? activeOtherInboxRef : undefined}
           href={item.href}
           onClick={closeMobileMenu}
           aria-current={active ? 'page' : undefined}
