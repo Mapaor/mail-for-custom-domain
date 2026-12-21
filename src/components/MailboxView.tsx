@@ -387,7 +387,7 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
               </div>
               </ToolbarGroup>
             </div>
-            <h2 className={`appearance-heading break-words px-4 py-4 text-lg text-foreground sm:px-6 sm:text-xl [[data-appearance]:not([data-appearance=default])_&]:px-3 [[data-appearance]:not([data-appearance=default])_&]:py-3 ${appearance === 'default' ? '' : 'appearance-mail-subject'}`}>{detail.conversation.subject}</h2>
+            <h2 className={`appearance-heading break-words px-3 py-4 text-lg text-foreground sm:px-4 sm:text-xl [[data-appearance]:not([data-appearance=default])_&]:px-3 [[data-appearance]:not([data-appearance=default])_&]:py-3 ${appearance === 'default' ? '' : 'appearance-mail-subject'}`}>{detail.conversation.subject}</h2>
           </div>
           <div className="flex flex-1 flex-col gap-3">
             {loaded.current?.id === selected && loaded.current.offset > 0 && <button type="button" className="w-full px-4 py-3 text-left text-sm font-medium text-accent hover:bg-accent-soft disabled:opacity-50 dark:hover:bg-surface-raised/20 sm:px-6 [[data-appearance]:not([data-appearance=default])_&]:rounded-[var(--appearance-control-radius)] [[data-appearance]:not([data-appearance=default])_&]:dark:hover:bg-accent-soft" disabled={busy} onClick={() => void load(selected, true)}>{t('conversation.loadOlder')}</button>}
@@ -395,7 +395,7 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
               const isExpanded = expanded.has(message.id);
               const replyHref = composeLink('reply', message, addresses(message.recipients?.from)[0] || message.from_email);
               return <article id={`message-${message.id}`} key={message.id} className="bg-surface last:flex-1">
-                <div className="flex items-start gap-2 px-4 py-2 sm:px-6">
+                <div className="flex items-start gap-2 px-3 py-2 sm:px-4">
                   <button type="button" className="min-w-0 flex-1 text-left" aria-expanded={isExpanded} onClick={() => setExpanded(old => { const next = new Set(old); if (next.has(message.id)) next.delete(message.id); else next.add(message.id); return next; })}>
                     <span className="flex items-center gap-2"><span className="min-w-0 truncate text-sm font-semibold text-foreground">{(() => {
                       const sender = message.recipients?.from?.[0];
@@ -433,7 +433,7 @@ export default function MailboxView({ folder, headerProps }: { folder: Folder; h
                     <button type="button" className={iconButton} onClick={() => setExpanded(old => { const next = new Set(old); if (next.has(message.id)) next.delete(message.id); else next.add(message.id); return next; })} aria-label={isExpanded ? t('detail.close') : t('conversation.messageNumber', { count: index + 1 })} aria-expanded={isExpanded}>{isExpanded ? <AppIcon name="collapse" className="h-[18px] w-[18px]" /> : <AppIcon name="expand" className="h-[18px] w-[18px]" />}</button>
                   </div>
                 </div>
-                {isExpanded && <div className="px-4 py-4 sm:px-6">
+                {isExpanded && <div className="px-3 py-4 sm:px-4">
                   {message.html_body && /<\/?[a-z][^>]*>/i.test(message.html_body) ? <MailHtmlFrame email={message} title={t('conversation.messageNumber', { count: index + 1 })} className="w-full border-0 bg-transparent" appearance={appearance} /> : <p className="whitespace-pre-wrap break-words text-sm text-foreground dark:text-control [[data-appearance]:not([data-appearance=default])_&]:text-foreground">{message.html_body || message.body}</p>}
                   {!!message.attachments?.length && <div className="mt-4 border-t border-border pt-4">
                     <div className="flex items-center gap-2 text-sm font-medium text-control dark:text-muted [[data-appearance]:not([data-appearance=default])_&]:text-muted"><AppIcon name="attachment" className="h-4 w-4" />{t('detail.attachments', { count: message.attachments.length })}</div>
