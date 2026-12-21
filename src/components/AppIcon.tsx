@@ -133,5 +133,11 @@ export default function AppIcon({ name, ...props }: AppIconProps) {
   const Icon = appearance === 'default'
     ? defaultIcons[name]
     : iconOverrides[appearance][name] ?? defaultIcons[name];
+
+  if (typeof Icon !== 'function') {
+    console.error(`Invalid icon component for "${name}" in appearance "${appearance}"`, Icon);
+    return null;
+  }
+
   return <Icon {...props} />;
 }

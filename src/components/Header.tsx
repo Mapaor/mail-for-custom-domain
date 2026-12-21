@@ -30,7 +30,6 @@ export default function Header({
   const { toggleTheme } = useTheme();
   const t = useTranslations('Dashboard');
 
-  console.log('Header rendered');
 
   return (
     <header className="appearance-page-header bg-surface border-b border-outline px-4 sm:px-6 lg:px-8 py-3 sm:py-4 flex items-center justify-between">
