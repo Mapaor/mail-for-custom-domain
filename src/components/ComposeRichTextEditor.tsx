@@ -173,8 +173,8 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
 
   const currentAlignment = editor.getAttributes('paragraph').textAlign || editor.getAttributes('heading').textAlign || 'left';
   const nextAlignment = currentAlignment === 'left' ? 'center' : currentAlignment === 'center' ? 'right' : 'left';
-  const AlignmentIcon = nextAlignment === 'left' ? AlignLeft : nextAlignment === 'center' ? AlignCenter : AlignRight;
-  const alignmentLabel = t(`align${nextAlignment.charAt(0).toUpperCase()}${nextAlignment.slice(1)}`);
+  const AlignmentIcon = currentAlignment === 'left' ? AlignLeft : currentAlignment === 'center' ? AlignCenter : AlignRight;
+  const alignmentLabel = t(`align${currentAlignment.charAt(0).toUpperCase()}${currentAlignment.slice(1)}`);
   void alignmentVersion;
 
   const actions: ToolbarAction[] = [
