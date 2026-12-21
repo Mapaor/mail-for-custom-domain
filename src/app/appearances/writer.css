@@ -213,6 +213,14 @@
   background: var(--appearance-canvas);
 }
 
+:root[data-appearance="writer"] .appearance-mail-row:not([aria-current="true"]):not([aria-selected="true"]):not([data-active="true"]):has(.appearance-mail-status) {
+  background: #f0f1ef;
+}
+
+:root.dark[data-appearance="writer"] .appearance-mail-row:not([aria-current="true"]):not([aria-selected="true"]):not([data-active="true"]):has(.appearance-mail-status) {
+  background: #282c2a;
+}
+
 :root[data-appearance="writer"] .appearance-mail-row:is([aria-current="true"], [aria-selected="true"], [data-active="true"]) {
   background: var(--appearance-accent-soft);
   box-shadow: inset 2px 0 var(--appearance-accent);

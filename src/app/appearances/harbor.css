@@ -144,6 +144,14 @@
   background: var(--appearance-canvas);
 }
 
+:root[data-appearance="harbor"] .appearance-mail-row:not([aria-current="true"]):not([aria-selected="true"]):not([data-active="true"]):has(.appearance-mail-status) {
+  background: var(--appearance-accent-soft);
+}
+
+:root[data-appearance="harbor"] .appearance-mail-row:not([aria-current="true"]):not([aria-selected="true"]):not([data-active="true"]):not(:has(.appearance-mail-status)) :is(.appearance-mail-meta, .appearance-mail-subject, .appearance-mail-preview) {
+  color: var(--appearance-dim);
+}
+
 :root[data-appearance="harbor"] .appearance-mail-row:is([aria-current="true"], [aria-selected="true"], [data-active="true"]) {
   background: var(--appearance-accent-soft);
   box-shadow: inset 3px 0 var(--appearance-accent);
