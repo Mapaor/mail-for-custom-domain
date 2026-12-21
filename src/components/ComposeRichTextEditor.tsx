@@ -166,30 +166,30 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
     </div>
     <EditorContent editor={editor} />
     {mathDialog && <div className="fixed inset-0 z-50 flex items-center justify-center bg-overlay/60 p-4" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) { mathPosition.current = null; setMathDialog(null); } }}>
-      <form role="dialog" aria-modal="true" aria-labelledby="compose-math-title" onSubmit={applyMath} className="w-full max-w-sm space-y-3 rounded-xl border border-border bg-surface p-4 text-foreground shadow-xl dark:bg-surface-raised">
+      <div role="dialog" aria-modal="true" aria-labelledby="compose-math-title" className="w-full max-w-sm space-y-3 rounded-xl border border-border bg-surface p-4 text-foreground shadow-xl dark:bg-surface-raised">
         <h2 id="compose-math-title" className="text-base font-semibold">{t(mathDialog === 'inline' ? 'inlineEquation' : 'blockEquation')}</h2>
         <label htmlFor="compose-math-latex" className="sr-only">{t('equationLatex')}</label>
-        <input id="compose-math-latex" autoFocus value={mathLatex} onChange={event => setMathLatex(event.target.value)} placeholder={t('equationPlaceholder')} className="w-full rounded-lg border border-control-border bg-surface px-3 py-2 font-mono text-sm text-foreground outline-none focus:border-transparent focus:ring-2 focus:ring-search-focus dark:border-border-strong dark:bg-surface-raised" />
+        <input id="compose-math-latex" autoFocus value={mathLatex} onChange={event => setMathLatex(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); applyMath(event as unknown as React.FormEvent<HTMLFormElement>); } }} placeholder={t('equationPlaceholder')} className="w-full rounded-lg border border-control-border bg-surface px-3 py-2 font-mono text-sm text-foreground outline-none focus:border-transparent focus:ring-2 focus:ring-search-focus dark:border-border-strong dark:bg-surface-raised" />
         <div className="flex justify-end gap-2">
           <button type="button" onClick={() => { mathPosition.current = null; setMathDialog(null); }} className="rounded-lg border border-control-border px-3 py-2 text-sm text-muted hover:bg-surface-raised">{t('cancel')}</button>
-          <button type="submit" disabled={!mathLatex.trim()} className="rounded-lg bg-action px-3 py-2 text-sm font-medium text-accent-foreground hover:bg-action-hover disabled:opacity-50">{t('insertEquation')}</button>
+          <button type="button" onClick={() => applyMath({ preventDefault() {} } as React.FormEvent<HTMLFormElement>)} disabled={!mathLatex.trim()} className="rounded-lg bg-action px-3 py-2 text-sm font-medium text-accent-foreground hover:bg-action-hover disabled:opacity-50">{t('insertEquation')}</button>
         </div>
-      </form>
+      </div>
     </div>}
     {linkDialogOpen && <div className="fixed inset-0 z-50 flex items-center justify-center bg-overlay/60 p-4" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setLinkDialogOpen(false); }}>
-      <form role="dialog" aria-modal="true" aria-labelledby="compose-link-title" onSubmit={applyLink} className="w-full max-w-md space-y-4 rounded-xl border border-border bg-surface p-5 text-foreground shadow-xl dark:bg-surface-raised">
+      <div role="dialog" aria-modal="true" aria-labelledby="compose-link-title" className="w-full max-w-md space-y-4 rounded-xl border border-border bg-surface p-5 text-foreground shadow-xl dark:bg-surface-raised">
         <div>
           <h2 id="compose-link-title" className="text-lg font-semibold">{t('linkDialogTitle')}</h2>
           <label htmlFor="compose-link-url" className="mt-3 block text-sm font-medium text-muted">{t('linkUrl')}</label>
-          <input id="compose-link-url" type="url" inputMode="url" autoFocus value={linkUrl} onChange={event => { setLinkUrl(event.target.value); setLinkError(''); }} placeholder={t('linkPlaceholder')} className="mt-1 w-full rounded-lg border border-control-border bg-surface px-3 py-2 text-foreground outline-none focus:border-transparent focus:ring-2 focus:ring-search-focus dark:border-border-strong dark:bg-surface-raised" />
+          <input id="compose-link-url" type="url" inputMode="url" autoFocus value={linkUrl} onChange={event => { setLinkUrl(event.target.value); setLinkError(''); }} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); applyLink(event as unknown as React.FormEvent<HTMLFormElement>); } }} placeholder={t('linkPlaceholder')} className="mt-1 w-full rounded-lg border border-control-border bg-surface px-3 py-2 text-foreground outline-none focus:border-transparent focus:ring-2 focus:ring-search-focus dark:border-border-strong dark:bg-surface-raised" />
           {linkError && <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">{linkError}</p>}
         </div>
         <div className="flex justify-end gap-2">
           {editor.isActive('link') && <button type="button" onClick={() => { editor.chain().focus().extendMarkRange('link').unsetLink().run(); setLinkDialogOpen(false); }} className="mr-auto rounded-lg px-3 py-2 text-sm text-muted hover:bg-surface-raised">{t('removeLink')}</button>}
           <button type="button" onClick={() => setLinkDialogOpen(false)} className="rounded-lg border border-control-border px-3 py-2 text-sm text-muted hover:bg-surface-raised">{t('cancel')}</button>
-          <button type="submit" className="rounded-lg bg-action px-3 py-2 text-sm font-medium text-accent-foreground hover:bg-action-hover">{t('applyLink')}</button>
+          <button type="button" onClick={() => applyLink({ preventDefault() {} } as React.FormEvent<HTMLFormElement>)} className="rounded-lg bg-action px-3 py-2 text-sm font-medium text-accent-foreground hover:bg-action-hover">{t('applyLink')}</button>
         </div>
-      </form>
+      </div>
     </div>}
   </div>;
 }
