@@ -9,13 +9,15 @@ import { Mail, Lock, AlertCircle, Eye, EyeOff } from 'lucide-react';
 
 type SignInFormProps = {
   apexDomain: string;
-  organizationLogoPath: string;
+  organizationLogoDarkPath: string;
+  organizationLogoLightPath: string;
   showOrganizationLogo: boolean;
 };
 
 export default function SignInForm({
   apexDomain,
-  organizationLogoPath,
+  organizationLogoDarkPath,
+  organizationLogoLightPath,
   showOrganizationLogo,
 }: SignInFormProps) {
   const t = useTranslations('Auth');
@@ -68,14 +70,22 @@ export default function SignInForm({
         {/* Logo/Header */}
         <div className="text-center mb-8">
           {showOrganizationLogo && (
-            <Image
-              src={organizationLogoPath}
-              alt={t('organizationLogo', { domain: apexDomain })}
-              width={240}
-              height={72}
-              className="h-14 w-auto mx-auto mb-4"
-              priority
-            />
+            <picture>
+              {organizationLogoDarkPath && (
+                <source media="(prefers-color-scheme: dark)" srcSet={organizationLogoDarkPath} />
+              )}
+              {organizationLogoLightPath && (
+                <source media="(prefers-color-scheme: light)" srcSet={organizationLogoLightPath} />
+              )}
+              <Image
+                src={organizationLogoLightPath || organizationLogoDarkPath}
+                alt={t('organizationLogo', { domain: apexDomain })}
+                width={240}
+                height={72}
+                className="h-14 w-auto mx-auto mb-4"
+                priority
+              />
+            </picture>
           )}
           <h1 className="text-4xl font-bold text-foreground mb-2">{apexDomain}</h1>
           <p className="text-muted dark:text-subtle">{t('signInSubtitle')}</p>

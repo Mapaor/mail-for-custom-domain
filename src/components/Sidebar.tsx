@@ -12,7 +12,8 @@ import type { Profile } from '@/lib/types/auth';
 
 type SidebarProps = {
   apexDomain: string;
-  organizationLogoPath: string;
+  organizationLogoDarkPath: string;
+  organizationLogoLightPath: string;
   showOrganizationLogo: boolean;
 };
 
@@ -32,7 +33,8 @@ const parseJsonResponse = async <T,>(response: Response): Promise<T | null> => {
 
 export default function Sidebar({
   apexDomain,
-  organizationLogoPath,
+  organizationLogoDarkPath,
+  organizationLogoLightPath,
   showOrganizationLogo,
 }: SidebarProps) {
   const pathname = usePathname();
@@ -162,14 +164,22 @@ export default function Sidebar({
       <div className={`appearance-sidebar-header appearance-sidebar-padding border-b border-outline flex ${showOrganizationLogo ? 'flex-col items-start' : 'items-center'} justify-between gap-3`}>
         {showOrganizationLogo && (
           <div className="max-w-28">
-            <Image
-              src={organizationLogoPath}
-              alt={t('sidebar.organizationLogo', {domain: apexDomain})}
-              height={140}
-              width={240}
-              className="h-auto max-h-12 w-auto max-w-full object-contain"
-              priority
-            />
+            <picture>
+              {organizationLogoDarkPath && (
+                <source media="(prefers-color-scheme: dark)" srcSet={organizationLogoDarkPath} />
+              )}
+              {organizationLogoLightPath && (
+                <source media="(prefers-color-scheme: light)" srcSet={organizationLogoLightPath} />
+              )}
+              <Image
+                src={organizationLogoLightPath || organizationLogoDarkPath}
+                alt={t('sidebar.organizationLogo', {domain: apexDomain})}
+                height={140}
+                width={240}
+                className="h-auto max-h-12 w-auto max-w-full object-contain"
+                priority
+              />
+            </picture>
           </div>
         )}
         <div className="min-w-0">
