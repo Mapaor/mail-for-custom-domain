@@ -159,15 +159,9 @@ export default function Sidebar({
       <aside className={`appearance-sidebar w-64 bg-surface border-r border-outline flex flex-col fixed lg:static inset-y-0 left-0 z-50 transform transition-transform duration-300 ease-in-out ${
         isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
       }`}>
-      <div className={`appearance-sidebar-header appearance-sidebar-padding border-b border-outline flex items-center justify-between gap-3 ${showOrganizationLogo ? 'items-center' : ''}`}>
-        <div className="min-w-0">
-          <h1 className="appearance-sidebar-title appearance-heading text-xl font-semibold text-foreground">{apexDomain}</h1>
-          {!showOrganizationLogo && (
-            <p className="appearance-sidebar-subtitle text-sm text-muted mt-1">{t('sidebar.mailDashboard')}</p>
-          )}
-        </div>
+      <div className={`appearance-sidebar-header appearance-sidebar-padding border-b border-outline flex ${showOrganizationLogo ? 'flex-col items-start' : 'items-center'} justify-between gap-3`}>
         {showOrganizationLogo && (
-          <div className="shrink-0 max-w-28">
+          <div className="max-w-28">
             <Image
               src={organizationLogoPath}
               alt={t('sidebar.organizationLogo', {domain: apexDomain})}
@@ -178,6 +172,12 @@ export default function Sidebar({
             />
           </div>
         )}
+        <div className="min-w-0">
+          <h1 className="appearance-sidebar-title appearance-heading text-xl font-semibold text-foreground">{apexDomain}</h1>
+          {!showOrganizationLogo && (
+            <p className="appearance-sidebar-subtitle text-sm text-muted mt-1">{t('sidebar.mailDashboard')}</p>
+          )}
+        </div>
         {/* Close button for mobile */}
         <button
           onClick={closeMobileMenu}
