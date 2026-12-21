@@ -350,6 +350,18 @@
     padding: 0.5rem var(--appearance-mail-detail-padding-x);
   }
 
+  :root[data-appearance="writer"] .appearance-mail-toolbar {
+    gap: 0.25rem;
+  }
+
+  :root[data-appearance="writer"] .appearance-mail-toolbar-group {
+    gap: 0;
+  }
+
+  :root[data-appearance="writer"] .appearance-mail-toolbar .appearance-icon-control {
+    padding: 0.375rem;
+  }
+
   :root[data-appearance="writer"] .appearance-form-panel:is(.appearance-panel, :not(form)) {
     padding: 1rem;
   }
