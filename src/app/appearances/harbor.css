@@ -252,6 +252,58 @@
   border-bottom: 0;
 }
 
+:root[data-appearance="harbor"] .appearance-danger-zone {
+  border-color: #c78f8f;
+}
+
+:root[data-appearance="harbor"] .appearance-danger-heading {
+  color: #9f4d4d;
+}
+
+:root[data-appearance="harbor"] .appearance-danger-action {
+  background: #a34e4e;
+  color: #fff;
+}
+
+:root[data-appearance="harbor"] .appearance-danger-action:hover {
+  background: #8d3f3f;
+}
+
+:root[data-appearance="harbor"] .appearance-danger-warning {
+  background: #f9eeee;
+  border-color: #dfbdbd;
+}
+
+:root[data-appearance="harbor"] :is(.appearance-danger-warning-title, .appearance-danger-warning-text) {
+  color: #844141;
+}
+
+:root.dark[data-appearance="harbor"] .appearance-danger-zone {
+  border-color: #744e4e;
+}
+
+:root.dark[data-appearance="harbor"] .appearance-danger-heading {
+  color: #c58a8a;
+}
+
+:root.dark[data-appearance="harbor"] .appearance-danger-action {
+  background: #713e3e;
+  color: #f5eeee;
+}
+
+:root.dark[data-appearance="harbor"] .appearance-danger-action:hover {
+  background: #895050;
+}
+
+:root.dark[data-appearance="harbor"] .appearance-danger-warning {
+  background: #302525;
+  border-color: #744e4e;
+}
+
+:root.dark[data-appearance="harbor"] :is(.appearance-danger-warning-title, .appearance-danger-warning-text) {
+  color: #d4a3a3;
+}
+
 :root[data-appearance="harbor"] .appearance-data-table {
   border-collapse: collapse;
 }
