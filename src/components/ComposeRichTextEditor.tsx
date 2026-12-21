@@ -70,7 +70,7 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
     { label: 'Redo', icon: Redo2, disabled: !editor.can().redo(), run: () => editor.chain().focus().redo().run() },
   ];
 
-  return <div className="overflow-hidden rounded-lg border border-control-border bg-surface dark:border-border-strong dark:bg-surface-raised">
+  return <div className="overflow-hidden rounded-lg border border-control-border bg-surface transition-all focus-within:border-transparent focus-within:ring focus-within:ring-search-focus dark:border-border-strong dark:bg-surface-raised">
     <div className="flex flex-wrap gap-1 border-b border-border bg-surface-raised p-2 dark:bg-surface-raised" role="toolbar" aria-label="Text formatting">
       {actions.map(({ label: actionLabel, icon: Icon, active, disabled: actionDisabled, run }) => <button
         key={actionLabel} type="button" onMouseDown={event => event.preventDefault()} onClick={run} disabled={disabled || actionDisabled}

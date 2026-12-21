@@ -234,7 +234,7 @@ function ComposeForm() {
     }
   }
 
-  const inputClass = 'w-full rounded-lg border border-control-border bg-surface px-4 py-2 text-foreground outline-none transition-all placeholder-subtle focus:border-transparent focus:ring-2 focus:ring-search-focus dark:border-border-strong dark:bg-surface-raised dark:placeholder-subtle';
+  const inputClass = 'w-full rounded-lg border border-control-border bg-surface px-4 py-2 text-foreground outline-none transition-all placeholder-subtle focus:border-transparent focus:ring focus:ring-search-focus dark:border-border-strong dark:bg-surface-raised dark:placeholder-subtle';
   const labelClass = 'mb-2 block text-sm font-medium text-muted';
   return <div className="flex h-full flex-col">
     <Header title={isForward ? (action === 'forward-all' ? 'Forward all' : 'Forward') : t(source ? 'compose.replyTitle' : 'compose.title')} />
