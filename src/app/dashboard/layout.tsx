@@ -1,4 +1,5 @@
 import Sidebar from '@/components/Sidebar';
+import MobileMenuProvider from '@/components/MobileMenuProvider';
 import {
   organizationLogoDarkPath,
   organizationLogoLightPath,
@@ -14,17 +15,19 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex h-screen bg-canvas">
-      <Sidebar
-        apexDomain={APEX_DOMAIN}
-        organizationLogoDarkPath={organizationLogoDarkPath}
-        organizationLogoLightPath={organizationLogoLightPath}
-        showOrganizationLogo={shouldShowOrganizationLogo}
-        useBiggerOrganizationLogo={shouldUseBiggerOrganizationLogo}
-      />
-      <main className="flex-1 overflow-hidden lg:ml-0">
-        {children}
-      </main>
-    </div>
+    <MobileMenuProvider>
+      <div className="flex h-screen bg-canvas">
+        <Sidebar
+          apexDomain={APEX_DOMAIN}
+          organizationLogoDarkPath={organizationLogoDarkPath}
+          organizationLogoLightPath={organizationLogoLightPath}
+          showOrganizationLogo={shouldShowOrganizationLogo}
+          useBiggerOrganizationLogo={shouldUseBiggerOrganizationLogo}
+        />
+        <main className="flex-1 overflow-hidden lg:ml-0">
+          {children}
+        </main>
+      </div>
+    </MobileMenuProvider>
   );
 }

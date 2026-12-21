@@ -3,6 +3,8 @@
 import AppIcon from '@/components/AppIcon';
 import { useTranslations } from 'next-intl';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useContext } from 'react';
+import MobileMenuContext from '@/components/MobileMenuContext';
 
 interface HeaderProps {
   title: string;
@@ -28,14 +30,26 @@ export default function Header({
   notificationError,
 }: HeaderProps) {
   const { toggleTheme } = useTheme();
+  const mobileMenu = useContext(MobileMenuContext);
   const t = useTranslations('Dashboard');
-
 
   return (
     <header className="appearance-page-header bg-surface border-b border-outline px-4 sm:px-6 lg:px-8 py-3 sm:py-4 flex items-center justify-between">
-      <h2 className="appearance-page-title ml-14 text-lg sm:text-xl lg:text-2xl appearance-heading font-semibold text-foreground lg:ml-0">{title}</h2>
+      <div className="flex min-w-0 items-center gap-3">
+        {mobileMenu && (
+          <button
+            type="button"
+            onClick={mobileMenu.open}
+            className="appearance-sidebar-mobile-open lg:hidden shrink-0 p-2 bg-surface border border-outline appearance-icon-control"
+            aria-label={t('sidebar.openMenu')}
+          >
+            <AppIcon name="menu" className="w-6 h-6 text-control" />
+          </button>
+        )}
+        <h2 className="appearance-page-title min-w-0 text-lg sm:text-xl lg:text-2xl appearance-heading font-semibold text-foreground">{title}</h2>
+      </div>
       
-      <div className="appearance-page-actions flex items-center gap-2 sm:gap-3">
+      <div className="appearance-page-actions flex shrink-0 items-center gap-2 sm:gap-3">
         {onEnableNotifications && (
           <button
             onClick={onEnableNotifications}
