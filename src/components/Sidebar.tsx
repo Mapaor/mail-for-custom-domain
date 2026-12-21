@@ -47,7 +47,9 @@ export default function Sidebar({
   const { appearance } = useAppearance();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
-  const [otherInboxesOpen, setOtherInboxesOpen] = useState(false);
+  const [otherInboxesManuallyOpen, setOtherInboxesManuallyOpen] = useState<boolean | null>(null);
+  const isOtherInboxPage = ['/dashboard/trash', '/dashboard/archived', '/dashboard/starred'].includes(pathname);
+  const otherInboxesOpen = otherInboxesManuallyOpen ?? isOtherInboxPage;
 
   useEffect(() => {
     async function loadProfile() {
@@ -130,7 +132,7 @@ export default function Sidebar({
 
   const otherInboxes = (
     <li className="appearance-sidebar-other-inboxes">
-      <button type="button" onClick={() => setOtherInboxesOpen((open) => !open)} aria-expanded={otherInboxesOpen} aria-controls={otherInboxesOpen ? 'sidebar-other-inboxes' : undefined} className="appearance-nav-item appearance-sidebar-toggle flex w-full items-center gap-3 text-control hover:bg-control-hover">
+      <button type="button" onClick={() => setOtherInboxesManuallyOpen((open) => !(open ?? isOtherInboxPage))} aria-expanded={otherInboxesOpen} aria-controls={otherInboxesOpen ? 'sidebar-other-inboxes' : undefined} className="appearance-nav-item appearance-sidebar-toggle flex w-full items-center gap-3 text-control hover:bg-control-hover">
         <AppIcon name={otherInboxesOpen ? 'chevronDown' : 'chevronRight'} className="appearance-sidebar-chevron h-4 w-4 shrink-0" />
         <span className="font-medium">{t('sidebar.otherInboxes')}</span>
       </button>
