@@ -65,6 +65,14 @@ test('normal HTML matches the surrounding message surface behind the isolated if
   const normal = renderToStaticMarkup(React.createElement(MailHtmlFrame, { email, title: 'Message' }));
   assert.match(normal, /background-color:var\(--mail-message-background, var\(--appearance-surface, #fff\)\)/);
   assert.match(normal, /html,body\{background-color:transparent!important/);
+  assert.match(normal, /a,a:link,a:visited\{color:#2563eb!important;text-decoration:underline!important/);
+  const frameSource = readFileSync(join(root, 'src/components/MailHtmlFrame.tsx'), 'utf8');
+  assert.match(frameSource, /getComputedStyle\(root\)\.getPropertyValue\('--appearance-mail-link'\)/);
+  for (const theme of ['harbor', 'writer']) {
+    const css = readFileSync(join(root, `src/app/appearances/${theme}.css`), 'utf8');
+    assert.match(css, /--appearance-mail-link:\s*#[a-f\d]{6};/i, `${theme} defines its light mail link color`);
+    assert.match(css, /:root\.dark\[data-appearance=.*?--appearance-mail-link:\s*#[a-f\d]{6};/is, `${theme} defines its dark mail link color`);
+  }
   const designed = renderToStaticMarkup(React.createElement(MailHtmlFrame, {
     email: { ...email, html_display_mode: 'designed' }, title: 'Designed message',
   }));

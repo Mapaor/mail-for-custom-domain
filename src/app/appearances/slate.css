@@ -45,6 +45,7 @@
   --appearance-search-action-hover: #065c60;
   --appearance-overlay: rgb(41 67 78 / 0.3);
   --appearance-link: #075c60;
+  --appearance-mail-link: var(--appearance-link);
   --appearance-focus: #087578;
 }
 
@@ -79,6 +80,7 @@
   --appearance-search-action-hover: #0a8c8e;
   --appearance-overlay: rgb(12 25 32 / 0.55);
   --appearance-link: #89e6d8;
+  --appearance-mail-link: var(--appearance-link);
   --appearance-focus: #73ddd0;
 }
 

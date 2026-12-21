@@ -72,6 +72,7 @@
   --appearance-scrollbar-radius: 0.125rem;
   --appearance-prose: #414745;
   --appearance-link: #3d5663;
+  --appearance-mail-link: #3d5663;
   --appearance-focus: #536c7a;
   --appearance-search-foreground: #202222;
   --appearance-search-focus: #536c7a;
@@ -111,6 +112,7 @@
   --appearance-scrollbar-thumb-hover: #858d88;
   --appearance-prose: #c5cac6;
   --appearance-link: #c2d2d8;
+  --appearance-mail-link: #c2d2d8;
   --appearance-focus: #a5bec8;
   --appearance-search-foreground: #e8eae7;
   --appearance-search-focus: #a5bec8;
