@@ -49,7 +49,6 @@
 
 :root.dark {
   --appearance-canvas: #111827;
-  --mail-message-background: var(--appearance-canvas);
   --appearance-surface: #1f2937;
   --appearance-surface-raised: #374151;
   --appearance-foreground: #ffffff;

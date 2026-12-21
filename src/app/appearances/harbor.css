@@ -1,7 +1,6 @@
 /* A calm, high-clarity workspace tuned for all-day mail use. */
 :root[data-appearance="harbor"] {
   --appearance-canvas: #f1f5f9;
-  --mail-message-background: var(--appearance-canvas);
   --appearance-surface: #ffffff;
   --appearance-surface-raised: #e8eef5;
   --appearance-foreground: #1d2a3a;
@@ -51,7 +50,6 @@
 
 :root.dark[data-appearance="harbor"] {
   --appearance-canvas: #17191d;
-  --mail-message-background: var(--appearance-canvas);
   --appearance-surface: #1e2024;
   --appearance-surface-raised: #282a2f;
   --appearance-foreground: #edf3f8;

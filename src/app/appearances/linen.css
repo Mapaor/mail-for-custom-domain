@@ -1,7 +1,6 @@
 /* Warm, composed paper tones with restrained editorial accents. */
 :root[data-appearance="linen"] {
   --appearance-canvas: #f5f3ed;
-  --mail-message-background: var(--appearance-canvas);
   --appearance-surface: #fffefa;
   --appearance-surface-raised: #eeeae1;
   --appearance-foreground: #292821;
@@ -51,7 +50,6 @@
 
 :root.dark[data-appearance="linen"] {
   --appearance-canvas: #211f1b;
-  --mail-message-background: var(--appearance-canvas);
   --appearance-surface: #2b2924;
   --appearance-surface-raised: #37342e;
   --appearance-foreground: #f2eee5;

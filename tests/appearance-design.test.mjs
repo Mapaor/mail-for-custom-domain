@@ -29,6 +29,7 @@ const { default: AppIcon } = loadTsx('src/components/AppIcon.tsx', {
 const { default: ConversationRow } = loadTsx('src/components/ConversationRow.tsx', {
   '@/components/AppIcon': { default: AppIcon },
 });
+const { default: MailHtmlFrame } = loadTsx('src/components/MailHtmlFrame.tsx');
 
 function render(appearance, props) {
   return renderToStaticMarkup(React.createElement(context.AppearanceProvider, { appearance },
@@ -50,6 +51,24 @@ function renderRow(appearance, overrides = {}, active = false) {
       row: { ...row, ...overrides }, labels, active, appearance, onOpen: () => {},
     })));
 }
+
+test('normal HTML uses the current theme canvas behind the isolated iframe', () => {
+  const defaultCss = readFileSync(join(root, 'src/app/appearances/default.css'), 'utf8');
+  assert.match(defaultCss, /--mail-message-background:\s*var\(--appearance-canvas\)/);
+  for (const theme of ['default', 'harbor', 'linen', 'slate', 'writer']) {
+    const css = readFileSync(join(root, `src/app/appearances/${theme}.css`), 'utf8');
+    assert.equal((css.match(/--appearance-canvas:/g) ?? []).length, 2, `${theme} needs light and dark canvas colors`);
+  }
+  const email = { id: 'message', html_body: '<div dir="ltr">Hello</div>', html_display_mode: 'normal', attachments: [] };
+  const normal = renderToStaticMarkup(React.createElement(MailHtmlFrame, { email, title: 'Message' }));
+  assert.match(normal, /background-color:var\(--mail-message-background/);
+  assert.match(normal, /html,body\{background-color:transparent!important/);
+  const designed = renderToStaticMarkup(React.createElement(MailHtmlFrame, {
+    email: { ...email, html_display_mode: 'designed' }, title: 'Designed message',
+  }));
+  assert.match(designed, /background-color:#fff/);
+  assert.match(designed, /html,body\{background-color:#fff!important/);
+});
 
 test('conversation row keeps distinct default, linen, and slate hierarchies with shared labels', () => {
   const classic = renderRow('default');
