@@ -11,8 +11,8 @@ type InlineAttachment = NonNullable<Email['attachments']>[number] & {
 const imageTypes = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif']);
 
 function normalizeCid(value: string): string {
-  const trimmed = value.trim().replace(/^<|>$/g, '');
-  try { return decodeURIComponent(trimmed); } catch { return ''; }
+  const trimmed = value.trim().replace(/^cid:/i, '').replace(/^<|>$/g, '');
+  try { return decodeURIComponent(trimmed).trim().toLowerCase(); } catch { return ''; }
 }
 
 /** Expects HTML already sanitized by the mail API; never pass untrusted raw HTML. */
@@ -22,15 +22,15 @@ export function renderMailHtmlWithInlineImages(email: Pick<Email, 'id' | 'html_b
   const byCid = new Map<string, InlineAttachment>();
   for (const attachment of attachments) {
     const cid = typeof attachment.content_id === 'string' ? normalizeCid(attachment.content_id) : '';
-    if (cid && imageTypes.has(attachment.content_type?.toLowerCase()) &&
+    if (cid && imageTypes.has(attachment.content_type?.split(';', 1)[0].trim().toLowerCase()) &&
         typeof attachment.id === 'string' && /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(attachment.id)) {
-      byCid.set(cid, attachment);
+      if (!byCid.has(cid) || attachment.disposition?.toLowerCase() === 'inline') byCid.set(cid, attachment);
     }
   }
   for (const img of document.querySelectorAll('img')) {
     const src = img.getAttribute('src') ?? '';
     if (!/^cid:/i.test(src)) continue;
-    const attachment = byCid.get(normalizeCid(src.slice(4)));
+    const attachment = byCid.get(normalizeCid(src));
     if (attachment) {
       img.setAttribute('src', `/api/mail/attachments/${encodeURIComponent(attachment.id!)}` +
         `?emailId=${encodeURIComponent(email.id)}&inline=1`);
@@ -85,7 +85,7 @@ export default function MailHtmlFrame({ email, title, className, appearance }: {
   const quoteControl = harbor
     ? `color:${isDark ? '#c6e1fb' : '#214f82'};background:${isDark ? '#223d58' : '#e6f0fb'};border:1px solid ${isDark ? '#465b70' : '#c2cedb'};border-radius:999px;box-shadow:0 1px 2px rgb(24 42 60 / .12);`
     : `color:${palette.muted};`;
-  const srcDoc = `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src http: https:; font-src 'none'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><style>html,body{background-color:${documentBackground}!important;background-image:none!important}body{margin:0;color:${palette.foreground};font:14px/1.6 system-ui,sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}pre{white-space:pre-wrap}a,a:link,a:visited{color:${linkColor}!important;text-decoration:underline!important;text-decoration-thickness:from-font;text-underline-offset:.12em;overflow-wrap:anywhere;word-break:break-word}font[size="1"]{font-size:11px;color:${palette.muted}}blockquote{border-left:3px solid ${palette.border};margin:.5rem 0;padding:.25rem 0 .25rem 1rem;color:${palette.muted}}blockquote blockquote{margin:.5rem 0}.quoted-message{margin:.5rem 0}.quoted-message summary{width:max-content;cursor:pointer;list-style:none;${quoteControl}font:600 ${harbor ? '12px' : '16px'}/1 system-ui,sans-serif;letter-spacing:${harbor ? '1px' : '2px'};padding:${harbor ? '2px 7px' : '2px 6px'};transition:background-color .15s ease,color .15s ease,box-shadow .15s ease}.quoted-message summary::-webkit-details-marker{display:none}.quoted-message summary:hover{${harbor ? `background:${isDark ? '#334456' : '#d5e7f8'};box-shadow:0 2px 5px rgb(24 42 60 / .16);` : ''}}.quoted-message summary:focus-visible{outline:2px solid ${harbor ? (isDark ? '#83b8ed' : '#3678bd') : palette.link};outline-offset:2px}.quoted-message[open]>summary{margin-bottom:.25rem}</style></head><body>${collapsibleHtml}</body></html>`;
+  const srcDoc = `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src 'self' http: https:; font-src 'none'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><style>html,body{background-color:${documentBackground}!important;background-image:none!important}body{margin:0;color:${palette.foreground};font:14px/1.6 system-ui,sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}pre{white-space:pre-wrap}a,a:link,a:visited{color:${linkColor}!important;text-decoration:underline!important;text-decoration-thickness:from-font;text-underline-offset:.12em;overflow-wrap:anywhere;word-break:break-word}font[size="1"]{font-size:11px;color:${palette.muted}}blockquote{border-left:3px solid ${palette.border};margin:.5rem 0;padding:.25rem 0 .25rem 1rem;color:${palette.muted}}blockquote blockquote{margin:.5rem 0}.quoted-message{margin:.5rem 0}.quoted-message summary{width:max-content;cursor:pointer;list-style:none;${quoteControl}font:600 ${harbor ? '12px' : '16px'}/1 system-ui,sans-serif;letter-spacing:${harbor ? '1px' : '2px'};padding:${harbor ? '2px 7px' : '2px 6px'};transition:background-color .15s ease,color .15s ease,box-shadow .15s ease}.quoted-message summary::-webkit-details-marker{display:none}.quoted-message summary:hover{${harbor ? `background:${isDark ? '#334456' : '#d5e7f8'};box-shadow:0 2px 5px rgb(24 42 60 / .16);` : ''}}.quoted-message summary:focus-visible{outline:2px solid ${harbor ? (isDark ? '#83b8ed' : '#3678bd') : palette.link};outline-offset:2px}.quoted-message[open]>summary{margin-bottom:.25rem}</style></head><body>${collapsibleHtml}</body></html>`;
   const onFrameLoad = () => {
     stopObserving.current();
     stopObserving.current = () => {};

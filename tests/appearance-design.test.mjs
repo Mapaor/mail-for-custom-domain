@@ -29,7 +29,7 @@ const { default: AppIcon } = loadTsx('src/components/AppIcon.tsx', {
 const { default: ConversationRow } = loadTsx('src/components/ConversationRow.tsx', {
   '@/components/AppIcon': { default: AppIcon },
 });
-const { default: MailHtmlFrame } = loadTsx('src/components/MailHtmlFrame.tsx');
+const { default: MailHtmlFrame, renderMailHtmlWithInlineImages } = loadTsx('src/components/MailHtmlFrame.tsx');
 const { renderPlainTextWithLinks } = loadTsx('src/components/MailboxView.tsx', {
   '@/components/Header': { default: () => null },
   '@/components/AppIcon': { default: () => null },
@@ -59,6 +59,33 @@ function renderRow(appearance, overrides = {}, active = false) {
       row: { ...row, ...overrides }, labels, active, appearance, onOpen: () => {},
     })));
 }
+
+test('inline CID images resolve consistently across CID casing and content-type parameters', () => {
+  const originalParser = globalThis.DOMParser;
+  class FakeParser {
+    parseFromString() {
+      const image = { src: 'cid:Logo%40Example.TEST', removed: false,
+        getAttribute(name) { return name === 'src' ? this.src : null; },
+        setAttribute(name, value) { if (name === 'src') this.src = value; },
+        removeAttribute(name) { if (name === 'src') this.removed = true; } };
+      const body = { get innerHTML() { return `<img src="${image.src}">`; } };
+      return { head: { querySelectorAll: () => [] }, body,
+        querySelectorAll: selector => selector === 'img' ? [image] : [], image };
+    }
+  }
+  globalThis.DOMParser = FakeParser;
+  try {
+    const emailId = '11111111-1111-4111-8111-111111111111';
+    const attachmentId = '22222222-2222-4222-8222-222222222222';
+    const document = new FakeParser().parseFromString();
+    const html = renderMailHtmlWithInlineImages({ id: emailId,
+      html_body: '<img src="cid:Logo%40Example.TEST">', attachments: [
+        { id: attachmentId, content_id: '<logo@example.test>', content_type: 'IMAGE/PNG; name=logo.png', disposition: 'inline' },
+      ] });
+    assert.equal(document.image.src, `cid:Logo%40Example.TEST`);
+    assert.match(html, new RegExp(`/api/mail/attachments/${attachmentId}\\?emailId=${emailId}&inline=1`));
+  } finally { globalThis.DOMParser = originalParser; }
+});
 
 test('plain-text email links render safely with the theme link color', () => {
   const markup = renderToStaticMarkup(React.createElement('p', null,
