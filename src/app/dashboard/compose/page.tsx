@@ -236,6 +236,28 @@ function ComposeForm() {
 
   const inputClass = 'w-full rounded-lg border border-control-border bg-surface px-4 py-2 text-foreground outline-none transition-all placeholder-subtle focus:border-transparent focus:ring-2 focus:ring-search-focus dark:border-border-strong dark:bg-surface-raised dark:placeholder-subtle';
   const labelClass = 'mb-2 block text-sm font-medium text-muted';
+  function indentTextarea(event: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key !== 'Tab') return;
+    event.preventDefault();
+    const textarea = event.currentTarget;
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const value = textarea.value;
+    if (start === end) {
+      const nextValue = `${value.slice(0, start)}  ${value.slice(end)}`;
+      if (textarea.id === 'body') setBody(nextValue);
+      else setHtmlBody(nextValue);
+      requestAnimationFrame(() => textarea.setSelectionRange(start + 2, start + 2));
+      return;
+    }
+    const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+    const selected = value.slice(lineStart, end);
+    const indented = selected.replace(/(^|\n)/g, '$1  ');
+    const nextValue = `${value.slice(0, lineStart)}${indented}${value.slice(end)}`;
+    if (textarea.id === 'body') setBody(nextValue);
+    else setHtmlBody(nextValue);
+    requestAnimationFrame(() => textarea.setSelectionRange(lineStart, lineStart + indented.length));
+  }
   return <div className="flex h-full flex-col">
     <Header title={isForward ? (action === 'forward-all' ? 'Forward all' : 'Forward') : t(source ? 'compose.replyTitle' : 'compose.title')} />
     <div className="flex-1 overflow-auto bg-canvas p-4 sm:p-6 lg:p-8">
@@ -270,9 +292,9 @@ function ComposeForm() {
                 >{t(format === 'text' ? 'compose.plainText' : format === 'editor' ? 'compose.editor' : 'compose.html')}</button>)}
               </div>
             </div>
-            {messageFormat === 'text' ? <textarea id="body" className={`${inputClass} h-64 resize-none sm:h-80`} rows={12} value={body} onChange={e => setBody(e.target.value)} placeholder={t('compose.messagePlaceholder')} />
+            {messageFormat === 'text' ? <textarea id="body" className={`${inputClass} h-64 resize-none sm:h-80`} rows={12} value={body} onChange={e => setBody(e.target.value)} onKeyDown={indentTextarea} placeholder={t('compose.messagePlaceholder')} />
               : messageFormat === 'editor' ? <div id="editor-body"><ComposeRichTextEditor value={editorBody} onChangeAction={setEditorBody} disabled={sending || checking} label={t('compose.message')} /></div>
-                : <textarea id="html-body" className={`${inputClass} h-64 resize-none font-mono text-sm sm:h-80`} rows={12} value={htmlBody} onChange={e => setHtmlBody(e.target.value)} placeholder={t('compose.htmlPlaceholder')} />}
+                : <textarea id="html-body" className={`${inputClass} h-64 resize-none font-mono text-sm sm:h-80`} rows={12} value={htmlBody} onChange={e => setHtmlBody(e.target.value)} onKeyDown={indentTextarea} placeholder={t('compose.htmlPlaceholder')} />}
           </div>
           <div className="appearance-form-field space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
