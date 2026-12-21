@@ -24,7 +24,7 @@ export default async function InviteSignUpPage() {
               alt={t('organizationLogo', { domain: APEX_DOMAIN })}
               width={240}
               height={72}
-              className={`${shouldUseBiggerOrganizationLogo ? 'h-24 mb-2' : 'h-14 mb-1'} w-auto mx-auto`}
+              className={`${shouldUseBiggerOrganizationLogo ? 'h-24' : 'h-14'} w-auto mx-auto mb-0`}
             />
           )}
           {!shouldUseBiggerOrganizationLogo && <h1 className="text-4xl font-bold text-foreground mb-2">{APEX_DOMAIN}</h1>}
