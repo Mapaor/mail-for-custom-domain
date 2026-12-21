@@ -238,21 +238,31 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
 
   return <div className="overflow-hidden rounded-lg border border-control-border bg-surface transition-all focus-within:border-transparent focus-within:ring-2 focus-within:ring-search-focus dark:border-border-strong dark:bg-surface-raised">
     <div className="flex flex-wrap gap-1 bg-surface-raised p-2 dark:bg-surface-raised" role="toolbar" aria-label={t('toolbarLabel')}>
-      {actions.filter(action => ['bold', 'italic', 'underline', 'link', 'heading3', 'bulletList', 'numberedList'].includes(action.id)).map(({ id, label: actionLabel, icon: Icon, active, disabled: actionDisabled, run }) => <button
+      {actions.filter(action => action.id === 'clearFormatting').map(({ id, label: actionLabel, icon: Icon, active, disabled: actionDisabled, run }) => <button
+        key={id} type="button" onMouseDown={event => event.preventDefault()} onClick={run} disabled={disabled || actionDisabled}
+        aria-label={actionLabel} aria-pressed={active} title={actionLabel}
+        className={`inline-flex h-9 w-9 items-center justify-center rounded-md p-0 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${active ? 'bg-surface text-accent dark:bg-border-strong' : 'text-muted hover:bg-surface hover:text-foreground dark:hover:bg-border-strong dark:hover:text-control'}`}
+      ><Icon className="h-4 w-4" aria-hidden="true" /></button>)}
+      {actions.filter(action => ['bold', 'italic', 'underline'].includes(action.id) || (showMoreTools && action.id === 'strikethrough')).map(({ id, label: actionLabel, icon: Icon, active, disabled: actionDisabled, run }) => <button
         key={id} type="button" onMouseDown={event => event.preventDefault()} onClick={run} disabled={disabled || actionDisabled}
         aria-label={actionLabel} aria-pressed={active}
         title={actionLabel}
         className={`inline-flex h-9 w-9 items-center justify-center rounded-md p-0 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${active ? 'bg-surface text-accent dark:bg-border-strong' : 'text-muted hover:bg-surface hover:text-foreground dark:hover:bg-border-strong dark:hover:text-control'}`}
       ><Icon className="h-4 w-4" aria-hidden="true" /></button>)}
-      {actions.filter(action => !['bold', 'italic', 'underline', 'link', 'heading3', 'bulletList', 'numberedList', 'undo', 'redo'].includes(action.id)).map(({ id, label: actionLabel, icon: Icon, active, disabled: actionDisabled, run }) => showMoreTools && <button
+      {actions.filter(action => ['inlineCode'].includes(action.id) || (showMoreTools && ['link', 'heading1', 'heading2'].includes(action.id))).map(({ id, label: actionLabel, icon: Icon, active, disabled: actionDisabled, run }) => showMoreTools && <button
         key={id} type="button" onMouseDown={event => event.preventDefault()} onClick={run} disabled={disabled || actionDisabled}
         aria-label={actionLabel} aria-pressed={active} title={actionLabel}
         className={`inline-flex h-9 w-9 items-center justify-center rounded-md p-0 transition-all ${active ? 'bg-surface text-accent dark:bg-border-strong' : 'text-muted hover:bg-surface hover:text-foreground dark:hover:bg-border-strong dark:hover:text-control'}`}
       ><Icon className="h-4 w-4" aria-hidden="true" /></button>)}
-      <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => setShowMoreTools(open => !open)} aria-label={t(showMoreTools ? 'hideMoreTools' : 'showMoreTools')} aria-expanded={showMoreTools} title={t(showMoreTools ? 'hideMoreTools' : 'showMoreTools')} className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-accent-soft p-0 text-accent-soft-foreground transition-colors hover:bg-accent-soft/80 dark:bg-[var(--appearance-accent-soft)]/30 dark:text-[color-mix(in_srgb,var(--appearance-accent-soft-foreground),var(--appearance-accent-strong)_30%)]">
+      {actions.filter(action => ['heading3', 'bulletList', 'numberedList'].includes(action.id) && showMoreTools).map(({ id, label: actionLabel, icon: Icon, active, disabled: actionDisabled, run }) => <button
+        key={id} type="button" onMouseDown={event => event.preventDefault()} onClick={run} disabled={disabled || actionDisabled}
+        aria-label={actionLabel} aria-pressed={active} title={actionLabel}
+        className={`inline-flex h-9 w-9 items-center justify-center rounded-md p-0 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${active ? 'bg-surface text-accent dark:bg-border-strong' : 'text-muted hover:bg-surface hover:text-foreground dark:hover:bg-border-strong dark:hover:text-control'}`}
+      ><Icon className="h-4 w-4" aria-hidden="true" /></button>)}
+      {actions.filter(action => ['codeBlock', 'blockquote', 'insertImage', 'alignment'].includes(action.id)).map(({ id, label: actionLabel, icon: Icon, active, disabled: actionDisabled, run }) => showMoreTools && <button aria-label={t(showMoreTools ? 'hideMoreTools' : 'showMoreTools')} aria-expanded={showMoreTools} title={t(showMoreTools ? 'hideMoreTools' : 'showMoreTools')} className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-accent-soft p-0 text-accent-soft-foreground transition-colors hover:bg-accent-soft/80 dark:bg-[var(--appearance-accent-soft)]/30 dark:text-[color-mix(in_srgb,var(--appearance-accent-soft-foreground),var(--appearance-accent-strong)_30%)]">
         {showMoreTools ? <CircleMinus className="h-4 w-4" aria-hidden="true" /> : <CirclePlus className="h-4 w-4" aria-hidden="true" />}
       </button>
-      {actions.filter(action => ['undo', 'redo'].includes(action.id)).map(({ id, label: actionLabel, icon: Icon, active, disabled: actionDisabled, run }) => <button
+      {actions.filter(action => ['link', 'heading3', 'bulletList', 'numberedList'].includes(action.id) && (!showMoreTools || action.id !== 'heading3')).map(({ id, label: actionLabel, icon: Icon, active, disabled: actionDisabled, run }) => <button
         key={id} type="button" onMouseDown={event => event.preventDefault()} onClick={run} disabled={disabled || actionDisabled}
         aria-label={actionLabel} aria-pressed={active} title={actionLabel}
         className={`inline-flex h-9 w-9 items-center justify-center rounded-md p-0 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${active ? 'bg-surface text-accent dark:bg-border-strong' : 'text-muted hover:bg-surface hover:text-foreground dark:hover:bg-border-strong dark:hover:text-control'}`}
