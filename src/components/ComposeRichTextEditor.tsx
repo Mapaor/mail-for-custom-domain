@@ -102,7 +102,16 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
     { label: t('bulletList'), icon: List, active: editor.isActive('bulletList'), run: () => editor.chain().focus().toggleBulletList().run() },
     { label: t('numberedList'), icon: ListOrdered, active: editor.isActive('orderedList'), run: () => editor.chain().focus().toggleOrderedList().run() },
     { label: t('inlineEquation'), icon: Sigma, active: editor.isActive('inlineMath'), run: () => {
-      mathPosition.current = editor.state.selection.from;
+      const { from, to } = editor.state.selection;
+      if (from !== to) {
+        const selectedText = editor.state.doc.textBetween(from, to, ' ');
+        if (selectedText.trim()) {
+          editor.chain().focus().deleteSelection().run();
+          editor.commands.insertInlineMath({ latex: selectedText.trim(), pos: from });
+          return;
+        }
+      }
+      mathPosition.current = from;
       setMathLatex(editor.isActive('inlineMath') ? editor.getAttributes('inlineMath').latex : '');
       setMathDialog('inline');
     } },
