@@ -4,8 +4,10 @@ import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
 import Link from '@tiptap/extension-link';
+import { Markdown } from '@tiptap/markdown';
+import { DOMParser as ProseMirrorDOMParser, Slice } from '@tiptap/pm/model';
 import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Bold, Heading2, Heading3, Italic, Link as LinkIcon, List, ListOrdered, Redo2, Strikethrough, Underline as UnderlineIcon, Undo2 } from 'lucide-react';
 
 type ComposeRichTextEditorProps = {
@@ -28,12 +30,14 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
   const [linkError, setLinkError] = useState('');
+  const editorRef = useRef<ReturnType<typeof useEditor>>(null);
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
       StarterKit.configure({ link: false }),
       Underline,
       Link.configure({ openOnClick: false, autolink: true, defaultProtocol: 'https' }),
+      Markdown,
     ],
     content: value,
     editable: !disabled,
@@ -42,9 +46,28 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
         'aria-label': label,
         class: 'min-h-64 px-4 py-3 text-foreground outline-none sm:min-h-80 [&_a]:text-accent [&_a]:underline [&_h2]:my-3 [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:my-2 [&_h3]:text-xl [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-6',
       },
+      clipboardTextParser: (text, $context, plain, view) => {
+        if (plain && /[`*_~\[\]#>-]|\n\s*\d+\.\s/.test(text)) {
+          const parsedContent = editorRef.current?.markdown?.parse(text);
+          if (parsedContent) {
+            const parsedNode = view.state.schema.nodeFromJSON(parsedContent);
+            return new Slice(parsedNode.content, 0, 0);
+          }
+        }
+        if (plain) {
+          const container = document.createElement('div');
+          text.split(/(?:\r\n?|\n)+/).forEach(line => {
+            const paragraph = container.appendChild(document.createElement('p'));
+            if (line) paragraph.textContent = line;
+          });
+          return ProseMirrorDOMParser.fromSchema(view.state.schema).parseSlice(container, { context: $context });
+        }
+        return Slice.empty;
+      },
     },
     onUpdate: ({ editor: currentEditor }) => onChangeAction(currentEditor.getHTML()),
   });
+  editorRef.current = editor;
 
   useEffect(() => {
     if (editor && editor.getHTML() !== value) editor.commands.setContent(value || '', { emitUpdate: false });
@@ -100,7 +123,7 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
       {actions.map(({ label: actionLabel, icon: Icon, active, disabled: actionDisabled, run }) => <button
         key={actionLabel} type="button" onMouseDown={event => event.preventDefault()} onClick={run} disabled={disabled || actionDisabled}
         aria-label={actionLabel} aria-pressed={active} title={actionLabel}
-        className={`rounded-md p-2 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${active ? 'bg-surface text-accent dark:bg-border-strong' : 'text-muted hover:bg-surface hover:text-foreground dark:hover:bg-border-strong dark:hover:text-control'}`}
+        className={`inline-flex h-9 w-9 items-center justify-center rounded-md p-0 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${active ? 'bg-surface text-accent dark:bg-border-strong' : 'text-muted hover:bg-surface hover:text-foreground dark:hover:bg-border-strong dark:hover:text-control'}`}
       ><Icon className="h-4 w-4" aria-hidden="true" /></button>)}
     </div>
     <EditorContent editor={editor} />
