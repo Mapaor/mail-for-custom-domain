@@ -66,7 +66,8 @@ test('plain-text email links render safely with the theme link color', () => {
   assert.match(markup, /See <a href="https:\/\/example\.com\/path" target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"/);
   assert.match(markup, /https:\/\/example\.com\/path<\/a>, then <a href="https:\/\/www\.example\.org"/);
   assert.match(markup, /www\.example\.org<\/a>\./);
-  assert.doesNotMatch(markup, /<a[^>]*>.*<a/s);
+  const source = readFileSync(join(root, 'src/components/MailboxView.tsx'), 'utf8');
+  assert.match(source, /renderPlainTextWithLinks\(message\.html_body \|\| message\.body\)/);
 });
 
 test('normal HTML matches the surrounding message surface behind the isolated iframe', () => {

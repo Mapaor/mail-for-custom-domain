@@ -69,21 +69,44 @@ function RecipientLine({ text }: { text: string }) {
 }
 
 export function renderPlainTextWithLinks(text: string) {
-  const urlPattern = /https?:\/\/[^\s<>"']+|www\.[^\s<>"']+/gi;
   const parts: React.ReactNode[] = [];
-  let lastIndex = 0;
-  for (const match of text.matchAll(urlPattern)) {
+  const pattern = /https?:\/\/[^\s<>"']+|www\.[^\s<>"']+/gi;
+  const appendText = (value: string, key: string) => {
+    const segments = value.split(/(\r?\n)/);
+    segments.forEach((segment, index) => {
+      if (segment === '\n' || segment === '\r\n') parts.push(<br key={`${key}-br-${index}`} />);
+      else if (segment) parts.push(segment);
+    });
+  };
+  let match: RegExpExecArray | null;
+  let key = 0;
+  while ((match = pattern.exec(text))) {
+    const start = match.index;
     const rawUrl = match[0];
     const url = rawUrl.replace(/[.,!?;:)}\]]+$/g, '');
     if (!url) continue;
-    const start = match.index!;
-    if (start > lastIndex) parts.push(text.slice(lastIndex, start));
-    parts.push(<a key={start} href={/^www\./i.test(url) ? `https://${url}` : url} target="_blank"
+    const previous = text.slice(0, start);
+    const tagOpen = previous.lastIndexOf('<');
+    const tagClose = previous.lastIndexOf('>');
+    const inTag = tagOpen > tagClose;
+    const beforeUrl = text.slice(tagClose + 1, start);
+    const insideAnchor = /<a\b[^>]*>[\s\S]*$/i.test(previous.slice(tagClose + 1));
+    const urlEnd = start + rawUrl.length;
+    const nextChar = text[urlEnd] ?? '';
+    const shouldLinkify = !inTag && !insideAnchor && !/^\s*(?:href|src)\s*=\s*["']?$/i.test(beforeUrl) && !/^\s*\/?[a-z]/i.test(nextChar);
+    if (!shouldLinkify) {
+      pattern.lastIndex = urlEnd;
+      continue;
+    }
+    const before = text.slice(key, start);
+    if (before) appendText(before, `text-${key}`);
+    parts.push(<a key={`url-${start}`} href={/^www\./i.test(url) ? `https://${url}` : url} target="_blank"
       rel="noopener noreferrer" referrerPolicy="no-referrer" className="text-[var(--appearance-mail-link,var(--appearance-link,#2563eb))] underline underline-offset-2 break-all">{url}</a>);
-    if (rawUrl.length > url.length) parts.push(rawUrl.slice(url.length));
-    lastIndex = start + rawUrl.length;
+    const trailing = rawUrl.slice(url.length);
+    if (trailing) appendText(trailing, `trailing-${start}`);
+    key = urlEnd;
   }
-  if (lastIndex < text.length) parts.push(text.slice(lastIndex));
+  appendText(text.slice(key), `text-${key}`);
   return parts;
 }
 
