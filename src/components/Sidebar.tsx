@@ -9,9 +9,12 @@ import AppIcon from '@/components/AppIcon';
 import { useAppearance } from '@/contexts/AppearanceContext';
 import { authClient } from '@/lib/auth/client';
 import type { Profile } from '@/lib/types/auth';
-import { organizationLogoSvgPath, shouldShowOrganizationLogo } from '@/lib/branding';
 
-const APEX_DOMAIN = process.env.NEXT_PUBLIC_APEX_DOMAIN || 'example.com';
+type SidebarProps = {
+  apexDomain: string;
+  organizationLogoPath: string;
+  showOrganizationLogo: boolean;
+};
 
 const parseJsonResponse = async <T,>(response: Response): Promise<T | null> => {
   const responseText = await response.text();
@@ -27,7 +30,11 @@ const parseJsonResponse = async <T,>(response: Response): Promise<T | null> => {
   }
 };
 
-export default function Sidebar() {
+export default function Sidebar({
+  apexDomain,
+  organizationLogoPath,
+  showOrganizationLogo,
+}: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const t = useTranslations('Dashboard');
@@ -152,19 +159,21 @@ export default function Sidebar() {
       <aside className={`appearance-sidebar w-64 bg-surface border-r border-outline flex flex-col fixed lg:static inset-y-0 left-0 z-50 transform transition-transform duration-300 ease-in-out ${
         isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
       }`}>
-      <div className="appearance-sidebar-header appearance-sidebar-padding border-b border-outline flex items-center justify-between gap-3">
+      <div className={`appearance-sidebar-header appearance-sidebar-padding border-b border-outline flex items-center justify-between gap-3 ${showOrganizationLogo ? 'items-center' : ''}`}>
         <div className="min-w-0">
-          <h1 className="appearance-sidebar-title appearance-heading text-xl font-semibold text-foreground">{APEX_DOMAIN}</h1>
-          <p className="appearance-sidebar-subtitle text-sm text-muted mt-1">{t('sidebar.mailDashboard')}</p>
+          <h1 className="appearance-sidebar-title appearance-heading text-xl font-semibold text-foreground">{apexDomain}</h1>
+          {!showOrganizationLogo && (
+            <p className="appearance-sidebar-subtitle text-sm text-muted mt-1">{t('sidebar.mailDashboard')}</p>
+          )}
         </div>
-        {shouldShowOrganizationLogo && (
-          <div className="shrink-0">
+        {showOrganizationLogo && (
+          <div className="shrink-0 max-w-28">
             <Image
-              src={organizationLogoSvgPath}
-              alt={t('sidebar.organizationLogo', {domain: APEX_DOMAIN})}
+              src={organizationLogoPath}
+              alt={t('sidebar.organizationLogo', {domain: apexDomain})}
               height={140}
-              width={48}
-              className="h-12 w-auto"
+              width={240}
+              className="h-auto max-h-12 w-auto max-w-full object-contain"
               priority
             />
           </div>
