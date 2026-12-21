@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import OrganizationLogo from '@/components/OrganizationLogo';
 import { getTranslations } from 'next-intl/server';
 import SignUpForm from '../SignUpForm';
 import {
@@ -17,22 +17,14 @@ export default async function InviteSignUpPage() {
       <div className="max-w-md w-full">
         <div className="text-center mb-8">
           {shouldShowOrganizationLogo && (
-            <picture>
-              {organizationLogoLightPath && (
-                <source media="(prefers-color-scheme: dark)" srcSet={organizationLogoLightPath} />
-              )}
-              {organizationLogoDarkPath && (
-                <source media="(prefers-color-scheme: light)" srcSet={organizationLogoDarkPath} />
-              )}
-              <Image
-                src={organizationLogoLightPath || organizationLogoDarkPath}
-                alt={t('organizationLogo', { domain: APEX_DOMAIN })}
-                width={240}
-                height={72}
-                className="h-14 w-auto mx-auto mb-4"
-                priority
-              />
-            </picture>
+            <OrganizationLogo
+              darkPath={organizationLogoDarkPath}
+              lightPath={organizationLogoLightPath}
+              alt={t('organizationLogo', { domain: APEX_DOMAIN })}
+              width={240}
+              height={72}
+              className="h-14 w-auto mx-auto mb-4"
+            />
           )}
           <h1 className="text-4xl font-bold text-foreground mb-2">{APEX_DOMAIN}</h1>
           <p className="text-muted dark:text-subtle">{t('invitedSignUpSubtitle')}</p>

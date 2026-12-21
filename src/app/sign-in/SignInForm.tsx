@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { authClient } from '@/lib/auth/client';
 import Link from 'next/link';
-import Image from 'next/image';
+import OrganizationLogo from '@/components/OrganizationLogo';
 import { Mail, Lock, AlertCircle, Eye, EyeOff } from 'lucide-react';
 
 type SignInFormProps = {
@@ -70,22 +70,14 @@ export default function SignInForm({
         {/* Logo/Header */}
         <div className="text-center mb-8">
           {showOrganizationLogo && (
-            <picture>
-              {organizationLogoLightPath && (
-                <source media="(prefers-color-scheme: dark)" srcSet={organizationLogoLightPath} />
-              )}
-              {organizationLogoDarkPath && (
-                <source media="(prefers-color-scheme: light)" srcSet={organizationLogoDarkPath} />
-              )}
-              <Image
-                src={organizationLogoLightPath || organizationLogoDarkPath}
-                alt={t('organizationLogo', { domain: apexDomain })}
-                width={240}
-                height={72}
-                className="h-14 w-auto mx-auto mb-4"
-                priority
-              />
-            </picture>
+            <OrganizationLogo
+              darkPath={organizationLogoDarkPath}
+              lightPath={organizationLogoLightPath}
+              alt={t('organizationLogo', { domain: apexDomain })}
+              width={240}
+              height={72}
+              className="h-14 w-auto mx-auto mb-4"
+            />
           )}
           <h1 className="text-4xl font-bold text-foreground mb-2">{apexDomain}</h1>
           <p className="text-muted dark:text-subtle">{t('signInSubtitle')}</p>

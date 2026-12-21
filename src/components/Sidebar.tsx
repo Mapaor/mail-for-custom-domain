@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import Image from 'next/image';
+import OrganizationLogo from '@/components/OrganizationLogo';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
@@ -164,22 +164,14 @@ export default function Sidebar({
       <div className={`appearance-sidebar-header appearance-sidebar-padding border-b border-outline flex ${showOrganizationLogo ? 'flex-col items-start' : 'items-center'} justify-between gap-3`}>
         {showOrganizationLogo && (
           <div className="max-w-28">
-            <picture>
-              {organizationLogoLightPath && (
-                <source media="(prefers-color-scheme: dark)" srcSet={organizationLogoLightPath} />
-              )}
-              {organizationLogoDarkPath && (
-                <source media="(prefers-color-scheme: light)" srcSet={organizationLogoDarkPath} />
-              )}
-              <Image
-                src={organizationLogoLightPath || organizationLogoDarkPath}
-                alt={t('sidebar.organizationLogo', {domain: apexDomain})}
-                height={140}
-                width={240}
-                className="h-auto max-h-12 w-auto max-w-full object-contain"
-                priority
-              />
-            </picture>
+            <OrganizationLogo
+              darkPath={organizationLogoDarkPath}
+              lightPath={organizationLogoLightPath}
+              alt={t('sidebar.organizationLogo', {domain: apexDomain})}
+              height={140}
+              width={240}
+              className="h-auto max-h-12 w-auto max-w-full object-contain"
+            />
           </div>
         )}
         <div className="min-w-0">
