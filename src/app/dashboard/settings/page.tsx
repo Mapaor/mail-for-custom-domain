@@ -438,15 +438,6 @@ export default function SettingsPage() {
         )}
       </div>
 
-      {/* Info Box */}
-      <div className="mt-6 p-4 bg-canvas dark:bg-surface border border-border rounded-lg">
-        <h3 className="font-semibold mb-2 text-foreground">{t('settings.howItWorks')}</h3>
-        <ul className="list-disc list-inside space-y-1 text-sm text-muted dark:text-subtle">
-          <li>{t('settings.inboxStored')}</li>
-          <li>{t('settings.copySent')}</li>
-          <li>{t('settings.dnsPropagation')}</li>
-        </ul>
-      </div>
 
       {/* Password Settings */}
       <div className="appearance-form-panel mt-6 bg-surface rounded-[var(--appearance-panel-radius)] shadow [html:not([data-appearance=default])_&]:shadow-none p-6">
