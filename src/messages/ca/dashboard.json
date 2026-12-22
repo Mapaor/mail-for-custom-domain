@@ -106,7 +106,7 @@
       "dangerDescription": "Suprimeix permanentment el teu compte i totes les dades associades. Aquesta acció no es pot desfer.",
       "deleteAccount": "Suprimeix el compte",
       "confirmQuestion": "N'estàs completament segur?",
-      "confirmDescription": "Se suprimiran permanentment el teu compte <email>{address}</email>, les regles DNS de reenviament d'aquest àlies i els correus desats a l'aplicació. Les regles d'altres àlies no es modificaran. Aquesta acció no es pot desfer."
+      "confirmDescription": "Se suprimiran permanentment el teu compte <email>{address}</email>, les regles DNS de reenviament d'aquest àlies i els correus desats a l'aplicació. Les regles d'altres àlies no es modificaran. Aquesta acció no es pot desfer.",
       "deleting": "S'està suprimint...",
       "confirmDelete": "Sí, suprimeix el meu compte",
       "cancel": "Cancel·la"
@@ -218,7 +218,9 @@
       "passwordResetError": "No s’ha pogut restablir la contrasenya. Comprova que el teu compte de Neon Auth tingui permisos d’administrador.",
       "protected": "Protegit",
       "warningLabel": "Avís",
-      "warningMessage": "Suprimir un usuari esborrarà permanentment el seu compte, els seus registres DNS i tots els seus correus. L'acció no es pot desfer."
+      "warningMessage": "Suprimir un usuari esborrarà permanentment el seu compte, els seus registres DNS i tots els seus correus. L'acció no es pot desfer.",
+      "promoteAdminNote": "Per promocionar un usuari a administrador, cal actualitzar-ne el rol directament a la base de dades. Obre la consola de Neon i executa aquesta consulta a l'editor SQL:",
+      "promoteAdminSql": "UPDATE public.profiles SET role = 'admin' WHERE id = '<user-id>';"
     },
     "monitor": {
       "title": "Monitor de webhooks",

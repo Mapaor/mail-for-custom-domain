@@ -26,6 +26,7 @@ export default function UserManagementPage() {
   const [error, setError] = useState<string | null>(null);
   const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<string | null>(null);
+  const [deleteConfirmReady, setDeleteConfirmReady] = useState(false);
   const [resettingUserId, setResettingUserId] = useState<string | null>(null);
   const [temporaryPasswords, setTemporaryPasswords] = useState<Record<string, string>>({});
   const [copiedPasswordUserId, setCopiedPasswordUserId] = useState<string | null>(null);
@@ -143,6 +144,13 @@ export default function UserManagementPage() {
   useEffect(() => {
     fetchUsers();
   }, []);
+
+  useEffect(() => {
+    setDeleteConfirmReady(false);
+    if (!showDeleteConfirm) return;
+    const timeout = window.setTimeout(() => setDeleteConfirmReady(true), 500);
+    return () => window.clearTimeout(timeout);
+  }, [showDeleteConfirm]);
 
   useEffect(() => {
     if (!showDeleteConfirm || deletingUserId === showDeleteConfirm) return;
@@ -315,7 +323,7 @@ export default function UserManagementPage() {
                               {showDeleteConfirm === user.id ? (
                                 <button
                                   onClick={() => handleDeleteUser(user.id)}
-                                  disabled={deletingUserId === user.id}
+                                  disabled={deletingUserId === user.id || !deleteConfirmReady}
                                   className="inline-flex items-center gap-1 px-3 py-1 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                   <Trash2 className="w-4 h-4" />
@@ -356,11 +364,17 @@ export default function UserManagementPage() {
             </div>
           </div>
 
-          <div className="mt-6 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-[var(--appearance-panel-radius)] p-4">
-            <p className="text-sm text-yellow-800 dark:text-yellow-600">
-              <strong className="font-semibold">{t('users.warningLabel')}</strong><br />
-              {t('users.warningMessage')}
-            </p>
+          {showDeleteConfirm && (
+            <div className="mt-6 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-[var(--appearance-panel-radius)] p-4">
+              <p className="text-sm text-yellow-800 dark:text-yellow-600">
+                <strong className="font-semibold">{t('users.warningLabel')}</strong><br />
+                {t('users.warningMessage')}
+              </p>
+            </div>
+          )}
+          <div className={`${showDeleteConfirm ? 'mt-3' : 'mt-6'} rounded-[var(--appearance-panel-radius)] border border-accent-soft bg-accent-soft p-4 text-sm text-accent-strong dark:border-accent-soft dark:bg-accent-subtle dark:text-accent-soft-foreground`}>
+            <p>{t('users.promoteAdminNote')}</p>
+            <code className="mt-2 block overflow-x-auto whitespace-pre-wrap break-all rounded bg-surface/70 px-2 py-1 font-mono text-xs dark:bg-surface/40">{t('users.promoteAdminSql')}</code>
           </div>
         </div>
       </div>

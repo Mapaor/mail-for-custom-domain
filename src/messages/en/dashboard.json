@@ -218,7 +218,9 @@
       "passwordResetError": "Could not reset this user's password. Confirm that your Neon Auth account has admin permissions.",
       "protected": "Protected",
       "warningLabel": "Warning",
-      "warningMessage": "Deleting a user will permanently remove their account, DNS records, and all their emails. This action cannot be undone."
+      "warningMessage": "Deleting a user will permanently remove their account, DNS records, and all their emails. This action cannot be undone.",
+      "promoteAdminNote": "To promote a user to admin, update their role directly in the database. Open Neon Console, then run this in the SQL Editor:",
+      "promoteAdminSql": "UPDATE public.profiles SET role = 'admin' WHERE id = '<user-id>';"
     },
     "monitor": {
       "title": "Webhook Monitor",
