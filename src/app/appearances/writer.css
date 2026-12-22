@@ -202,10 +202,16 @@
 }
 
 :root[data-appearance="writer"] .appearance-sidebar-footer {
+  --appearance-sidebar-footer-padding-inline: var(--appearance-nav-padding);
   margin-top: 0.75rem;
-  padding: 0.75rem 0.625rem 0;
+  text-align: center;
+  padding-block: 0.75rem 0;
   color: var(--appearance-subtle);
   font-size: 0.75rem;
+}
+
+:root[data-appearance="writer"] .appearance-sidebar-signout {
+  justify-content: center;
 }
 
 :root[data-appearance="writer"] .appearance-mail-list {

@@ -221,7 +221,7 @@ export default function Sidebar({
           )}
         </nav>
 
-        <div className="appearance-sidebar-footer appearance-nav-padding border-t border-outline space-y-3 text-center">
+        <div className="appearance-sidebar-footer border-t border-outline space-y-3 text-center">
           {loading ? (
             <div className="animate-pulse">
               <div className="h-4 bg-outline rounded w-3/4 mx-auto" />

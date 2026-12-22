@@ -132,11 +132,17 @@
 }
 
 :root[data-appearance="harbor"] .appearance-sidebar-footer {
+  --appearance-sidebar-footer-padding-inline: var(--appearance-nav-padding);
   margin-top: 1rem;
-  padding: 1rem 0.75rem 0.75rem;
+  text-align: center;
+  padding-block: 1rem 0.75rem;
   border-top: 1px solid var(--appearance-border);
   color: var(--appearance-subtle);
   font-size: 0.8125rem;
+}
+
+:root[data-appearance="harbor"] .appearance-sidebar-signout {
+  justify-content: center;
 }
 
 :root[data-appearance="harbor"] .appearance-mail-list {

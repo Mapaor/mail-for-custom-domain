@@ -103,6 +103,10 @@ body {
   padding: var(--appearance-nav-padding);
 }
 
+.appearance-sidebar-footer {
+  padding-inline: var(--appearance-sidebar-footer-padding-inline, var(--appearance-nav-padding));
+}
+
 .appearance-sidebar-padding {
   padding: var(--appearance-sidebar-padding);
 }
