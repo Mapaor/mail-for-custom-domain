@@ -96,6 +96,8 @@ export default function MailHtmlFrame({ email, title, className, appearance }: {
     const resize = () => {
       const contentHeight = Math.ceil(Math.max(doc.body.scrollHeight, doc.body.getBoundingClientRect().height));
       frame.style.height = `${Math.min(Math.max(contentHeight, 48), 2000)}px`;
+      doc.documentElement.style.overflowY = contentHeight > 2000 ? 'auto' : 'hidden';
+      doc.body.style.overflowY = contentHeight > 2000 ? 'auto' : 'hidden';
     };
     const observer = new ResizeObserver(resize);
     observer.observe(doc.documentElement);
