@@ -81,6 +81,7 @@
       "signatureSaved": "S’han desat els paràmetres de la signatura.",
       "signatureSaveError": "No s’han pogut desar els paràmetres de la signatura.",
       "signatureInvalid": "El contingut de la signatura és massa llarg o conté caràcters no vàlids.",
+      "signatureHtmlInvalid": "Comprova la sintaxi HTML. Les etiquetes han d'estar ben tancades i niades."
       "security": "Contrasenya i seguretat",
       "currentPassword": "Contrasenya actual",
       "newPassword": "Contrasenya nova",

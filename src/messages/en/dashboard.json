@@ -81,6 +81,7 @@
       "signatureSaved": "Signature settings saved.",
       "signatureSaveError": "Could not save signature settings.",
       "signatureInvalid": "Signature content is too long or contains invalid characters.",
+      "signatureHtmlInvalid": "Please check the HTML syntax. Tags must be properly closed and nested."
       "security": "Password and security",
       "currentPassword": "Current password",
       "newPassword": "New password",
