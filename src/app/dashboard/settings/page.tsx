@@ -402,7 +402,7 @@ export default function SettingsPage() {
               aria-checked={signatureEnabled}
               aria-labelledby="signature-toggle-label"
               onClick={() => setSignatureEnabled(enabled => !enabled)}
-              className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-search-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${signatureEnabled ? 'bg-action' : 'bg-border-strong'}`}
+              className={`relative inline-flex h-6 w-11 min-w-11 flex-none items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-search-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${signatureEnabled ? 'bg-action' : 'bg-border-strong'}`}
             >
               <span className={`inline-block h-4 w-4 rounded-full bg-surface shadow-sm transition-transform ${signatureEnabled ? 'translate-x-6' : 'translate-x-1'}`} />
             </button>
