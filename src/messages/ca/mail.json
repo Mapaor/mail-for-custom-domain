@@ -36,7 +36,7 @@
       "missingVapidKey": "Falta la configuració de les notificacions (NEXT_PUBLIC_VAPID_PUBLIC_KEY)."
     },
     "compose": {
-      "title": "Redactar un correu",
+      "title": "Redactar correu",
       "replyTitle": "Respondre al correu",
       "replyNotice": "Aquest correu s'enviarà com a resposta",
       "recipientPlaceholder": "destinatari@exemple.cat",
