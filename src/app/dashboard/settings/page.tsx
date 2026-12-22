@@ -152,7 +152,7 @@ export default function SettingsPage() {
 
   const handleSaveSignature = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (signatureEditor.length > 32 * 1024 || signatureHtml.length > 32 * 1024 || /[\\u0000]/.test(signatureEditor + signatureHtml)) {
+    if (signatureEditor.length > 32 * 1024 || signatureHtml.length > 32 * 1024 || /[\x00]/.test(signatureEditor + signatureHtml)) {
       setSignatureMessage({ type: 'error', text: t('settings.signatureInvalid') });
       return;
     }
