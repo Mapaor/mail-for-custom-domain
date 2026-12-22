@@ -374,7 +374,7 @@ export default function SettingsPage() {
               : <textarea aria-label={t('settings.signature')} rows={8} value={signatureHtml} onChange={event => setSignatureHtml(event.target.value)} className="w-full rounded-lg border border-control-border bg-surface px-4 py-2 font-mono text-sm text-foreground" />}
           </fieldset>
           {signatureMessage && <p role="status" className={`text-sm ${signatureMessage.type === 'success' ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'}`}>{signatureMessage.text}</p>}
-          <button type="submit" disabled={savingSignature} className="appearance-form-action appearance-control !px-6 bg-action text-accent-foreground hover:bg-action-hover disabled:opacity-50">{savingSignature ? t('settings.saving') : t('settings.saveSignature')}</button>
+          <button type="submit" disabled={savingSignature || !signatureEnabled} className="appearance-form-action appearance-control !px-6 bg-action text-accent-foreground hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-50">{savingSignature ? t('settings.saving') : t('settings.saveSignature')}</button>
         </form>
       </div>
 
