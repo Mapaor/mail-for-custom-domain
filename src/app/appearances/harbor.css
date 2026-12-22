@@ -97,6 +97,12 @@
   gap: 0.25rem;
 }
 
+:root[data-appearance="harbor"] .appearance-sidebar-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
 :root[data-appearance="harbor"] .appearance-sidebar-section {
   padding-block: 0;
 }

@@ -163,6 +163,12 @@
   gap: 0.125rem;
 }
 
+:root[data-appearance="writer"] .appearance-sidebar-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
 :root[data-appearance="writer"] .appearance-sidebar-section {
   padding-block: 0;
 }
