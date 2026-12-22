@@ -148,9 +148,6 @@
   background: var(--appearance-accent-soft);
 }
 
-:root[data-appearance="harbor"] .appearance-mail-row:not([data-unread="true"]):not([aria-current="true"]):not([aria-selected="true"]):not([data-active="true"]) :is(.appearance-mail-meta, .appearance-mail-subject, .appearance-mail-preview) {
-  color: var(--appearance-dim);
-}
 
 :root[data-appearance="harbor"] .appearance-mail-row:is([aria-current="true"], [aria-selected="true"], [data-active="true"]) {
   background: var(--appearance-accent-soft);
@@ -181,9 +178,6 @@
   padding-inline: var(--appearance-mail-detail-padding-x);
 }
 
-:root[data-appearance="harbor"] .appearance-mail-detail article:has(> div > button[aria-expanded="false"]) > div {
-  opacity: 0.45;
-}
 
 :root[data-appearance="harbor"] .appearance-mail-subject {
   font-size: 1rem;
