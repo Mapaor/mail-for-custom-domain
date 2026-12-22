@@ -516,9 +516,7 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
                 disabled={loading}
               />
             </div>
-            <p className="text-xs text-subtle mt-1">
-              {t('forwardToDescription')}
-            </p>
+
           </div>
         )}
 

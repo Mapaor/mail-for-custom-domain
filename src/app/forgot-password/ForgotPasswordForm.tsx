@@ -82,7 +82,7 @@ export default function ForgotPasswordForm({ apexDomain }: ForgotPasswordFormPro
           </div>
         ) : (
           <form onSubmit={handleSubmit} noValidate className="appearance-form-panel space-y-4">
-            <p className="text-muted">{t('forgotPasswordDescription')}</p>
+            <p className="text-muted">{t('forgotPasswordDescription', { domain: apexDomain })}</p>
             <label htmlFor="reset-email" className="block text-sm font-medium text-muted">{t('email')}</label>
             <input id="reset-email" type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className="appearance-form-field w-full px-4 py-3 border border-border-strong rounded-lg bg-surface dark:bg-surface-raised text-foreground" />
             {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}

@@ -106,7 +106,7 @@
       "dangerDescription": "Elimina permanentemente tu cuenta y todos los datos asociados. Esta acción no se puede deshacer.",
       "deleteAccount": "Eliminar cuenta",
       "confirmQuestion": "¿Estás completamente seguro?",
-      "confirmDescription": "Se eliminarán permanentemente tu cuenta <email>{address}</email> y los correos guardados en la aplicación. Los destinos externos de reenvío seguirán activos; solo se quitará el webhook de la bandeja de la aplicación. Esta acción no se puede deshacer.",
+      "confirmDescription": "Se eliminarán permanentemente tu cuenta <email>{address}</email>, las reglas DNS de reenvío de este alias y los correos guardados en la aplicación. No se modificarán las reglas de otros alias. Esta acción no se puede deshacer.",
       "deleting": "Eliminando...",
       "confirmDelete": "Sí, eliminar mi cuenta",
       "cancel": "Cancelar"
@@ -217,7 +217,8 @@
       "passwordCopied": "Copiada",
       "passwordResetError": "No se pudo restablecer la contraseña. Confirma que tu cuenta de Neon Auth tiene permisos de administrador.",
       "protected": "Protegido",
-      "warningMessage": "Aviso: Al eliminar un usuario, se borrarán permanentemente su cuenta, sus registros DNS y todos sus correos. Esta acción no se puede deshacer."
+      "warningLabel": "Aviso",
+      "warningMessage": "Al eliminar un usuario, se borrarán permanentemente su cuenta, sus registros DNS y todos sus correos. Esta acción no se puede deshacer."
     },
     "monitor": {
       "title": "Monitor de webhooks",

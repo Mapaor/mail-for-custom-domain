@@ -357,7 +357,10 @@ export default function UserManagementPage() {
           </div>
 
           <div className="mt-6 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-[var(--appearance-panel-radius)] p-4">
-            <p className="text-sm text-yellow-800 dark:text-yellow-600">{t('users.warningMessage')}</p>
+            <p className="text-sm text-yellow-800 dark:text-yellow-600">
+              <strong className="font-semibold">{t('users.warningLabel')}</strong><br />
+              {t('users.warningMessage')}
+            </p>
           </div>
         </div>
       </div>

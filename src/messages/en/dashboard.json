@@ -106,7 +106,7 @@
       "dangerDescription": "Permanently delete your account and all associated data. This action cannot be undone.",
       "deleteAccount": "Delete Account",
       "confirmQuestion": "Are you absolutely sure?",
-      "confirmDescription": "This permanently deletes your account <email>{address}</email> and its app-stored emails. External forwarding destinations will remain active; only the app inbox webhook is removed. This action cannot be undone.",
+      "confirmDescription": "This permanently deletes your account <email>{address}</email>, this alias's DNS forwarding rules, and its app-stored emails. Rules for other aliases will not be changed. This action cannot be undone.",
       "deleting": "Deleting...",
       "confirmDelete": "Yes, Delete My Account",
       "cancel": "Cancel"
@@ -217,7 +217,8 @@
       "passwordCopied": "Copied",
       "passwordResetError": "Could not reset this user's password. Confirm that your Neon Auth account has admin permissions.",
       "protected": "Protected",
-      "warningMessage": "Warning: Deleting a user will permanently remove their account, DNS records, and all their emails. This action cannot be undone."
+      "warningLabel": "Warning",
+      "warningMessage": "Deleting a user will permanently remove their account, DNS records, and all their emails. This action cannot be undone."
     },
     "monitor": {
       "title": "Webhook Monitor",

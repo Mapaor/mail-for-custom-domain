@@ -166,22 +166,7 @@ export default function WebhookMonitorPage() {
             </div>
           )}
 
-          {/* Testing Instructions */}
-          <div className="mt-6 bg-canvas dark:bg-surface border border-border rounded-[var(--appearance-panel-radius)] p-4">
-            <h4 className="font-semibold text-foreground mb-2">{t('monitor.testing')}</h4>
-            <ol className="text-sm text-control dark:text-muted space-y-1 list-decimal list-inside">
-              <li>{t.rich('monitor.testSend', {
-                strong: (chunks) => <strong>{chunks}</strong>,
-                address: `alias@${APEX_DOMAIN}`,
-              })}</li>
-              <li>{t('monitor.testWait')}</li>
-              <li>{t('monitor.testRefresh')}</li>
-              <li>{t('monitor.testResult')}</li>
-            </ol>
-            <p className="text-xs text-muted dark:text-subtle mt-2">
-              {t('monitor.testTroubleshoot')}
-            </p>
-          </div>
+
         </div>
       </div>
     </div>
