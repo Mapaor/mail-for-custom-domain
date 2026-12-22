@@ -175,18 +175,6 @@ export default function UserManagementPage() {
       
       <div className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8 bg-canvas">
         <div className="max-w-6xl mx-auto">
-          {/* Info Card */}
-          <div className="bg-accent-soft dark:bg-accent-subtle border border-accent-soft dark:border-accent-soft rounded-[var(--appearance-panel-radius)] p-4 mb-6">
-            <div className="flex items-start gap-3">
-              {/* <Users className="w-5 h-5 text-action dark:text-accent-strong mt-0.5 shrink-0" /> */}
-              <div>
-                {/* <h3 className="font-semibold text-accent-strong mb-1">User Management</h3> */}
-                <p className="text-sm text-accent-strong dark:text-accent-strong">
-                  {t('users.description')}
-                </p>
-              </div>
-            </div>
-          </div>
 
           {/* Error Message */}
           {error && (
@@ -368,20 +356,8 @@ export default function UserManagementPage() {
             </div>
           </div>
 
-          {/* Warning Note */}
           <div className="mt-6 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-[var(--appearance-panel-radius)] p-4">
-            <div className="flex items-start gap-3">
-              {/* <AlertTriangle className="w-5 h-5 text-yellow-600 dark:text-yellow-500 mt-0.5 shrink-0" /> */}
-              <div>
-                <h4 className="font-semibold text-yellow-900 dark:text-yellow-500 mb-1">{t('users.warningNote')}</h4>
-                <ul className="text-sm text-yellow-800 dark:text-yellow-600 space-y-1 list-disc list-inside">
-                  <li>{t('users.warningAccount')}</li>
-                  <li>{t('users.warningDns')}</li>
-                  <li>{t('users.warningAdmin')}</li>
-                  <li>{t('users.warningIrreversible')}</li>
-                </ul>
-              </div>
-            </div>
+            <p className="text-sm text-yellow-800 dark:text-yellow-600">{t('users.warningMessage')}</p>
           </div>
         </div>
       </div>

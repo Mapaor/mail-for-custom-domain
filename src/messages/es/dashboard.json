@@ -217,11 +217,7 @@
       "passwordCopied": "Copiada",
       "passwordResetError": "No se pudo restablecer la contraseña. Confirma que tu cuenta de Neon Auth tiene permisos de administrador.",
       "protected": "Protegido",
-      "warningNote": "Advertencia",
-      "warningAccount": "Eliminar un usuario borrará permanentemente su cuenta y todos sus correos",
-      "warningDns": "Solo se quitará del DNS el webhook de la bandeja de la aplicación; los destinos externos seguirán activos",
-      "warningAdmin": "No se pueden eliminar cuentas de administrador desde esta interfaz",
-      "warningIrreversible": "Esta acción no se puede deshacer"
+      "warningMessage": "Aviso: Al eliminar un usuario, se borrarán permanentemente su cuenta, sus registros DNS y todos sus correos. Esta acción no se puede deshacer."
     },
     "monitor": {
       "title": "Monitor de webhooks",

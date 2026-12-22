@@ -295,9 +295,7 @@ export default function AliasManagementPage() {
       <Header title={t('aliases.title')} onRefresh={() => void fetchRules()} isRefreshing={isLoading} />
       <div className="flex-1 overflow-y-auto p-4 sm:p-6">
         <div className="mx-auto max-w-5xl space-y-6">
-          <div className="rounded-[var(--appearance-panel-radius)] border border-accent-soft bg-accent-soft p-4 text-sm text-accent-strong dark:border-accent-soft dark:bg-accent-subtle dark:text-accent-soft-foreground">
-            {t('aliases.description', { domain: apexDomain || '…' })}
-          </div>
+
 
           <div role="group" aria-label={t('aliases.filterLabel')} className="inline-flex rounded-[var(--appearance-panel-radius)] border border-border-strong bg-surface p-1 dark:border-border">
             {(['aliases', 'users', 'all'] as const).map((filter) => (

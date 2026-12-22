@@ -217,11 +217,7 @@
       "passwordCopied": "Copied",
       "passwordResetError": "Could not reset this user's password. Confirm that your Neon Auth account has admin permissions.",
       "protected": "Protected",
-      "warningNote": "Warning note",
-      "warningAccount": "Deleting a user will permanently remove their account and all associated emails",
-      "warningDns": "Only the app inbox webhook is removed from DNS; external forwarding destinations stay active",
-      "warningAdmin": "Admin accounts cannot be deleted from this interface",
-      "warningIrreversible": "This action cannot be undone"
+      "warningMessage": "Warning: Deleting a user will permanently remove their account, DNS records, and all their emails. This action cannot be undone."
     },
     "monitor": {
       "title": "Webhook Monitor",
