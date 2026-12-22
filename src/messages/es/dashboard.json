@@ -81,7 +81,7 @@
       "signatureSaved": "Se ha guardado la configuración de la firma.",
       "signatureSaveError": "No se pudo guardar la configuración de la firma.",
       "signatureInvalid": "El contenido de la firma es demasiado largo o contiene caracteres no válidos.",
-      "signatureHtmlInvalid": "Revisa la sintaxis HTML. Las etiquetas deben estar bien cerradas y anidadas."
+      "signatureHtmlInvalid": "Revisa la sintaxis HTML. Las etiquetas deben estar bien cerradas y anidadas.",
       "security": "Contraseña y seguridad",
       "currentPassword": "Contraseña actual",
       "newPassword": "Nueva contraseña",
