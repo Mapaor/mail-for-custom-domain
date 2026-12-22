@@ -98,7 +98,7 @@
 }
 
 :root[data-appearance="harbor"] .appearance-sidebar-section {
-  padding-block: 0.5rem;
+  padding-block: 0;
 }
 
 :root[data-appearance="harbor"] .appearance-sidebar-link {
@@ -114,6 +114,7 @@
 }
 
 :root[data-appearance="harbor"] .appearance-sidebar-toggle {
+  padding: 0.625rem 0.75rem;
   font-size: 0.875rem;
   font-weight: 500;
 }

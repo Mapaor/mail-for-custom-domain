@@ -164,7 +164,7 @@
 }
 
 :root[data-appearance="writer"] .appearance-sidebar-section {
-  padding-block: 0.5rem;
+  padding-block: 0;
 }
 
 :root[data-appearance="writer"] .appearance-sidebar-link {
@@ -180,6 +180,7 @@
 }
 
 :root[data-appearance="writer"] .appearance-sidebar-toggle {
+  padding: 0.5rem 0.625rem;
   font-size: 0.8125rem;
   font-weight: 450;
 }

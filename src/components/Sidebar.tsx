@@ -148,7 +148,7 @@ export default function Sidebar({
   const otherInboxes = (
     <li className="appearance-sidebar-other-inboxes">
       <button type="button" onClick={() => setOtherInboxesManuallyOpen({ pathname, open: !otherInboxesOpen })} aria-expanded={otherInboxesOpen} aria-controls={otherInboxesOpen ? 'sidebar-other-inboxes' : undefined} className="appearance-nav-item appearance-sidebar-toggle flex w-full items-center gap-3 text-control hover:bg-control-hover">
-        <AppIcon name={otherInboxesOpen ? 'chevronDown' : 'chevronRight'} className="appearance-sidebar-chevron h-4 w-4 shrink-0" />
+        <AppIcon name={otherInboxesOpen ? 'chevronDown' : 'chevronRight'} className="appearance-sidebar-chevron h-5 w-5 shrink-0" />
         <span className="font-medium">{t('sidebar.otherInboxes')}</span>
       </button>
       {otherInboxesOpen && <ul id="sidebar-other-inboxes" className="appearance-sidebar-sublist mt-1 space-y-1 pl-3">
