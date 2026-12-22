@@ -112,6 +112,11 @@
   font-weight: 500;
 }
 
+:root[data-appearance="linen"] .appearance-sidebar-toggle {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
 :root[data-appearance="linen"] .appearance-sidebar-link:hover,
 :root[data-appearance="linen"] .appearance-sidebar-link:is([aria-current="page"], [aria-selected="true"], [data-active="true"]) {
   background: var(--appearance-accent-soft);

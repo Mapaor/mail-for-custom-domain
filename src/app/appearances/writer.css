@@ -179,6 +179,11 @@
   font-weight: 450;
 }
 
+:root[data-appearance="writer"] .appearance-sidebar-toggle {
+  font-size: 0.8125rem;
+  font-weight: 450;
+}
+
 :root[data-appearance="writer"] .appearance-sidebar-link:hover {
   color: var(--appearance-foreground);
 }
