@@ -29,6 +29,7 @@ function isValidHtmlFragment(value: string): boolean {
     if (!parsed) return false;
     const [, closing, rawName, attributes] = parsed;
     const name = rawName.toLowerCase();
+    if ((attributes.match(/["']/g) ?? []).length % 2 !== 0) return false;
     if (closing) {
       if (attributes.trim() || stack.pop() !== name) return false;
     } else if (!VOID_HTML_TAGS.has(name) && !/\/\s*$/.test(attributes)) {
