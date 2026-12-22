@@ -73,6 +73,7 @@
       "displayNameInvalid": "Usa como máximo 200 caracteres y no incluyas caracteres de control.",
       "signature": "Firma de correo",
       "signatureToggle": "Activar firma",
+      "signatureEditLabel": "Edita tu firma",
       "signatureHtmlNotice": "Al activar la firma, todos tus correos se enviarán en formato HTML.",
       "signatureEditor": "Editor",
       "signatureHtml": "HTML",

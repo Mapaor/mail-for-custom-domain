@@ -347,23 +347,22 @@ export default function SettingsPage() {
       <div className="appearance-form-panel bg-surface rounded-[var(--appearance-panel-radius)] shadow [html:not([data-appearance=default])_&]:shadow-none p-6 mb-6">
         <h2 className="text-xl appearance-heading mb-2 text-foreground">{t('settings.signature')}</h2>
         <form onSubmit={handleSaveSignature} className="space-y-4">
-          <div>
-            <div className="flex items-center gap-3">
-              <span id="signature-toggle-label" className="text-sm font-medium text-foreground">{t('settings.signatureToggle')}</span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={signatureEnabled}
-                aria-labelledby="signature-toggle-label"
-                onClick={() => setSignatureEnabled(enabled => !enabled)}
-                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-search-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${signatureEnabled ? 'bg-action' : 'bg-border-strong'}`}
-              >
-                <span className={`inline-block h-4 w-4 rounded-full bg-surface shadow-sm transition-transform ${signatureEnabled ? 'translate-x-6' : 'translate-x-1'}`} />
-              </button>
-            </div>
-            <p className="mt-1 text-sm text-subtle">{t('settings.signatureHtmlNotice')}</p>
+          <div className="space-y-2">
+            <span id="signature-toggle-label" className="block text-sm font-medium text-foreground">{t('settings.signatureToggle')}</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={signatureEnabled}
+              aria-labelledby="signature-toggle-label"
+              onClick={() => setSignatureEnabled(enabled => !enabled)}
+              className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-search-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${signatureEnabled ? 'bg-action' : 'bg-border-strong'}`}
+            >
+              <span className={`inline-block h-4 w-4 rounded-full bg-surface shadow-sm transition-transform ${signatureEnabled ? 'translate-x-6' : 'translate-x-1'}`} />
+            </button>
+            <p className="text-sm text-subtle">{t('settings.signatureHtmlNotice')}</p>
           </div>
-          <fieldset disabled={!signatureEnabled || savingSignature} className="space-y-3 disabled:opacity-50">
+          <fieldset disabled={!signatureEnabled || savingSignature} className="space-y-3 pt-2 disabled:opacity-50">
+            <p className="text-sm font-medium text-foreground">{t('settings.signatureEditLabel')}</p>
             <div className="flex gap-1 rounded-lg bg-surface-raised p-1 w-fit">
               {(['editor', 'html'] as const).map(format => <button key={format} type="button" onClick={() => setSignatureFormat(format)} aria-pressed={signatureFormat === format} className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${signatureFormat === format ? 'bg-surface text-accent shadow-sm dark:bg-border-strong' : 'text-muted hover:text-foreground'}`}>
                 {t(format === 'editor' ? 'settings.signatureEditor' : 'settings.signatureHtml')}
