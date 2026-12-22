@@ -5,7 +5,10 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { authClient } from '@/lib/auth/client';
 import Header from '@/components/Header';
+import dynamic from 'next/dynamic';
 import { MAX_FORWARD_EMAIL_RECIPIENTS } from '@/lib/forward-email-rules';
+
+const ComposeRichTextEditor = dynamic(() => import('@/components/ComposeRichTextEditor'), { ssr: false });
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -48,6 +51,12 @@ export default function SettingsPage() {
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
   const [changingPassword, setChangingPassword] = useState(false);
   const [passwordMessage, setPasswordMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [signatureEnabled, setSignatureEnabled] = useState(false);
+  const [signatureFormat, setSignatureFormat] = useState<'editor' | 'html'>('editor');
+  const [signatureEditor, setSignatureEditor] = useState('');
+  const [signatureHtml, setSignatureHtml] = useState('');
+  const [savingSignature, setSavingSignature] = useState(false);
+  const [signatureMessage, setSignatureMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const forwardingError = (error: string | undefined, fallback: string) => {
     switch (error) {
@@ -94,6 +103,14 @@ export default function SettingsPage() {
         });
         setDisplayName(data.display_name ?? '');
         setForwardTo((data.forward_to_recipients ?? (data.forward_to ? [data.forward_to] : [])).join('\n'));
+        const signatureResponse = await fetch('/api/profile/signature', { cache: 'no-store' });
+        if (signatureResponse.ok) {
+          const signature = await signatureResponse.json();
+          setSignatureEnabled(signature.signature_enabled === true);
+          setSignatureFormat(signature.signature_format === 'html' ? 'html' : 'editor');
+          setSignatureEditor(typeof signature.signature_editor === 'string' ? signature.signature_editor : '');
+          setSignatureHtml(typeof signature.signature_html === 'string' ? signature.signature_html : '');
+        }
       } else {
         console.error('Failed to load profile:', data?.error);
         setMessage({ type: 'error', text: forwardingError(data?.error, t('settings.loadError')) });
@@ -131,6 +148,28 @@ export default function SettingsPage() {
     } catch {
       setDisplayNameMessage({ type: 'error', text: t('settings.displayNameSaveError') });
     } finally { setSavingDisplayName(false); }
+  };
+
+  const handleSaveSignature = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (signatureEditor.length > 32 * 1024 || signatureHtml.length > 32 * 1024 || /[\\u0000]/.test(signatureEditor + signatureHtml)) {
+      setSignatureMessage({ type: 'error', text: t('settings.signatureInvalid') });
+      return;
+    }
+    setSavingSignature(true);
+    setSignatureMessage(null);
+    try {
+      const response = await fetch('/api/profile/signature', {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ signature_enabled: signatureEnabled, signature_format: signatureFormat, signature_editor: signatureEditor, signature_html: signatureHtml }),
+      });
+      const data = await parseJsonResponse<{ success?: boolean }>(response);
+      setSignatureMessage(response.ok && data?.success
+        ? { type: 'success', text: t('settings.signatureSaved') }
+        : { type: 'error', text: t('settings.signatureSaveError') });
+    } catch {
+      setSignatureMessage({ type: 'error', text: t('settings.signatureSaveError') });
+    } finally { setSavingSignature(false); }
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -304,6 +343,31 @@ export default function SettingsPage() {
         </form>
       </div>
 
+
+      <div className="appearance-form-panel bg-surface rounded-[var(--appearance-panel-radius)] shadow [html:not([data-appearance=default])_&]:shadow-none p-6 mb-6">
+        <h2 className="text-xl appearance-heading mb-2 text-foreground">{t('settings.signature')}</h2>
+        <form onSubmit={handleSaveSignature} className="space-y-4">
+          <div>
+            <label className="inline-flex cursor-pointer items-center gap-3 text-sm font-medium text-foreground">
+              <input type="checkbox" checked={signatureEnabled} onChange={event => setSignatureEnabled(event.target.checked)} className="h-4 w-4 accent-[var(--appearance-accent)]" />
+              {t('settings.signatureToggle')}
+            </label>
+            <p className="mt-1 text-sm text-subtle">{t('settings.signatureHtmlNotice')}</p>
+          </div>
+          <fieldset disabled={!signatureEnabled || savingSignature} className="space-y-3 disabled:opacity-50">
+            <div className="flex gap-1 rounded-lg bg-surface-raised p-1 w-fit">
+              {(['editor', 'html'] as const).map(format => <button key={format} type="button" onClick={() => setSignatureFormat(format)} aria-pressed={signatureFormat === format} className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${signatureFormat === format ? 'bg-surface text-accent shadow-sm dark:bg-border-strong' : 'text-muted hover:text-foreground'}`}>
+                {t(format === 'editor' ? 'settings.signatureEditor' : 'settings.signatureHtml')}
+              </button>)}
+            </div>
+            {signatureFormat === 'editor'
+              ? <ComposeRichTextEditor value={signatureEditor} onChangeAction={setSignatureEditor} disabled={!signatureEnabled || savingSignature} label={t('settings.signature')} />
+              : <textarea aria-label={t('settings.signature')} rows={8} value={signatureHtml} onChange={event => setSignatureHtml(event.target.value)} className="w-full rounded-lg border border-control-border bg-surface px-4 py-2 font-mono text-sm text-foreground" />}
+          </fieldset>
+          {signatureMessage && <p role="status" className={`text-sm ${signatureMessage.type === 'success' ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'}`}>{signatureMessage.text}</p>}
+          <button type="submit" disabled={savingSignature} className="appearance-form-action appearance-control !px-6 bg-action text-accent-foreground hover:bg-action-hover disabled:opacity-50">{savingSignature ? t('settings.saving') : t('settings.saveSignature')}</button>
+        </form>
+      </div>
 
       {/* Forwarding Settings */}
       <div className="appearance-form-panel bg-surface rounded-[var(--appearance-panel-radius)] shadow [html:not([data-appearance=default])_&]:shadow-none p-6">

@@ -86,6 +86,7 @@ function recipients(value: unknown, required = false): MailAddress[] {
   return parsed;
 }
 const display = (addresses: MailAddress[]) => addresses.map(a => a.name ? `${JSON.stringify(a.name)} <${a.address}>` : a.address).join(', ');
+const escapeHtml = (value: string) => value.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]!);
 
 async function submitPrepared(owner: string, attempt: Attempt): Promise<Response> {
   let claims;
@@ -171,9 +172,13 @@ export async function POST(request: Request) {
       if (!previous) throw new MailError('Previous attempt not found', 404);
       if (previous.status !== 'rejected' && input.confirm_duplicate_risk !== true) throw new MailError('Explicit duplicate-risk confirmation required', 409, 'CONFIRM_RESEND');
     }
-    const profiles = await sql`SELECT email, display_name FROM public.profiles WHERE id = ${owner}::uuid`;
+    const profiles = await sql`SELECT email, display_name, signature_enabled, signature_format, signature_editor, signature_html FROM public.profiles WHERE id = ${owner}::uuid`;
     const from = parseAddresses(profiles[0]?.email);
     const displayName = typeof profiles[0]?.display_name === 'string' ? profiles[0].display_name.trim() : '';
+    const signatureEnabled = profiles[0]?.signature_enabled === true;
+    const signatureFormat = profiles[0]?.signature_format === 'html' ? 'html' : 'editor';
+    const rawSignature = signatureFormat === 'html' ? profiles[0]?.signature_html : profiles[0]?.signature_editor;
+    const signature = signatureEnabled && typeof rawSignature === 'string' ? sanitizeHtml(rawSignature) : '';
     if (displayName && (displayName.length > 200 || /[\u0000-\u001f\u007f]/.test(displayName))) throw new MailError('Invalid sender display name');
     if (from.length === 1 && displayName) from[0].name = displayName;
     const domain = process.env.NEXT_PUBLIC_APEX_DOMAIN?.replace(/\.$/, '').toLowerCase();
@@ -232,8 +237,12 @@ export async function POST(request: Request) {
     const attachments = await resolveAttachmentMetadata(owner, allIds);
 
     const messageId = `<${randomUUID()}@${from[0].address.split('@')[1]}>`;
+    const signatureHtml = !isForward && signature
+      ? `${html || (body ? `<div>${escapeHtml(body).replace(/\r?\n/g, '<br>')}</div>` : '')}${html || body ? '<br><br>' : ''}${signature}`
+      : html;
+    if (Buffer.byteLength(body) + Buffer.byteLength(signatureHtml) > 128 * 1024) throw new MailError('Message body too large', 413, 'MESSAGE_TOO_LARGE');
     const payload = { type: 'outgoing', from_email: display(from), to_email: display(to), cc_email: display(cc), bcc_email: display(bcc),
-      subject, body: isForward ? forwardBody : body, html_body: isForward ? '' : html, recipients: { from, to, cc, bcc }, envelope_recipients: [], attachments,
+      subject, body: isForward ? forwardBody : body, html_body: isForward ? '' : signatureHtml, recipients: { from, to, cc, bcc }, envelope_recipients: [], attachments,
       message_id: messageId, normalized_message_id: normalizeMessageIds(messageId)[0],
       in_reply_to: parent.length ? `<${parent[0]}>` : null, references: refs.length ? refs.map(v => `<${v}>`).join(' ') : null,
       parent_ids: parent, reference_ids: refs, original_date: null, source_id: isReply ? input.source_id : null,

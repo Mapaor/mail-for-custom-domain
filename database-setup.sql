@@ -18,6 +18,10 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   alias TEXT UNIQUE NOT NULL,
   email TEXT NOT NULL,
   display_name TEXT NOT NULL DEFAULT '',
+  signature_enabled BOOLEAN NOT NULL DEFAULT false,
+  signature_format TEXT NOT NULL DEFAULT 'editor' CHECK (signature_format IN ('editor', 'html')),
+  signature_editor TEXT NOT NULL DEFAULT '',
+  signature_html TEXT NOT NULL DEFAULT '',
   forward_to TEXT,
   forward_to_recipients TEXT[] NOT NULL DEFAULT '{}'::TEXT[],
   forwarding_reconciled_at TIMESTAMPTZ,
@@ -27,6 +31,12 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS display_name TEXT NOT NULL DEFAULT '';
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS signature_enabled BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS signature_format TEXT NOT NULL DEFAULT 'editor';
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS signature_editor TEXT NOT NULL DEFAULT '';
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS signature_html TEXT NOT NULL DEFAULT '';
+ALTER TABLE public.profiles DROP CONSTRAINT IF EXISTS profiles_signature_format_check;
+ALTER TABLE public.profiles ADD CONSTRAINT profiles_signature_format_check CHECK (signature_format IN ('editor', 'html'));
 
 -- Indexes
 CREATE INDEX IF NOT EXISTS idx_profiles_alias ON public.profiles(alias);

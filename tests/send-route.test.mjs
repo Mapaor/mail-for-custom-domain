@@ -14,8 +14,8 @@ const { outputText } = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
 const ownerId = '11111111-1111-4111-8111-111111111111';
 const attemptId = '22222222-2222-4222-8222-222222222222';
 
-function harness({ authenticated = true, smtpError = false, displayName = '' } = {}) {
-  const state = { authCalls: 0, smtpCalls: [], attempts: new Map(), sqlCalls: [], displayName };
+function harness({ authenticated = true, smtpError = false, displayName = '', signature = {} } = {}) {
+  const state = { authCalls: 0, smtpCalls: [], attempts: new Map(), sqlCalls: [], displayName, signature };
   const MailError = class extends Error { constructor(message, status = 400, code = 'INVALID_MAIL_REQUEST') { super(message); this.status = status; this.code = code; } };
   const sql = async (strings, ...values) => {
     const query = strings.join('?').replace(/\s+/g, ' ');
@@ -23,7 +23,7 @@ function harness({ authenticated = true, smtpError = false, displayName = '' } =
     if (query.includes('SELECT * FROM public.mail_send_attempts WHERE')) {
       return state.attempts.has(values[1]) ? [state.attempts.get(values[1])] : [];
     }
-    if (query.includes('SELECT email, display_name FROM public.profiles')) return [{ email: 'alice@example.test', display_name: state.displayName }];
+    if (query.includes('SELECT email, display_name, signature_enabled')) return [{ email: 'alice@example.test', display_name: state.displayName, signature_enabled: state.signature.enabled === true, signature_format: state.signature.format ?? 'editor', signature_editor: state.signature.editor ?? '', signature_html: state.signature.html ?? '' }];
     if (query.includes('mail_prepare_send')) {
       const attempt = { id: values[1], status: 'prepared', email_id: null, message_id: values[3], payload_hash: values[2], payload: JSON.parse(values[4]), provider_result: null, created_at: 'now', updated_at: 'now' };
       state.attempts.set(values[1], attempt);
@@ -69,7 +69,7 @@ function harness({ authenticated = true, smtpError = false, displayName = '' } =
       retryTransaction: async operation => operation(),
       mailErrorResponse: error => Response.json({ error: error.message, code: error.code ?? 'MAIL_UNAVAILABLE' }, { status: error.status ?? 503 }),
     },
-    'sanitize-html': () => '',
+    'sanitize-html': value => String(value),
   };
   const exports = {};
   vm.runInNewContext(outputText, {
@@ -117,6 +117,21 @@ test('send route freezes a valid attempt and records provider acceptance', async
   assert.equal(h.state.smtpCalls[0].from, 'alice@example.test');
   assert.ok(h.state.sqlCalls.some(call => call.query.includes('mail_prepare_send')));
   assert.ok(h.state.sqlCalls.some(call => call.query.includes('mail_finish_send')));
+});
+
+test('send route appends the enabled HTML signature to an HTML body', async () => {
+  const h = harness({ signature: { enabled: true, format: 'html', html: '<b>Regards</b>' } });
+  const response = await h.post(h.input({ body: 'Hello' }));
+  assert.equal(response.status, 200);
+  const attempt = h.state.attempts.get(attemptId);
+  assert.equal(attempt.payload.html_body, '<div>Hello</div><br><br><b>Regards</b>');
+  assert.equal(h.state.smtpCalls[0].html_body, attempt.payload.html_body);
+});
+
+test('disabled signatures do not change the outgoing HTML body', async () => {
+  const h = harness({ signature: { enabled: false, format: 'html', html: '<b>Regards</b>' } });
+  await h.post(h.input({ html_body: '<p>Hello</p>' }));
+  assert.equal(h.state.smtpCalls[0].html_body, '<p>Hello</p>');
 });
 
 test('send route formats and freezes the sender display name in the attempt', async () => {
