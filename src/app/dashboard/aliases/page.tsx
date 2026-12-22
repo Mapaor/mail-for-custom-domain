@@ -289,6 +289,12 @@ export default function AliasManagementPage() {
   const visibleRules = rules.filter((rule) => ruleFilter === 'all'
     || (ruleFilter === 'users' ? !!rule.profile : !rule.profile));
   const editedRule = editingAlias ? rules.find((rule) => rule.alias === editingAlias) : undefined;
+  const normalizedAlias = aliasInput.trim().toLowerCase();
+  const recipients = parseRecipientInput(recipientsInput);
+  const aliasIsAvailable = !rules.some((rule) => rule.alias?.toLowerCase() === normalizedAlias && rule.alias !== editingAlias);
+  const canSaveRule = isSimpleForwardingAlias(normalizedAlias) && aliasIsAvailable &&
+    recipients.length > 0 && recipients.length <= MAX_FORWARD_EMAIL_RECIPIENTS &&
+    recipients.every(isValidEmail);
 
   return (
     <div className="flex flex-col h-full">
@@ -349,7 +355,7 @@ export default function AliasManagementPage() {
                     onChange={(event) => setAliasInput(event.target.value.toLowerCase())}
                     disabled={isSaving || !!editingAlias}
                     placeholder={t('aliases.aliasPlaceholder')}
-                    className="min-w-0 flex-1 rounded-l-[var(--appearance-panel-radius)] bg-transparent px-3 py-2 text-foreground outline-none dark:text-foreground"
+                    className="min-w-0 flex-1 rounded-l-[var(--appearance-panel-radius)] bg-transparent px-3 py-2 text-foreground outline-none max-sm:py-1.5 max-sm:text-sm dark:text-foreground"
                   />
                   <span className="flex items-center rounded-r-[var(--appearance-panel-radius)] bg-canvas px-3 text-sm text-subtle dark:bg-surface-raised dark:text-muted">@{apexDomain || '…'}</span>
                 </div>
@@ -363,11 +369,11 @@ export default function AliasManagementPage() {
                   disabled={isSaving}
                   rows={3}
                   placeholder={t('aliases.recipientPlaceholder', { domain: apexDomain || 'yourdomain.com' })}
-                  className="w-full rounded-[var(--appearance-panel-radius)] border border-border-strong bg-transparent px-3 py-2 text-foreground outline-none focus:border-[var(--appearance-search-focus)] dark:border-control-border dark:text-foreground"
+                  className="w-full rounded-[var(--appearance-panel-radius)] border border-border-strong bg-transparent px-3 py-2 text-foreground outline-none focus:border-[var(--appearance-search-focus)] max-sm:h-20 max-sm:py-1.5 max-sm:text-sm dark:border-control-border dark:text-foreground"
                 />
               </div>
               <div className="flex flex-wrap gap-2 md:flex-col">
-                <button type="submit" disabled={isSaving || isLoading} className="inline-flex items-center justify-center gap-2 appearance-control !px-4 !py-2.5 bg-action font-medium text-accent-foreground hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-50">
+                <button type="submit" disabled={isSaving || isLoading || !canSaveRule} className="inline-flex items-center justify-center gap-2 appearance-control !px-4 !py-2.5 bg-action font-medium text-accent-foreground hover:bg-action-hover disabled:cursor-default disabled:opacity-100 disabled:bg-gray-300 disabled:text-gray-600 disabled:hover:bg-gray-300 dark:disabled:bg-gray-700 dark:disabled:text-gray-300">
                   {isSaving ? <RefreshCw className="h-4 w-4 animate-spin" /> : editingAlias ? <Save className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
                   {isSaving ? t('aliases.saving') : editingAlias ? t('aliases.save') : t('aliases.add')}
                 </button>
@@ -392,7 +398,7 @@ export default function AliasManagementPage() {
                 <h2 className="text-lg appearance-heading text-foreground">{t('aliases.activeRules')}</h2>
                 <p className="mt-1 text-sm text-muted dark:text-subtle">{t('aliases.ruleCount', { count: visibleRules.length })}</p>
               </div>
-              <button type="button" onClick={() => void fetchRules()} disabled={isLoading} aria-label={t('aliases.refresh')} className="appearance-icon-control border border-border-strong p-2 text-muted hover:bg-control-hover disabled:opacity-50 dark:border-control-border dark:text-muted dark:hover:bg-surface-raised">
+              <button type="button" onClick={() => void fetchRules()} disabled={isLoading} aria-label={t('aliases.refresh')} className="appearance-icon-control inline-flex shrink-0 items-center justify-center border border-border-strong p-2 text-muted hover:bg-control-hover disabled:opacity-50 dark:border-control-border dark:text-muted dark:hover:bg-surface-raised">
                 <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
               </button>
             </div>
