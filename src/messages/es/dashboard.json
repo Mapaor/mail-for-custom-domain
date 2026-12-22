@@ -219,7 +219,7 @@
       "protected": "Protegido",
       "warningLabel": "Aviso",
       "warningMessage": "Al eliminar un usuario, se borrarán permanentemente su cuenta, sus registros DNS y todos sus correos. Esta acción no se puede deshacer.",
-      "promoteAdminNote": "Para ascender a un usuario a administrador, actualiza su rol directamente en la base de datos. Abre la consola de Neon y ejecuta esta consulta en el editor SQL:",
+      "promoteAdminNote": "Para ascender a un usuario a administrador, abre la Neon Console y ejecuta esto en `Postgres Database > SQL Editor`:",
       "promoteAdminSql": "UPDATE public.profiles SET role = 'admin' WHERE id = '<user-id>';"
     },
     "monitor": {

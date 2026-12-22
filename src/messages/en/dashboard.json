@@ -219,7 +219,7 @@
       "protected": "Protected",
       "warningLabel": "Warning",
       "warningMessage": "Deleting a user will permanently remove their account, DNS records, and all their emails. This action cannot be undone.",
-      "promoteAdminNote": "To promote a user to admin, update their role directly in the database. Open Neon Console, then run this in the SQL Editor:",
+      "promoteAdminNote": "To promote a user to admin, open the Neon Console and run this in `Postgres Database > SQL Editor`:",
       "promoteAdminSql": "UPDATE public.profiles SET role = 'admin' WHERE id = '<user-id>';"
     },
     "monitor": {

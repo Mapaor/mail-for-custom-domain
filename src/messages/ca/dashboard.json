@@ -219,7 +219,7 @@
       "protected": "Protegit",
       "warningLabel": "Avís",
       "warningMessage": "Suprimir un usuari esborrarà permanentment el seu compte, els seus registres DNS i tots els seus correus. L'acció no es pot desfer.",
-      "promoteAdminNote": "Per promocionar un usuari a administrador, cal actualitzar-ne el rol directament a la base de dades. Obre la consola de Neon i executa aquesta consulta a l'editor SQL:",
+      "promoteAdminNote": "Per promocionar un usuari a administrador, obre la Neon Console i, a `Postgres Database > SQL Editor`, executa:",
       "promoteAdminSql": "UPDATE public.profiles SET role = 'admin' WHERE id = '<user-id>';"
     },
     "monitor": {
