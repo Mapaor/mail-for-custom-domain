@@ -126,6 +126,7 @@
       "cancel": "Cancel editing",
       "alias": "Alias",
       "aliasPlaceholder": "info",
+      "aliasUnavailable": "This alias is already taken.",
       "recipients": "Forward to",
       "recipientPlaceholder": "person1@{domain}\nperson2@{domain}\nperson3@gmail.com",
       "saving": "Saving...",

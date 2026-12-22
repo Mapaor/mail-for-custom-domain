@@ -126,6 +126,7 @@
       "cancel": "Cancelar edición",
       "alias": "Alias",
       "aliasPlaceholder": "info",
+      "aliasUnavailable": "Este alias ya está ocupado.",
       "recipients": "Reenviar a",
       "recipientPlaceholder": "persona1@{domain}\npersona2@{domain}\nperson3@gmail.com",
       "saving": "Guardando...",
