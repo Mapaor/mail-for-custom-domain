@@ -56,6 +56,7 @@ export default function SettingsPage() {
   const [signatureEditor, setSignatureEditor] = useState('');
   const [signatureHtml, setSignatureHtml] = useState('');
   const [savingSignature, setSavingSignature] = useState(false);
+  const [signatureDirty, setSignatureDirty] = useState(false);
   const [signatureMessage, setSignatureMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const forwardingError = (error: string | undefined, fallback: string) => {
@@ -110,6 +111,7 @@ export default function SettingsPage() {
           setSignatureFormat(signature.signature_format === 'html' ? 'html' : 'editor');
           setSignatureEditor(typeof signature.signature_editor === 'string' ? signature.signature_editor : '');
           setSignatureHtml(typeof signature.signature_html === 'string' ? signature.signature_html : '');
+          setSignatureDirty(false);
         }
       } else {
         console.error('Failed to load profile:', data?.error);
@@ -164,9 +166,12 @@ export default function SettingsPage() {
         body: JSON.stringify({ signature_enabled: signatureEnabled, signature_format: signatureFormat, signature_editor: signatureEditor, signature_html: signatureHtml }),
       });
       const data = await parseJsonResponse<{ success?: boolean }>(response);
-      setSignatureMessage(response.ok && data?.success
-        ? { type: 'success', text: t('settings.signatureSaved') }
-        : { type: 'error', text: t('settings.signatureSaveError') });
+      if (response.ok && data?.success) {
+        setSignatureDirty(false);
+        setSignatureMessage({ type: 'success', text: t('settings.signatureSaved') });
+      } else {
+        setSignatureMessage({ type: 'error', text: t('settings.signatureSaveError') });
+      }
     } catch {
       setSignatureMessage({ type: 'error', text: t('settings.signatureSaveError') });
     } finally { setSavingSignature(false); }
@@ -354,7 +359,7 @@ export default function SettingsPage() {
               role="switch"
               aria-checked={signatureEnabled}
               aria-labelledby="signature-toggle-label"
-              onClick={() => setSignatureEnabled(enabled => !enabled)}
+              onClick={() => { setSignatureEnabled(enabled => !enabled); setSignatureDirty(true); }}
               className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-search-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${signatureEnabled ? 'bg-action' : 'bg-border-strong'}`}
             >
               <span className={`inline-block h-4 w-4 rounded-full bg-surface shadow-sm transition-transform ${signatureEnabled ? 'translate-x-6' : 'translate-x-1'}`} />
@@ -364,16 +369,16 @@ export default function SettingsPage() {
           <fieldset disabled={!signatureEnabled || savingSignature} className="space-y-3 pt-2 disabled:opacity-50">
             <p className="text-sm font-medium text-foreground">{t('settings.signatureEditLabel')}</p>
             <div className="flex gap-1 rounded-lg bg-surface-raised p-1 w-fit">
-              {(['editor', 'html'] as const).map(format => <button key={format} type="button" onClick={() => setSignatureFormat(format)} aria-pressed={signatureFormat === format} className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${signatureFormat === format ? 'bg-surface text-accent shadow-sm dark:bg-border-strong' : 'text-muted hover:text-foreground'}`}>
+              {(['editor', 'html'] as const).map(format => <button key={format} type="button" onClick={() => { setSignatureFormat(format); setSignatureDirty(true); }} aria-pressed={signatureFormat === format} className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${signatureFormat === format ? 'bg-surface text-accent shadow-sm dark:bg-border-strong' : 'text-muted hover:text-foreground'}`}>
                 {t(format === 'editor' ? 'settings.signatureEditor' : 'settings.signatureHtml')}
               </button>)}
             </div>
             {signatureFormat === 'editor'
-              ? <ComposeRichTextEditor value={signatureEditor} onChangeAction={setSignatureEditor} disabled={!signatureEnabled || savingSignature} label={t('settings.signature')} />
-              : <textarea aria-label={t('settings.signature')} rows={8} value={signatureHtml} onChange={event => setSignatureHtml(event.target.value)} className="w-full rounded-lg border border-control-border bg-surface px-4 py-2 font-mono text-sm text-foreground" />}
+              ? <ComposeRichTextEditor value={signatureEditor} onChangeAction={value => { setSignatureEditor(value); setSignatureDirty(true); }} disabled={!signatureEnabled || savingSignature} label={t('settings.signature')} />
+              : <textarea aria-label={t('settings.signature')} rows={8} value={signatureHtml} onChange={event => { setSignatureHtml(event.target.value); setSignatureDirty(true); }} className="w-full rounded-lg border border-control-border bg-surface px-4 py-2 font-mono text-sm text-foreground" />}
           </fieldset>
           {signatureMessage && <p role="status" className={`text-sm ${signatureMessage.type === 'success' ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'}`}>{signatureMessage.text}</p>}
-          <button type="submit" disabled={savingSignature || !signatureEnabled} className="appearance-form-action appearance-control !px-6 bg-action text-accent-foreground hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-50">{savingSignature ? t('settings.saving') : t('settings.saveSignature')}</button>
+          <button type="submit" disabled={savingSignature || !signatureEnabled || !signatureDirty} className="appearance-form-action appearance-control !px-6 bg-action text-accent-foreground hover:bg-action-hover disabled:opacity-50">{savingSignature ? t('settings.saving') : t('settings.saveSignature')}</button>
         </form>
       </div>
 
