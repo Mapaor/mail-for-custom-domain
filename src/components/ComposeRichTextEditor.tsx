@@ -10,7 +10,7 @@ import TextAlign from '@tiptap/extension-text-align';
 import { DOMSerializer } from '@tiptap/pm/model';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
-import { AlignCenter, AlignLeft, AlignRight, Bold, Braces, CircleMinus, CirclePlus, Code2, Heading1, Heading2, Heading3, Image as ImageIcon, Italic, Link as LinkIcon, List, ListOrdered, MessageSquareQuote, Redo2, SquareSplitHorizontal, Strikethrough, Type, Underline as UnderlineIcon, Undo2 } from 'lucide-react';
+import { AlignCenter, AlignLeft, AlignRight, Bold, Braces, CircleMinus, CirclePlus, Code2, Heading1, Heading2, Heading3, Image as ImageIcon, Italic, Link as LinkIcon, List, ListOrdered, MessageSquareQuote, Redo2, SquareAxisHorizontal, Strikethrough, Type, Underline as UnderlineIcon, Undo2 } from 'lucide-react';
 
 type ComposeRichTextEditorProps = {
   value: string;
@@ -199,7 +199,7 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
     { id: 'heading1', label: t('heading1'), icon: Heading1, active: editor.isActive('heading', { level: 1 }), run: () => editor.chain().focus().toggleHeading({ level: 1 }).run() },
     { id: 'heading2', label: t('heading2'), icon: Heading2, active: editor.isActive('heading', { level: 2 }), run: () => editor.chain().focus().toggleHeading({ level: 2 }).run() },
     { id: 'heading3', label: t('heading3'), icon: Heading3, active: editor.isActive('heading', { level: 3 }), run: () => editor.chain().focus().toggleHeading({ level: 3 }).run() },
-    { id: 'divider', label: t('divider'), icon: SquareSplitHorizontal, run: () => editor.chain().focus().setHorizontalRule().run() },
+    { id: 'divider', label: t('divider'), icon: SquareAxisHorizontal, run: () => editor.chain().focus().setHorizontalRule().run() },
     { id: 'bulletList', label: t('bulletList'), icon: List, active: editor.isActive('bulletList'), run: () => editor.chain().focus().toggleBulletList().run() },
     { id: 'numberedList', label: t('numberedList'), icon: ListOrdered, active: editor.isActive('orderedList'), run: () => editor.chain().focus().toggleOrderedList().run() },
     { id: 'codeBlock', label: t('codeBlock'), icon: Braces, active: editor.isActive('codeBlock'), run: () => {

@@ -27,7 +27,7 @@
     "@vercel/blob": "^3.0.0",
     "better-auth": "1.7.29",
     "date-fns": "^4.1.0",
-    "lucide-react": "^0.553.0",
+    "lucide-react": "^1.96.0",
     "mailparser": "^3.15.5",
     "next": "^16.2.6",
     "next-intl": "^4.16.4",
