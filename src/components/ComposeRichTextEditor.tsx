@@ -384,6 +384,10 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
         const isText = kind === 'text';
         const Icon = isText ? CaseSensitive : PaintBucket;
         const colors = isText ? recentTextColors : recentHighlightColors;
+        const currentColor = isText ? currentTextColor || '#000000' : currentHighlightColor;
+        const visibleRecentColors = currentColor && colors[0]?.toLowerCase() === currentColor.toLowerCase()
+          ? colors.slice(1, 10)
+          : colors.slice(0, 9);
         const label = t(isText ? 'textColor' : 'highlightColor');
         return <div key={kind} data-color-popover>
           <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => setColorPopup(current => current === kind ? null : kind)} disabled={disabled} aria-label={label} aria-expanded={colorPopup === kind} title={label} className="inline-flex h-9 w-9 items-center justify-center rounded-md p-0 text-muted transition-colors hover:bg-surface hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-border-strong dark:hover:text-control">
@@ -393,9 +397,8 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
             <div>
               <p className="mb-1.5 text-xs font-medium text-muted">{t('recentColors')}</p>
               <div className="flex flex-wrap items-center gap-1">
-                <span aria-label={`${t('currentColor')}: ${isText ? currentTextColor || t('textColorDefault') : currentHighlightColor || t('highlightColorDefault')}`} title={`${t('currentColor')}: ${isText ? currentTextColor || t('textColorDefault') : currentHighlightColor || t('highlightColorDefault')}`} className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border-strong" style={{ backgroundColor: isText ? currentTextColor || '#000000' : currentHighlightColor || 'transparent' }}>{!isText && !currentHighlightColor && <CircleOff className="h-5 w-5 text-muted" aria-hidden="true" />}</span>
-                <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => applyColor(kind, null)} aria-label={t(isText ? 'textColorDefault' : 'highlightColorDefault')} title={t(isText ? 'textColorDefault' : 'highlightColorDefault')} className="inline-flex h-5 w-5 items-center justify-center rounded border border-border-strong text-xs font-bold text-foreground hover:bg-surface-raised" style={isText ? { backgroundColor: '#000000' } : undefined}>{isText ? <span className="sr-only">A</span> : <CircleOff className="h-4 w-4 text-muted" aria-hidden="true" />}</button>
-                {colors.map((color, index) => <button key={`${color}-${index}`} type="button" onMouseDown={event => event.preventDefault()} onClick={() => applyColor(kind, color)} aria-label={`${label} ${color}`} title={color} className="h-5 w-5 rounded border border-border-strong hover:scale-110 focus-visible:outline-2 focus-visible:outline-accent" style={{ backgroundColor: color }} />)}
+                <span aria-label={`${t('currentColor')}: ${currentColor || t('highlightColorDefault')}`} title={`${t('currentColor')}: ${currentColor || t('highlightColorDefault')}`} className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border-strong" style={{ backgroundColor: currentColor || 'transparent' }}>{!currentColor && <CircleOff className="h-5 w-5 text-muted" aria-hidden="true" />}</span>
+                {visibleRecentColors.map((color, index) => <button key={`${color}-${index}`} type="button" onMouseDown={event => event.preventDefault()} onClick={() => applyColor(kind, color)} aria-label={`${label} ${color}`} title={color} className="h-5 w-5 rounded border border-border-strong hover:scale-110 focus-visible:outline-2 focus-visible:outline-accent" style={{ backgroundColor: color }} />)}
                 <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => colorPickerRef.current?.click()} aria-label={t('chooseColor')} title={t('chooseColor')} className="inline-flex h-5 w-5 items-center justify-center rounded border border-dashed border-control-border text-muted hover:bg-surface-raised"><CirclePlus className="h-4 w-4" aria-hidden="true" /></button>
                 <input ref={colorPickerRef} type="color" aria-label={t('chooseColor')} className="pointer-events-none absolute h-px w-px opacity-0" onChange={event => applyColor(kind, event.target.value)} />
               </div>
