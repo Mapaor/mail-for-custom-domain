@@ -266,7 +266,7 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
   const action = (id: string): ToolbarAction => actions.find(item => item.id === id)!;
   const primaryIds = ['bold', 'italic', 'underline', 'link', 'insertImage', 'heading3', 'bulletList', 'numberedList'];
 
-  return <div className="overflow-hidden rounded-lg border border-control-border bg-surface transition-all focus-within:border-transparent focus-within:ring-2 focus-within:ring-search-focus dark:border-border-strong dark:bg-surface-raised">
+  return <div className="appearance-focus-border overflow-hidden rounded-lg bg-surface transition-all dark:bg-surface-raised">
     <div className="flex flex-wrap gap-0.5 bg-surface-raised p-1 dark:bg-surface-raised sm:gap-1 sm:p-2" role="toolbar" aria-label={t('toolbarLabel')}>
       {toolbarButton(action('clearFormatting'))}
       {(showMoreTools ? ['bold', 'italic', 'underline', 'strikethrough', 'inlineCode', 'link', 'insertImage', 'heading1', 'heading2', 'heading3', 'divider', 'bulletList', 'numberedList', 'codeBlock', 'blockquote', 'alignment'] : primaryIds).map(id => toolbarButton(action(id)))}
@@ -283,14 +283,14 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
         <h2 id="compose-image-title" className="text-lg font-semibold">{t('insertImage')}</h2>
         <div>
           <label htmlFor="compose-image-url" className="block text-sm font-medium text-muted">{t('imageUrl')}</label>
-          <input id="compose-image-url" type="text" inputMode="url" autoFocus value={imageUrl} onChange={event => { setImageUrl(event.target.value); setImageError(''); }} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); applyImage(); } }} placeholder={t('imageUrlPlaceholder')} className="mt-1 w-full rounded-lg border border-control-border bg-surface px-3 py-2 text-foreground outline-none focus:border-transparent focus:ring-2 focus:ring-search-focus dark:border-border-strong dark:bg-surface-raised" />
+          <input id="compose-image-url" type="text" inputMode="url" autoFocus value={imageUrl} onChange={event => { setImageUrl(event.target.value); setImageError(''); }} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); applyImage(); } }} placeholder={t('imageUrlPlaceholder')} className="appearance-focus-border mt-1 w-full rounded-lg bg-surface px-3 py-2 text-foreground dark:bg-surface-raised" />
           <label htmlFor="compose-image-width" className="mt-3 block text-sm font-medium text-muted">{t('imageWidth')}</label>
           <div className="mt-1 flex items-center gap-2">
-            <input id="compose-image-width" type="number" min="1" max="100" step="1" value={imageWidth} onChange={event => { setImageWidth(event.target.value); setImageError(''); }} className="w-24 rounded-lg border border-control-border bg-surface px-3 py-2 text-foreground outline-none focus:border-transparent focus:ring-2 focus:ring-search-focus dark:border-border-strong dark:bg-surface-raised" />
+            <input id="compose-image-width" type="number" min="1" max="100" step="1" value={imageWidth} onChange={event => { setImageWidth(event.target.value); setImageError(''); }} className="appearance-focus-border w-24 rounded-lg bg-surface px-3 py-2 text-foreground dark:bg-surface-raised" />
             <span className="text-sm text-muted">%</span>
           </div>
           <label htmlFor="compose-image-alt" className="mt-3 block text-sm font-medium text-muted">{t('imageAlt')}</label>
-          <input id="compose-image-alt" type="text" value={imageAlt} onChange={event => setImageAlt(event.target.value)} placeholder={t('imageAltPlaceholder')} className="mt-1 w-full rounded-lg border border-control-border bg-surface px-3 py-2 text-foreground outline-none focus:border-transparent focus:ring-2 focus:ring-search-focus dark:border-border-strong dark:bg-surface-raised" />
+          <input id="compose-image-alt" type="text" value={imageAlt} onChange={event => setImageAlt(event.target.value)} placeholder={t('imageAltPlaceholder')} className="appearance-focus-border mt-1 w-full rounded-lg bg-surface px-3 py-2 text-foreground dark:bg-surface-raised" />
           {imageError && <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">{imageError}</p>}
         </div>
         <div className="flex justify-end gap-2">
@@ -304,7 +304,7 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
         <div>
           <h2 id="compose-link-title" className="text-lg font-semibold">{t('linkDialogTitle')}</h2>
           <label htmlFor="compose-link-url" className="mt-3 block text-sm font-medium text-muted">{t('linkUrl')}</label>
-          <input id="compose-link-url" type="text" inputMode="url" autoFocus value={linkUrl} onChange={event => { setLinkUrl(event.target.value); setLinkError(''); }} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); applyLink(event as unknown as React.FormEvent<HTMLFormElement>); } }} placeholder={t('linkPlaceholder')} className="mt-1 w-full rounded-lg border border-control-border bg-surface px-3 py-2 text-foreground outline-none focus:border-transparent focus:ring-2 focus:ring-search-focus dark:border-border-strong dark:bg-surface-raised" />
+          <input id="compose-link-url" type="text" inputMode="url" autoFocus value={linkUrl} onChange={event => { setLinkUrl(event.target.value); setLinkError(''); }} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); applyLink(event as unknown as React.FormEvent<HTMLFormElement>); } }} placeholder={t('linkPlaceholder')} className="appearance-focus-border mt-1 w-full rounded-lg bg-surface px-3 py-2 text-foreground dark:bg-surface-raised" />
           {linkError && <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">{linkError}</p>}
         </div>
         <div className="flex justify-end gap-2">
