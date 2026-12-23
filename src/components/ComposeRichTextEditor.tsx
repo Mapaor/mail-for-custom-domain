@@ -392,7 +392,7 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
           <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => setColorPopup(current => current === kind ? null : kind)} disabled={disabled} aria-label={label} aria-expanded={colorPopup === kind} title={label} className="inline-flex h-9 w-9 items-center justify-center rounded-md p-0 text-muted transition-colors hover:bg-surface hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-border-strong dark:hover:text-control">
             <Icon className="h-4 w-4" aria-hidden="true" />
           </button>
-          {colorPopup === kind && <div role="dialog" aria-label={label} className="absolute left-1/2 top-full z-30 mt-1 w-[min(14rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] -translate-x-1/2 space-y-1.5 rounded-lg border border-border bg-surface p-1.5 shadow-lg dark:bg-surface-raised md:w-[min(22rem,calc(100vw-1rem))] md:max-w-full md:space-y-3 md:p-3">
+          {colorPopup === kind && <div role="dialog" aria-label={label} className="compose-color-popover absolute left-1/2 top-full z-30 mt-1 w-[min(14rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] -translate-x-1/2 space-y-1.5 rounded-lg border border-border bg-surface p-1.5 shadow-lg dark:bg-surface-raised md:w-[min(22rem,calc(100vw-1rem))] md:max-w-full md:space-y-3 md:p-3">
             <div>
               <p className="mb-1 text-xs font-medium text-muted md:mb-1.5">{t('currentColor')}</p>
               <div className="mb-1.5 flex items-center gap-1.5 md:mb-2 md:gap-2">

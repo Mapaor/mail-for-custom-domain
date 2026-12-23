@@ -161,6 +161,11 @@ body {
     min-height: 44px;
     min-width: 44px;
   }
+
+  .compose-color-popover button {
+    min-height: 0;
+    min-width: 0;
+  }
 }
 
 /* Prevent horizontal scroll on mobile */
