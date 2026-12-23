@@ -373,8 +373,8 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
   const action = (id: string): ToolbarAction => actions.find(item => item.id === id)!;
   const primaryIds = ['bold', 'italic', 'underline', 'link', 'insertImage', 'heading3', 'bulletList', 'numberedList'];
 
-  return <div className="appearance-focus-border overflow-hidden rounded-lg bg-surface transition-all dark:bg-surface-raised">
-    <div className="flex flex-wrap gap-0.5 bg-surface-raised p-1 dark:bg-surface-raised sm:gap-1 sm:p-2" role="toolbar" aria-label={t('toolbarLabel')}>
+  return <div className="appearance-focus-border relative overflow-visible rounded-lg bg-surface transition-all dark:bg-surface-raised">
+    <div className="relative flex flex-wrap gap-0.5 rounded-t-lg bg-surface-raised p-1 dark:bg-surface-raised sm:gap-1 sm:p-2" role="toolbar" aria-label={t('toolbarLabel')}>
       {toolbarButton(action('clearFormatting'))}
       {(showMoreTools ? ['bold', 'italic', 'underline', 'strikethrough', 'inlineCode', 'link', 'insertImage', 'heading1', 'heading2', 'heading3', 'divider', 'bulletList', 'numberedList', 'codeBlock', 'blockquote', 'alignment'] : primaryIds).map(id => toolbarButton(action(id)))}
       {showMoreTools && (['text', 'highlight'] as const).map(kind => {
@@ -382,11 +382,11 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
         const Icon = isText ? CaseSensitive : PaintBucket;
         const colors = isText ? recentTextColors : recentHighlightColors;
         const label = t(isText ? 'textColor' : 'highlightColor');
-        return <div key={kind} className="relative" data-color-popover>
+        return <div key={kind} data-color-popover>
           <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => setColorPopup(current => current === kind ? null : kind)} disabled={disabled || (!isText && editor.state.selection.empty)} aria-label={label} aria-expanded={colorPopup === kind} title={label} className="inline-flex h-9 w-9 items-center justify-center rounded-md p-0 text-muted transition-colors hover:bg-surface hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-border-strong dark:hover:text-control">
             <Icon className="h-4 w-4" aria-hidden="true" />
           </button>
-          {colorPopup === kind && <div role="dialog" aria-label={label} className="absolute right-0 top-full z-30 mt-1 w-[min(22rem,calc(100vw-1rem))] space-y-3 rounded-lg border border-border bg-surface p-3 shadow-lg dark:bg-surface-raised">
+          {colorPopup === kind && <div role="dialog" aria-label={label} className="absolute left-1/2 top-full z-30 mt-1 w-[min(22rem,calc(100vw-1rem))] max-w-full -translate-x-1/2 space-y-3 rounded-lg border border-border bg-surface p-3 shadow-lg dark:bg-surface-raised">
             <div>
               <p className="mb-1.5 text-xs font-medium text-muted">{t('recentColors')}</p>
               <div className="flex flex-wrap gap-1">
