@@ -161,7 +161,7 @@
       "confirmClear": "¿Quitar todos los destinos de reenvío de correo de {address}? Se conservarán el webhook de la aplicación y las demás reglas que no sean de correo.",
       "deleteError": "No se pudieron quitar los destinos de reenvío",
       "clearSuccess": "Se quitaron los destinos de reenvío de correo de {address}.",
-      "demote": "Convertir a alias (solo DNS)",
+      "demote": "Convertir en Alias (solo DNS)",
       "confirmDemote": "¿Convertir {address} ({email}) en un alias solo DNS? Esto eliminará permanentemente la cuenta de la aplicación, la bandeja de entrada y los correos guardados.",
       "demoteSuccess": "{address} se convirtió en un alias solo DNS.",
       "demoteError": "No se pudo convertir el usuario en un alias solo DNS",
@@ -324,7 +324,7 @@
     "messages": {
       "invalidFormat": "Formato no válido",
       "cloudflareZoneMissing": "Falta el identificador de zona de Cloudflare",
-      "cloudflareTokenInvalid": "Cloudflare ha rechazado el token de API (HTTP 401).", 
+      "cloudflareTokenInvalid": "Cloudflare ha rechazado el token de API (HTTP 401).",
       "cloudflareVerificationUnavailable": "Ha fallado la solicitud de verificación de Cloudflare",
       "cloudflareZoneAccessFailed": "Cloudflare ha denegado la lectura DNS o el identificador de zona configurado es incorrecto.",
       "apexDomainMissing": "Configura NEXT_PUBLIC_APEX_DOMAIN para comprobar el registro de reenvío de admin.",

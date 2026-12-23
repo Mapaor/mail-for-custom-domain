@@ -292,7 +292,11 @@ export default function AliasManagementPage() {
   const normalizedAlias = aliasInput.trim().toLowerCase();
   const recipients = parseRecipientInput(recipientsInput);
   const aliasIsAvailable = !rules.some((rule) => rule.alias?.toLowerCase() === normalizedAlias && rule.alias !== editingAlias);
-  const canSaveRule = isSimpleForwardingAlias(normalizedAlias) && aliasIsAvailable &&
+  const recipientsChanged = !editingAlias || (!!editedRule && (
+    recipients.length !== editedRule.emailRecipients.length ||
+    recipients.some((recipient, index) => recipient !== editedRule.emailRecipients[index])
+  ));
+  const canSaveRule = isSimpleForwardingAlias(normalizedAlias) && aliasIsAvailable && recipientsChanged &&
     recipients.length > 0 && recipients.length <= MAX_FORWARD_EMAIL_RECIPIENTS &&
     recipients.every(isValidEmail);
 

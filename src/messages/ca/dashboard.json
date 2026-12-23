@@ -161,7 +161,7 @@
       "confirmClear": "Vols suprimir totes les destinacions de reenviament de {address}? Es conservaran el webhook de l'aplicació i les altres regles que no siguin de correu.",
       "deleteError": "No s'han pogut suprimir les destinacions de reenviament",
       "clearSuccess": "S'han suprimit les destinacions de reenviament de correu de {address}.",
-      "demote": "Converteix a Àlies (Només DNS)",
+      "demote": "Convertir en Àlies (Només DNS)",
       "confirmDemote": "Vols convertir {address} ({email}) en un àlies només DNS? Se suprimiran permanentment el compte de l'aplicació, la safata d'entrada i els correus desats.",
       "demoteSuccess": "S'ha convertit {address} en un àlies només DNS.",
       "demoteError": "No s'ha pogut convertir l'usuari en un àlies només DNS",
@@ -324,7 +324,7 @@
     "messages": {
       "invalidFormat": "Format no vàlid",
       "cloudflareZoneMissing": "Falta l'identificador de zona de Cloudflare",
-      "cloudflareTokenInvalid": "Cloudflare ha rebutjat el token d'API (HTTP 401).", 
+      "cloudflareTokenInvalid": "Cloudflare ha rebutjat el token d'API (HTTP 401).",
       "cloudflareVerificationUnavailable": "Ha fallat la sol·licitud de verificació de Cloudflare",
       "cloudflareZoneAccessFailed": "Cloudflare ha denegat la lectura DNS o l'identificador de zona configurat és incorrecte.",
       "apexDomainMissing": "Configura NEXT_PUBLIC_APEX_DOMAIN per comprovar el registre de reenviament d'admin.",
