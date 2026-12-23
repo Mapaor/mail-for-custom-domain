@@ -72,8 +72,8 @@
         "highlightColorDefault": "Elimina el ressaltat",
         "recentColors": "Colors recents",
         "currentColor": "Color actual",
-        "lightColors": "Colors clars",
-        "darkColors": "Colors foscos",
+        "lightColors": "Colors per a fons clars",
+        "darkColors": "Colors per a fons foscos",
         "colorNames": { "default": "Predeterminat", "gray": "Gris", "brown": "Marró", "orange": "Taronja", "yellow": "Groc", "green": "Verd", "blue": "Blau", "purple": "Lila", "pink": "Rosa", "red": "Vermell" },
         "codeBlock": "Bloc de codi",
 

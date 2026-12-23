@@ -72,8 +72,8 @@
         "highlightColorDefault": "Quitar resaltado",
         "recentColors": "Colores recientes",
         "currentColor": "Color actual",
-        "lightColors": "Colores claros",
-        "darkColors": "Colores oscuros",
+        "lightColors": "Colores para fondos claros",
+        "darkColors": "Colores para fondos oscuros",
         "colorNames": { "default": "Predeterminado", "gray": "Gris", "brown": "Marrón", "orange": "Naranja", "yellow": "Amarillo", "green": "Verde", "blue": "Azul", "purple": "Morado", "pink": "Rosa", "red": "Rojo" },
         "codeBlock": "Bloque de código",
 

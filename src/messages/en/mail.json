@@ -72,8 +72,8 @@
         "highlightColorDefault": "Remove highlight",
         "recentColors": "Recent colors",
         "currentColor": "Current color",
-        "lightColors": "Light colors",
-        "darkColors": "Dark colors",
+        "lightColors": "Colors for light backgrounds",
+        "darkColors": "Colors for dark backgrounds",
         "colorNames": { "default": "Default", "gray": "Gray", "brown": "Brown", "orange": "Orange", "yellow": "Yellow", "green": "Green", "blue": "Blue", "purple": "Purple", "pink": "Pink", "red": "Red" },
         "codeBlock": "Code block",
 
