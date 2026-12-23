@@ -238,7 +238,7 @@ export async function POST(request: Request) {
 
     const messageId = `<${randomUUID()}@${from[0].address.split('@')[1]}>`;
     const signatureHtml = !isForward && signature
-      ? `${html || (body ? `<div>${escapeHtml(body).replace(/\r?\n/g, '<br>')}</div>` : '')}${html || body ? '<br><br>' : ''}${signature}`
+      ? `${html || (body ? `<div>${escapeHtml(body).replace(/\r?\n/g, '<br>')}</div>` : '')}${html || body ? '<br>' : ''}${signature}`
       : html;
     if (Buffer.byteLength(body) + Buffer.byteLength(signatureHtml) > 128 * 1024) throw new MailError('Message body too large', 413, 'MESSAGE_TOO_LARGE');
     const payload = { type: 'outgoing', from_email: display(from), to_email: display(to), cc_email: display(cc), bcc_email: display(bcc),
