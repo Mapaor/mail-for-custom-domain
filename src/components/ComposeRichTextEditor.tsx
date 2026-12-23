@@ -24,21 +24,50 @@ type ComposeRichTextEditorProps = {
 
 type ColorPopup = 'text' | 'highlight';
 
-const DEFAULT_COLORS = ['#808080', '#0000ff', '#ff0000', '#008000', '#800080'];
+const DEFAULT_RECENT_COLORS = ['#000000', '#1C1C1C', '#383838', '#555555', '#717171', '#8E8E8E', '#AAAAAA', '#C7C7C7', '#E3E3E3', '#FFFFFF'];
 const TEXT_COLOR_STORAGE_KEY = 'compose-editor-text-colors';
 const HIGHLIGHT_COLOR_STORAGE_KEY = 'compose-editor-highlight-colors';
+const NOTION_COLORS = {
+  light: [
+    { name: 'Default', text: '#37352F', background: '#FFFFFF' },
+    { name: 'Gray', text: '#9B9A97', background: '#EBECED' },
+    { name: 'Brown', text: '#64473A', background: '#E9E5E3' },
+    { name: 'Orange', text: '#D9730D', background: '#FAEBDD' },
+    { name: 'Yellow', text: '#DFAB01', background: '#FBF3DB' },
+    { name: 'Green', text: '#0F7B6C', background: '#DDEDEA' },
+    { name: 'Blue', text: '#0B6E99', background: '#DDEBF1' },
+    { name: 'Purple', text: '#6940A5', background: '#EAE4F2' },
+    { name: 'Pink', text: '#AD1A72', background: '#F4DFEB' },
+    { name: 'Red', text: '#E03E3E', background: '#FBE4E4' },
+  ],
+  dark: [
+    { name: 'Default', text: 'rgba(255, 255, 255, 0.9)', background: '#2F3437' },
+    { name: 'Gray', text: 'rgba(151, 154, 155, 0.95)', background: '#454B4E' },
+    { name: 'Brown', text: '#937264', background: '#434040' },
+    { name: 'Orange', text: '#FFA344', background: '#594A3A' },
+    { name: 'Yellow', text: '#FFDC49', background: '#59563B' },
+    { name: 'Green', text: '#4DAB9A', background: '#354C4B' },
+    { name: 'Blue', text: '#529CCA', background: '#364954' },
+    { name: 'Purple', text: '#9A6DD7', background: '#443F57' },
+    { name: 'Pink', text: '#E255A1', background: '#533B4C' },
+    { name: 'Red', text: '#FF7369', background: '#594141' },
+  ],
+};
+const isSupportedColor = (color: unknown): color is string => typeof color === 'string' && (
+  /^#[\da-f]{6}$/i.test(color) || /^rgba?\(\s*(?:25[0-5]|2[0-4]\d|1?\d?\d)\s*,\s*(?:25[0-5]|2[0-4]\d|1?\d?\d)\s*,\s*(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\s*,\s*(?:0(?:\.\d+)?|1(?:\.0+)?))?\s*\)$/i.test(color)
+);
 
 function readRecentColors(key: string) {
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(key) || 'null');
     if (Array.isArray(stored)) {
-      const valid = stored.filter((color): color is string => typeof color === 'string' && /^#[\da-f]{6}$/i.test(color));
-      return [...valid, ...DEFAULT_COLORS.filter(color => !valid.includes(color))].slice(0, 5);
+      const valid = stored.filter(isSupportedColor);
+      return [...valid, ...DEFAULT_RECENT_COLORS.filter(color => !valid.some(item => item.toLowerCase() === color.toLowerCase()))].slice(0, 10);
     }
   } catch {
     // Storage may be unavailable or contain invalid JSON.
   }
-  return DEFAULT_COLORS;
+  return DEFAULT_RECENT_COLORS;
 }
 
 type ToolbarAction = {
@@ -64,8 +93,8 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
   const [alignmentVersion, setAlignmentVersion] = useState(0);
   const [showMoreTools, setShowMoreTools] = useState(false);
   const [colorPopup, setColorPopup] = useState<ColorPopup | null>(null);
-  const [recentTextColors, setRecentTextColors] = useState(DEFAULT_COLORS);
-  const [recentHighlightColors, setRecentHighlightColors] = useState(DEFAULT_COLORS);
+  const [recentTextColors, setRecentTextColors] = useState(DEFAULT_RECENT_COLORS);
+  const [recentHighlightColors, setRecentHighlightColors] = useState(DEFAULT_RECENT_COLORS);
   const colorPickerRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -238,7 +267,7 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
       if (color) chain.setColor(color).run();
       else chain.unsetColor().run();
       if (color) {
-        const updated = [color, ...recentTextColors.filter(item => item.toLowerCase() !== color.toLowerCase())].slice(0, 5);
+        const updated = [color, ...recentTextColors.filter(item => item.toLowerCase() !== color.toLowerCase())].slice(0, 10);
         setRecentTextColors(updated);
         try { localStorage.setItem(TEXT_COLOR_STORAGE_KEY, JSON.stringify(updated)); } catch { /* Keep working without persistent storage. */ }
       }
@@ -247,7 +276,7 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
       if (color) chain.setHighlight({ color }).run();
       else chain.unsetHighlight().run();
       if (color) {
-        const updated = [color, ...recentHighlightColors.filter(item => item.toLowerCase() !== color.toLowerCase())].slice(0, 5);
+        const updated = [color, ...recentHighlightColors.filter(item => item.toLowerCase() !== color.toLowerCase())].slice(0, 10);
         setRecentHighlightColors(updated);
         try { localStorage.setItem(HIGHLIGHT_COLOR_STORAGE_KEY, JSON.stringify(updated)); } catch { /* Keep working without persistent storage. */ }
       }
@@ -357,11 +386,25 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
           <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => setColorPopup(current => current === kind ? null : kind)} disabled={disabled || (!isText && editor.state.selection.empty)} aria-label={label} aria-expanded={colorPopup === kind} title={label} className="inline-flex h-9 w-9 items-center justify-center rounded-md p-0 text-muted transition-colors hover:bg-surface hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-border-strong dark:hover:text-control">
             <Icon className="h-4 w-4" aria-hidden="true" />
           </button>
-          {colorPopup === kind && <div role="dialog" aria-label={label} className="absolute left-0 top-full z-30 mt-1 flex items-center gap-1 rounded-lg border border-border bg-surface p-2 shadow-lg dark:bg-surface-raised">
-            <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => applyColor(kind, null)} aria-label={t(isText ? 'textColorDefault' : 'highlightColorDefault')} title={t(isText ? 'textColorDefault' : 'highlightColorDefault')} className="inline-flex h-6 w-6 items-center justify-center rounded border border-border-strong text-xs font-bold text-foreground hover:bg-surface-raised" style={isText ? { backgroundColor: '#000000' } : undefined}>{isText ? <span className="sr-only">A</span> : <CircleOff className="h-4 w-4 text-muted" aria-hidden="true" />}</button>
-            {colors.map((color, index) => <button key={`${color}-${index}`} type="button" onMouseDown={event => event.preventDefault()} onClick={() => applyColor(kind, color)} aria-label={`${label} ${color}`} title={color} className="h-6 w-6 rounded border border-border-strong hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" style={{ backgroundColor: color }} />)}
-            <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => colorPickerRef.current?.click()} aria-label={t('chooseColor')} title={t('chooseColor')} className="inline-flex h-6 w-6 items-center justify-center rounded border border-dashed border-control-border text-muted hover:bg-surface-raised"><CirclePlus className="h-4 w-4" aria-hidden="true" /></button>
-            <input ref={colorPickerRef} type="color" aria-label={t('chooseColor')} className="pointer-events-none absolute h-px w-px opacity-0" onChange={event => applyColor(kind, event.target.value)} />
+          {colorPopup === kind && <div role="dialog" aria-label={label} className="absolute right-0 top-full z-30 mt-1 w-[min(22rem,calc(100vw-1rem))] space-y-3 rounded-lg border border-border bg-surface p-3 shadow-lg dark:bg-surface-raised">
+            <div>
+              <p className="mb-1.5 text-xs font-medium text-muted">{t('recentColors')}</p>
+              <div className="flex flex-wrap gap-1">
+                <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => applyColor(kind, null)} aria-label={t(isText ? 'textColorDefault' : 'highlightColorDefault')} title={t(isText ? 'textColorDefault' : 'highlightColorDefault')} className="inline-flex h-5 w-5 items-center justify-center rounded border border-border-strong text-xs font-bold text-foreground hover:bg-surface-raised" style={isText ? { backgroundColor: '#000000' } : undefined}>{isText ? <span className="sr-only">A</span> : <CircleOff className="h-4 w-4 text-muted" aria-hidden="true" />}</button>
+                {colors.map((color, index) => <button key={`${color}-${index}`} type="button" onMouseDown={event => event.preventDefault()} onClick={() => applyColor(kind, color)} aria-label={`${label} ${color}`} title={color} className="h-5 w-5 rounded border border-border-strong hover:scale-110 focus-visible:outline-2 focus-visible:outline-accent" style={{ backgroundColor: color }} />)}
+                <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => colorPickerRef.current?.click()} aria-label={t('chooseColor')} title={t('chooseColor')} className="inline-flex h-5 w-5 items-center justify-center rounded border border-dashed border-control-border text-muted hover:bg-surface-raised"><CirclePlus className="h-4 w-4" aria-hidden="true" /></button>
+                <input ref={colorPickerRef} type="color" aria-label={t('chooseColor')} className="pointer-events-none absolute h-px w-px opacity-0" onChange={event => applyColor(kind, event.target.value)} />
+              </div>
+            </div>
+            {(['light', 'dark'] as const).map(theme => <div key={theme}>
+              <p className="mb-1.5 text-xs font-medium text-muted">{t(theme === 'light' ? 'lightColors' : 'darkColors')}</p>
+              <div className="grid grid-cols-10 gap-1">
+                {NOTION_COLORS[theme].map(({ name, text, background }) => {
+                  const color = isText ? text : background;
+                  return <button key={name} type="button" onMouseDown={event => event.preventDefault()} onClick={() => applyColor(kind, color)} aria-label={`${label} ${t(`colorNames.${name.toLowerCase()}`)}`} title={t(`colorNames.${name.toLowerCase()}`)} className="h-6 w-6 rounded border border-border-strong hover:scale-110 focus-visible:outline-2 focus-visible:outline-accent" style={{ backgroundColor: color }} />;
+                })}
+              </div>
+            </div>)}
           </div>}
         </div>;
       })}

@@ -70,6 +70,10 @@
         "chooseColor": "Tria un color",
         "textColorDefault": "Color de text predeterminat (negre)",
         "highlightColorDefault": "Elimina el ressaltat",
+        "recentColors": "Colors recents",
+        "lightColors": "Colors clars",
+        "darkColors": "Colors foscos",
+        "colorNames": { "default": "Predeterminat", "gray": "Gris", "brown": "Marró", "orange": "Taronja", "yellow": "Groc", "green": "Verd", "blue": "Blau", "purple": "Lila", "pink": "Rosa", "red": "Vermell" },
         "codeBlock": "Bloc de codi",
 
         "heading1": "Encapçalament 1",

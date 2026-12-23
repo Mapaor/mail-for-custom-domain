@@ -70,6 +70,10 @@
         "chooseColor": "Elegir un color",
         "textColorDefault": "Color de texto predeterminado (negro)",
         "highlightColorDefault": "Quitar resaltado",
+        "recentColors": "Colores recientes",
+        "lightColors": "Colores claros",
+        "darkColors": "Colores oscuros",
+        "colorNames": { "default": "Predeterminado", "gray": "Gris", "brown": "Marrón", "orange": "Naranja", "yellow": "Amarillo", "green": "Verde", "blue": "Azul", "purple": "Morado", "pink": "Rosa", "red": "Rojo" },
         "codeBlock": "Bloque de código",
 
         "heading1": "Encabezado 1",
