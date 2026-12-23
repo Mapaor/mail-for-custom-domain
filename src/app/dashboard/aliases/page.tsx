@@ -372,7 +372,7 @@ export default function AliasManagementPage() {
                   disabled={isSaving}
                   rows={3}
                   placeholder={t('aliases.recipientPlaceholder', { domain: apexDomain || 'yourdomain.com' })}
-                  className="block w-full min-w-0 max-w-full rounded-[var(--appearance-panel-radius)] border border-control-border bg-transparent px-3 py-2 text-foreground outline-none focus:border-2 focus:border-[var(--appearance-search-focus)] focus:outline-none focus:ring-0 max-sm:h-20 max-sm:py-1.5 max-sm:text-sm dark:text-foreground"
+                  className="block w-full min-w-0 max-w-full rounded-[var(--appearance-panel-radius)] border border-control-border bg-transparent px-3 py-2 text-foreground outline-none focus:border-transparent focus:shadow-[inset_0_0_0_2px_var(--appearance-search-focus)] focus:outline-none focus:ring-0 max-sm:h-20 max-sm:py-1.5 max-sm:text-sm dark:text-foreground"
                 />
               </div>
               <div className="flex flex-wrap gap-2 md:flex-col">
