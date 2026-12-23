@@ -29,28 +29,28 @@ const TEXT_COLOR_STORAGE_KEY = 'compose-editor-text-colors';
 const HIGHLIGHT_COLOR_STORAGE_KEY = 'compose-editor-highlight-colors';
 const NOTION_COLORS = {
   light: [
-    { name: 'Default', text: '#2C2C2B', background: '#FFFFFF' },
-    { name: 'Gray', text: '#7D7A75', background: '#F0EFED' },
-    { name: 'Brown', text: '#9F765A', background: '#F5EDE9' },
-    { name: 'Orange', text: '#D27B2D', background: '#FBEBDE' },
-    { name: 'Yellow', text: '#CB9434', background: '#F9F3DC' },
-    { name: 'Green', text: '#50946E', background: '#E8F1EC' },
-    { name: 'Blue', text: '#387DC9', background: '#E7F3FB' },
-    { name: 'Purple', text: '#9A6BB4', background: '#F3EBF9' },
-    { name: 'Pink', text: '#C14C8A', background: '#FAE9F1' },
-    { name: 'Red', text: '#CF5148', background: '#FCE9E7' },
+    { name: 'Default', text: '#37352f', background: '#ffffff' },
+    { name: 'Gray', text: '#787774', background: '#f1f1ef' },
+    { name: 'Brown', text: '#9f6b53', background: '#f4eeee' },
+    { name: 'Orange', text: '#d9730d', background: '#faebdd' },
+    { name: 'Yellow', text: '#cb912f', background: '#fbf3db' },
+    { name: 'Green', text: '#448361', background: '#edf3ec' },
+    { name: 'Blue', text: '#337ea9', background: '#e7f3f8' },
+    { name: 'Purple', text: '#9065b0', background: '#f6f3f9' },
+    { name: 'Pink', text: '#c14c8a', background: '#faf1f5' },
+    { name: 'Red', text: '#d44c47', background: '#fdebec' },
   ],
   dark: [
-    { name: 'Default', text: '#F0EFED', background: '#191919' },
-    { name: 'Gray', text: '#7D7A75', background: '#30302E' },
-    { name: 'Brown', text: '#9F765A', background: '#45362D' },
-    { name: 'Orange', text: '#D27B2D', background: '#593B27' },
-    { name: 'Yellow', text: '#CB9434', background: '#504425' },
-    { name: 'Green', text: '#50946E', background: '#263D30' },
-    { name: 'Blue', text: '#387DC9', background: '#233850' },
-    { name: 'Purple', text: '#9A6BB4', background: '#3C2D47' },
-    { name: 'Pink', text: '#C14C8A', background: '#4E2B3C' },
-    { name: 'Red', text: '#CF5148', background: '#502C29' },
+    { name: 'Default', text: '#ffffff', background: '#191919' },
+    { name: 'Gray', text: '#9b9b9b', background: '#2f2f2f' },
+    { name: 'Brown', text: '#ba856f', background: '#4a3228' },
+    { name: 'Orange', text: '#ffa344', background: '#5c3b23' },
+    { name: 'Yellow', text: '#ffdc49', background: '#564328' },
+    { name: 'Green', text: '#4dab9a', background: '#243d30' },
+    { name: 'Blue', text: '#529cca', background: '#143a4e' },
+    { name: 'Purple', text: '#9a6bb0', background: '#3c2d49' },
+    { name: 'Pink', text: '#e255a1', background: '#4e2c3c' },
+    { name: 'Red', text: '#ff7369', background: '#5c2b29' },
   ],
 };
 const isSupportedColor = (color: unknown): color is string => typeof color === 'string' && (
@@ -392,29 +392,29 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
           <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => setColorPopup(current => current === kind ? null : kind)} disabled={disabled} aria-label={label} aria-expanded={colorPopup === kind} title={label} className="inline-flex h-9 w-9 items-center justify-center rounded-md p-0 text-muted transition-colors hover:bg-surface hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-border-strong dark:hover:text-control">
             <Icon className="h-4 w-4" aria-hidden="true" />
           </button>
-          {colorPopup === kind && <div role="dialog" aria-label={label} className="absolute left-1/2 top-full z-30 mt-1 w-[min(10rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] -translate-x-1/2 space-y-1.5 rounded-lg border border-border bg-surface p-1.5 shadow-lg dark:bg-surface-raised sm:w-[min(22rem,calc(100vw-1rem))] sm:max-w-full sm:space-y-3 sm:p-3">
+          {colorPopup === kind && <div role="dialog" aria-label={label} className="absolute left-1/2 top-full z-30 mt-1 w-[min(14rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] -translate-x-1/2 space-y-1.5 rounded-lg border border-border bg-surface p-1.5 shadow-lg dark:bg-surface-raised sm:w-[min(22rem,calc(100vw-1rem))] sm:max-w-full sm:space-y-3 sm:p-3">
             <div>
               <p className="mb-1 text-xs font-medium text-muted sm:mb-1.5">{t('currentColor')}</p>
               <div className="mb-1.5 flex items-center gap-1.5 sm:mb-2 sm:gap-2">
-                <span aria-label={`${t('currentColor')}: ${currentColor || t('highlightColorDefault')}`} title={t('currentColor')} className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-border-strong sm:h-8 sm:w-8" style={{ backgroundColor: currentColor || 'transparent' }}>{!currentColor && <CircleOff className="h-3 w-3 text-muted sm:h-5 sm:w-5" aria-hidden="true" />}</span>
-                <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => applyColor(kind, null)} aria-label={t(isText ? 'textColorDefault' : 'highlightColorDefault')} title={t('currentColor')} className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-border-strong text-muted hover:bg-surface-raised sm:h-8 sm:w-8"><RotateCcw className="h-3 w-3 sm:h-4 sm:w-4" aria-hidden="true" /></button>
+                <span aria-label={`${t('currentColor')}: ${currentColor || t('highlightColorDefault')}`} title={t('currentColor')} className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-border-strong sm:h-8 sm:w-8" style={{ backgroundColor: currentColor || 'transparent' }}>{!currentColor && <CircleOff className="h-3 w-3 text-muted sm:h-5 sm:w-5" aria-hidden="true" />}</span>
+                <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => applyColor(kind, null)} aria-label={t(isText ? 'textColorDefault' : 'highlightColorDefault')} title={t('currentColor')} className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-border-strong text-muted hover:bg-surface-raised sm:h-8 sm:w-8"><RotateCcw className="h-3 w-3 sm:h-4 sm:w-4" aria-hidden="true" /></button>
               </div>
               <p className="mb-1 text-xs font-medium text-muted sm:mb-1.5">{t('recentColors')}</p>
-              <div className="grid grid-cols-5 gap-x-4 gap-y-1 sm:grid-cols-10 sm:gap-1">
-                {visibleRecentColors.map((color, index) => <button key={`${color}-${index}`} type="button" onMouseDown={event => event.preventDefault()} onClick={() => applyColor(kind, color)} aria-label={`${label} ${color}`} title={color} className="aspect-square w-full rounded border border-border-strong hover:scale-110 focus-visible:outline-2 focus-visible:outline-accent sm:h-6 sm:w-6" style={{ backgroundColor: color }} />)}
-                <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => colorPickerRef.current?.click()} aria-label={t('chooseColor')} title={t('chooseColor')} className="inline-flex aspect-square w-full items-center justify-center rounded border border-dashed border-control-border text-muted hover:bg-surface-raised sm:h-6 sm:w-6"><CirclePlus className="h-3 w-3 sm:h-4 sm:w-4" aria-hidden="true" /></button>
+              <div className="grid grid-cols-5 gap-x-8 gap-y-1 sm:grid-cols-10 sm:gap-1">
+                {visibleRecentColors.map((color, index) => <button key={`${color}-${index}`} type="button" onMouseDown={event => event.preventDefault()} onClick={() => applyColor(kind, color)} aria-label={`${label} ${color}`} title={color} className="aspect-square h-auto min-h-0 min-w-0 w-full rounded border border-border-strong hover:scale-110 focus-visible:outline-2 focus-visible:outline-accent sm:h-6 sm:w-6" style={{ backgroundColor: color }} />)}
+                <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => colorPickerRef.current?.click()} aria-label={t('chooseColor')} title={t('chooseColor')} className="inline-flex aspect-square h-auto min-h-0 min-w-0 w-full items-center justify-center rounded border border-dashed border-control-border text-muted hover:bg-surface-raised sm:h-6 sm:w-6"><CirclePlus className="h-3 w-3 sm:h-4 sm:w-4" aria-hidden="true" /></button>
                 <input ref={colorPickerRef} type="color" aria-label={t('chooseColor')} className="pointer-events-none absolute h-px w-px opacity-0" onChange={event => applyColor(kind, event.target.value)} />
               </div>
             </div>
             {(['light', 'dark'] as const).map(theme => <div key={theme}>
               <p className="mb-1 text-xs font-medium text-muted sm:mb-1.5">{t(isText ? (theme === 'light' ? 'darkTextColors' : 'lightTextColors') : (theme === 'light' ? 'lightFillColors' : 'darkFillColors'))}</p>
-              <div className="grid grid-cols-5 gap-x-4 gap-y-1 sm:grid-cols-10 sm:gap-1">
+              <div className="grid grid-cols-5 gap-x-8 gap-y-1 sm:grid-cols-10 sm:gap-1">
                 {NOTION_COLORS[theme].map(({ name, text, background }) => {
                   const color = isText ? text : background;
                   const colorName = name === 'Default'
                     ? t(theme === 'light' ? (isText ? 'blackColor' : 'whiteColor') : (isText ? 'whiteColor' : 'blackColor'))
                     : t(`colorNames.${name.toLowerCase()}`);
-                  return <button key={name} type="button" onMouseDown={event => event.preventDefault()} onClick={() => applyColor(kind, color)} aria-label={`${label} ${colorName}`} title={colorName} className="aspect-square w-full rounded border border-border-strong hover:scale-110 focus-visible:outline-2 focus-visible:outline-accent sm:h-6 sm:w-6" style={{ backgroundColor: color }} />;
+                  return <button key={name} type="button" onMouseDown={event => event.preventDefault()} onClick={() => applyColor(kind, color)} aria-label={`${label} ${colorName}`} title={colorName} className="aspect-square h-auto min-h-0 min-w-0 w-full rounded border border-border-strong hover:scale-110 focus-visible:outline-2 focus-visible:outline-accent sm:h-6 sm:w-6" style={{ backgroundColor: color }} />;
                 })}
               </div>
             </div>)}
