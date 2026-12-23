@@ -400,7 +400,7 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
                 <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => applyColor(kind, null)} aria-label={t(isText ? 'textColorDefault' : 'highlightColorDefault')} title={t('currentColor')} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border-strong text-muted hover:bg-surface-raised"><RotateCcw className="h-4 w-4" aria-hidden="true" /></button>
               </div>
               <p className="mb-1.5 text-xs font-medium text-muted">{t('recentColors')}</p>
-              <div className="grid grid-cols-10 gap-1">
+              <div className="grid grid-cols-5 gap-1 sm:grid-cols-10">
                 {visibleRecentColors.map((color, index) => <button key={`${color}-${index}`} type="button" onMouseDown={event => event.preventDefault()} onClick={() => applyColor(kind, color)} aria-label={`${label} ${color}`} title={color} className="h-6 w-6 rounded border border-border-strong hover:scale-110 focus-visible:outline-2 focus-visible:outline-accent" style={{ backgroundColor: color }} />)}
                 <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => colorPickerRef.current?.click()} aria-label={t('chooseColor')} title={t('chooseColor')} className="inline-flex h-6 w-6 items-center justify-center rounded border border-dashed border-control-border text-muted hover:bg-surface-raised"><CirclePlus className="h-4 w-4" aria-hidden="true" /></button>
                 <input ref={colorPickerRef} type="color" aria-label={t('chooseColor')} className="pointer-events-none absolute h-px w-px opacity-0" onChange={event => applyColor(kind, event.target.value)} />
@@ -408,7 +408,7 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
             </div>
             {(['dark', 'light'] as const).map(theme => <div key={theme}>
               <p className="mb-1.5 text-xs font-medium text-muted">{t(theme === 'light' ? 'lightColors' : 'darkColors')}</p>
-              <div className="grid grid-cols-10 gap-1">
+              <div className="grid grid-cols-5 gap-1 sm:grid-cols-10">
                 {NOTION_COLORS[theme].map(({ name, text, background }) => {
                   const color = isText ? text : background;
                   return <button key={name} type="button" onMouseDown={event => event.preventDefault()} onClick={() => applyColor(kind, color)} aria-label={`${label} ${t(`colorNames.${name.toLowerCase()}`)}`} title={t(`colorNames.${name.toLowerCase()}`)} className="h-6 w-6 rounded border border-border-strong hover:scale-110 focus-visible:outline-2 focus-visible:outline-accent" style={{ backgroundColor: color }} />;
