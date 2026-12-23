@@ -29,28 +29,28 @@ const TEXT_COLOR_STORAGE_KEY = 'compose-editor-text-colors';
 const HIGHLIGHT_COLOR_STORAGE_KEY = 'compose-editor-highlight-colors';
 const NOTION_COLORS = {
   light: [
-    { name: 'Default', text: '#37352F', background: '#FFFFFF' },
-    { name: 'Gray', text: '#9B9A97', background: '#EBECED' },
-    { name: 'Brown', text: '#64473A', background: '#E9E5E3' },
-    { name: 'Orange', text: '#D9730D', background: '#FAEBDD' },
-    { name: 'Yellow', text: '#DFAB01', background: '#FBF3DB' },
-    { name: 'Green', text: '#0F7B6C', background: '#DDEDEA' },
-    { name: 'Blue', text: '#0B6E99', background: '#DDEBF1' },
-    { name: 'Purple', text: '#6940A5', background: '#EAE4F2' },
-    { name: 'Pink', text: '#AD1A72', background: '#F4DFEB' },
-    { name: 'Red', text: '#E03E3E', background: '#FBE4E4' },
+    { name: 'Default', text: '#2C2C2B', background: '#FFFFFF' },
+    { name: 'Gray', text: '#7D7A75', background: '#F0EFED' },
+    { name: 'Brown', text: '#9F765A', background: '#F5EDE9' },
+    { name: 'Orange', text: '#D27B2D', background: '#FBEBDE' },
+    { name: 'Yellow', text: '#CB9434', background: '#F9F3DC' },
+    { name: 'Green', text: '#50946E', background: '#E8F1EC' },
+    { name: 'Blue', text: '#387DC9', background: '#E7F3FB' },
+    { name: 'Purple', text: '#9A6BB4', background: '#F3EBF9' },
+    { name: 'Pink', text: '#C14C8A', background: '#FAE9F1' },
+    { name: 'Red', text: '#CF5148', background: '#FCE9E7' },
   ],
   dark: [
-    { name: 'Default', text: 'rgba(255, 255, 255, 0.9)', background: '#2F3437' },
-    { name: 'Gray', text: 'rgba(151, 154, 155, 0.95)', background: '#454B4E' },
-    { name: 'Brown', text: '#937264', background: '#434040' },
-    { name: 'Orange', text: '#FFA344', background: '#594A3A' },
-    { name: 'Yellow', text: '#FFDC49', background: '#59563B' },
-    { name: 'Green', text: '#4DAB9A', background: '#354C4B' },
-    { name: 'Blue', text: '#529CCA', background: '#364954' },
-    { name: 'Purple', text: '#9A6DD7', background: '#443F57' },
-    { name: 'Pink', text: '#E255A1', background: '#533B4C' },
-    { name: 'Red', text: '#FF7369', background: '#594141' },
+    { name: 'Default', text: '#F0EFED', background: '#191919' },
+    { name: 'Gray', text: '#7D7A75', background: '#30302E' },
+    { name: 'Brown', text: '#9F765A', background: '#45362D' },
+    { name: 'Orange', text: '#D27B2D', background: '#593B27' },
+    { name: 'Yellow', text: '#CB9434', background: '#504425' },
+    { name: 'Green', text: '#50946E', background: '#263D30' },
+    { name: 'Blue', text: '#387DC9', background: '#233850' },
+    { name: 'Purple', text: '#9A6BB4', background: '#3C2D47' },
+    { name: 'Pink', text: '#C14C8A', background: '#4E2B3C' },
+    { name: 'Red', text: '#CF5148', background: '#502C29' },
   ],
 };
 const isSupportedColor = (color: unknown): color is string => typeof color === 'string' && (
@@ -267,8 +267,7 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
     if (!editor) return;
     if (kind === 'text') {
       const chain = editor.chain().focus();
-      if (color) chain.setColor(color).run();
-      else chain.unsetColor().run();
+      chain.setColor(color || '#000000').run();
       if (color) {
         const updated = [color, ...recentTextColors.filter(item => item.toLowerCase() !== color.toLowerCase())].slice(0, 10);
         setRecentTextColors(updated);
@@ -407,7 +406,7 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
                 <input ref={colorPickerRef} type="color" aria-label={t('chooseColor')} className="pointer-events-none absolute h-px w-px opacity-0" onChange={event => applyColor(kind, event.target.value)} />
               </div>
             </div>
-            {(['light', 'dark'] as const).map(theme => <div key={theme}>
+            {(['dark', 'light'] as const).map(theme => <div key={theme}>
               <p className="mb-1.5 text-xs font-medium text-muted">{t(theme === 'light' ? 'lightColors' : 'darkColors')}</p>
               <div className="grid grid-cols-10 gap-1">
                 {NOTION_COLORS[theme].map(({ name, text, background }) => {

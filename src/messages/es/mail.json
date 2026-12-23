@@ -74,7 +74,7 @@
         "currentColor": "Color actual",
         "lightColors": "Colores para fondos oscuros",
         "darkColors": "Colores para fondos claros",
-        "colorNames": { "default": "Predeterminado", "gray": "Gris", "brown": "Marrón", "orange": "Naranja", "yellow": "Amarillo", "green": "Verde", "blue": "Azul", "purple": "Morado", "pink": "Rosa", "red": "Rojo" },
+        "colorNames": { "default": "Negro", "gray": "Gris", "brown": "Marrón", "orange": "Naranja", "yellow": "Amarillo", "green": "Verde", "blue": "Azul", "purple": "Morado", "pink": "Rosa", "red": "Rojo" },
         "codeBlock": "Bloque de código",
 
         "heading1": "Encabezado 1",

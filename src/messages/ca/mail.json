@@ -74,7 +74,7 @@
         "currentColor": "Color actual",
         "lightColors": "Colors per a fons foscos",
         "darkColors": "Colors per a fons clars",
-        "colorNames": { "default": "Predeterminat", "gray": "Gris", "brown": "Marró", "orange": "Taronja", "yellow": "Groc", "green": "Verd", "blue": "Blau", "purple": "Lila", "pink": "Rosa", "red": "Vermell" },
+        "colorNames": { "default": "Negre", "gray": "Gris", "brown": "Marró", "orange": "Taronja", "yellow": "Groc", "green": "Verd", "blue": "Blau", "purple": "Lila", "pink": "Rosa", "red": "Vermell" },
         "codeBlock": "Bloc de codi",
 
         "heading1": "Encapçalament 1",

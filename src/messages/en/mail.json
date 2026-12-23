@@ -74,7 +74,7 @@
         "currentColor": "Current color",
         "lightColors": "Colors for dark backgrounds",
         "darkColors": "Colors for light backgrounds",
-        "colorNames": { "default": "Default", "gray": "Gray", "brown": "Brown", "orange": "Orange", "yellow": "Yellow", "green": "Green", "blue": "Blue", "purple": "Purple", "pink": "Pink", "red": "Red" },
+        "colorNames": { "default": "Black", "gray": "Gray", "brown": "Brown", "orange": "Orange", "yellow": "Yellow", "green": "Green", "blue": "Blue", "purple": "Purple", "pink": "Pink", "red": "Red" },
         "codeBlock": "Code block",
 
         "heading1": "Heading 1",
