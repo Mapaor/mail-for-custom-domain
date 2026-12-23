@@ -200,9 +200,10 @@ body {
   }
 }
 
-/* Keep mark colors visible while browser text selection is active. */
+/* Blend the accent selection tint over highlights without hiding their color. */
 .compose-rich-text-editor mark::selection {
   background-color: inherit;
+  background-color: color-mix(in srgb, var(--appearance-accent) 30%, transparent);
   color: inherit;
 }
 
