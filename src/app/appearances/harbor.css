@@ -121,6 +121,7 @@
 
 :root[data-appearance="harbor"] .appearance-sidebar-toggle {
   padding: 0.625rem 0.75rem;
+  color: var(--appearance-muted);
   font-size: 0.875rem;
   font-weight: 500;
 }
