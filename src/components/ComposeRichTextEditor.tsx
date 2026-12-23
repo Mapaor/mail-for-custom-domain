@@ -400,21 +400,21 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
                 <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => applyColor(kind, null)} aria-label={t(isText ? 'textColorDefault' : 'highlightColorDefault')} title={t('currentColor')} className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-border-strong text-muted hover:bg-surface-raised md:h-8 md:w-8"><RotateCcw className="h-3 w-3 sm:h-4 sm:w-4" aria-hidden="true" /></button>
               </div>
               <p className="mb-1 text-xs font-medium text-muted sm:mb-1.5">{t('recentColors')}</p>
-              <div className="grid grid-cols-5 gap-x-8 gap-y-1 md:grid-cols-10 md:gap-1">
-                {visibleRecentColors.map((color, index) => <button key={`${color}-${index}`} type="button" onMouseDown={event => event.preventDefault()} onClick={() => applyColor(kind, color)} aria-label={`${label} ${color}`} title={color} className="aspect-square h-auto min-h-0 min-w-0 w-[min(1rem,100%)] rounded border border-border-strong focus-visible:outline-2 focus-visible:outline-accent md:w-[min(1.5rem,100%)] lg:hover:scale-110" style={{ backgroundColor: color }} />)}
-                <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => colorPickerRef.current?.click()} aria-label={t('chooseColor')} title={t('chooseColor')} className="inline-flex aspect-square h-auto min-h-0 min-w-0 w-[min(1rem,100%)] items-center justify-center rounded border border-dashed border-control-border text-muted hover:bg-surface-raised md:w-[min(1.5rem,100%)]"><CirclePlus className="h-3 w-3 sm:h-4 sm:w-4" aria-hidden="true" /></button>
+              <div className="grid grid-cols-5 gap-x-4 gap-y-1 md:grid-cols-10 md:gap-1">
+                {visibleRecentColors.map((color, index) => <button key={`${color}-${index}`} type="button" onMouseDown={event => event.preventDefault()} onClick={() => applyColor(kind, color)} aria-label={`${label} ${color}`} title={color} className="aspect-square h-auto min-h-0 min-w-0 w-full rounded border border-border-strong focus-visible:outline-2 focus-visible:outline-accent md:w-[min(1.5rem,100%)] lg:hover:scale-110" style={{ backgroundColor: color }} />)}
+                <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => colorPickerRef.current?.click()} aria-label={t('chooseColor')} title={t('chooseColor')} className="inline-flex aspect-square h-auto min-h-0 min-w-0 w-full items-center justify-center rounded border border-dashed border-control-border text-muted hover:bg-surface-raised md:w-[min(1.5rem,100%)]"><CirclePlus className="h-3 w-3 sm:h-4 sm:w-4" aria-hidden="true" /></button>
                 <input ref={colorPickerRef} type="color" aria-label={t('chooseColor')} className="pointer-events-none absolute h-px w-px opacity-0" onChange={event => applyColor(kind, event.target.value)} />
               </div>
             </div>
             {(['light', 'dark'] as const).map(theme => <div key={theme}>
               <p className="mb-1 text-xs font-medium text-muted sm:mb-1.5">{t(isText ? (theme === 'light' ? 'darkTextColors' : 'lightTextColors') : (theme === 'light' ? 'lightFillColors' : 'darkFillColors'))}</p>
-              <div className="grid grid-cols-5 gap-x-8 gap-y-1 md:grid-cols-10 md:gap-1">
+              <div className="grid grid-cols-5 gap-x-4 gap-y-1 md:grid-cols-10 md:gap-1">
                 {NOTION_COLORS[theme].map(({ name, text, background }) => {
                   const color = isText ? text : background;
                   const colorName = name === 'Default'
                     ? t(theme === 'light' ? (isText ? 'blackColor' : 'whiteColor') : (isText ? 'whiteColor' : 'blackColor'))
                     : t(`colorNames.${name.toLowerCase()}`);
-                  return <button key={name} type="button" onMouseDown={event => event.preventDefault()} onClick={() => applyColor(kind, color)} aria-label={`${label} ${colorName}`} title={colorName} className="aspect-square h-auto min-h-0 min-w-0 w-[min(1rem,100%)] rounded border border-border-strong focus-visible:outline-2 focus-visible:outline-accent md:w-[min(1.5rem,100%)] lg:hover:scale-110" style={{ backgroundColor: color }} />;
+                  return <button key={name} type="button" onMouseDown={event => event.preventDefault()} onClick={() => applyColor(kind, color)} aria-label={`${label} ${colorName}`} title={colorName} className="aspect-square h-auto min-h-0 min-w-0 w-full rounded border border-border-strong focus-visible:outline-2 focus-visible:outline-accent md:w-[min(1.5rem,100%)] lg:hover:scale-110" style={{ backgroundColor: color }} />;
                 })}
               </div>
             </div>)}
