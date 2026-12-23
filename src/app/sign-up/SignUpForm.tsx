@@ -401,7 +401,7 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
               onChange={(e) => handleAliasChange(e.target.value)}
               placeholder={t('aliasExample')}
               required
-              className="w-full pl-10 pr-4 py-3 border border-border-strong rounded-lg focus:ring-2 focus:ring-[var(--appearance-focus)] focus:border-transparent outline-none transition-all bg-surface dark:bg-surface-raised text-foreground placeholder-subtle dark:placeholder-subtle"
+              className="appearance-focus-border w-full pl-10 pr-4 py-3 rounded-lg transition-all bg-surface dark:bg-surface-raised text-foreground placeholder-subtle dark:placeholder-subtle"
               disabled={loading || invitationMode}
             />
           </div>
@@ -442,7 +442,7 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
               required
-              className="w-full pl-10 pr-12 py-3 border border-border-strong rounded-lg focus:ring-2 focus:ring-[var(--appearance-focus)] focus:border-transparent outline-none transition-all bg-surface dark:bg-surface-raised text-foreground placeholder-subtle dark:placeholder-subtle"
+              className="appearance-focus-border w-full pl-10 pr-12 py-3 rounded-lg transition-all bg-surface dark:bg-surface-raised text-foreground placeholder-subtle dark:placeholder-subtle"
               disabled={loading}
             />
             <button
@@ -472,7 +472,7 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="••••••••"
               required
-              className="w-full pl-10 pr-12 py-3 border border-border-strong rounded-lg focus:ring-2 focus:ring-[var(--appearance-focus)] focus:border-transparent outline-none transition-all bg-surface dark:bg-surface-raised text-foreground placeholder-subtle dark:placeholder-subtle"
+              className="appearance-focus-border w-full pl-10 pr-12 py-3 rounded-lg transition-all bg-surface dark:bg-surface-raised text-foreground placeholder-subtle dark:placeholder-subtle"
               disabled={loading}
             />
             <button
@@ -512,7 +512,7 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
                 value={forwardTo}
                 onChange={(e) => setForwardTo(e.target.value)}
                 placeholder={t('forwardToExample')}
-                className="w-full pl-10 pr-4 py-3 border border-border-strong rounded-lg focus:ring-2 focus:ring-[var(--appearance-focus)] focus:border-transparent outline-none transition-all bg-surface dark:bg-surface-raised text-foreground placeholder-subtle dark:placeholder-subtle"
+                className="appearance-focus-border w-full pl-10 pr-4 py-3 rounded-lg transition-all bg-surface dark:bg-surface-raised text-foreground placeholder-subtle dark:placeholder-subtle"
                 disabled={loading}
               />
             </div>
@@ -534,7 +534,7 @@ export default function SignUpForm({ invitationMode = false }: SignUpFormProps) 
                 onChange={(e) => setOrgPassphrase(e.target.value)}
                 placeholder={t('passphrasePlaceholder')}
                 required
-                className="w-full pl-10 pr-4 py-3 border border-border-strong rounded-lg focus:ring-2 focus:ring-[var(--appearance-focus)] focus:border-transparent outline-none transition-all bg-surface dark:bg-surface-raised text-foreground placeholder-subtle dark:placeholder-subtle"
+                className="appearance-focus-border w-full pl-10 pr-4 py-3 rounded-lg transition-all bg-surface dark:bg-surface-raised text-foreground placeholder-subtle dark:placeholder-subtle"
                 disabled={loading}
               />
             </div>
