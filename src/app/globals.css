@@ -197,6 +197,12 @@ body {
   }
 }
 
+/* Keep mark colors visible while browser text selection is active. */
+.compose-rich-text-editor mark::selection {
+  background-color: inherit;
+  color: inherit;
+}
+
 /* Prose styles for email content */
 .prose {
   color: var(--appearance-prose);

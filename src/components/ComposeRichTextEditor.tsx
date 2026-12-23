@@ -13,7 +13,7 @@ import { TextStyle } from '@tiptap/extension-text-style';
 import { DOMSerializer } from '@tiptap/pm/model';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
-import { AlignCenter, AlignLeft, AlignRight, Bold, Braces, CaseSensitive, CircleMinus, CirclePlus, Code2, Heading1, Heading2, Heading3, Image as ImageIcon, Italic, Link as LinkIcon, List, ListOrdered, MessageSquareQuote, PaintBucket, Redo2, SquareAxisHorizontal, Strikethrough, Type, Underline as UnderlineIcon, Undo2 } from 'lucide-react';
+import { AlignCenter, AlignLeft, AlignRight, Bold, Braces, CaseSensitive, CircleMinus, CircleOff, CirclePlus, Code2, Heading1, Heading2, Heading3, Image as ImageIcon, Italic, Link as LinkIcon, List, ListOrdered, MessageSquareQuote, PaintBucket, Redo2, SquareAxisHorizontal, Strikethrough, Type, Underline as UnderlineIcon, Undo2 } from 'lucide-react';
 
 type ComposeRichTextEditorProps = {
   value: string;
@@ -167,7 +167,7 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
       },
       attributes: {
         'aria-label': label,
-        class: 'min-h-64 px-4 py-3 text-foreground !outline-none focus:!outline-none sm:min-h-80 [&_[style*=text-align]]:text-inherit [&_a]:text-accent [&_a]:underline [&_blockquote]:my-3 [&_blockquote]:border-l-4 [&_blockquote]:border-border-strong [&_blockquote]:pl-4 [&_blockquote]:text-muted [&_code]:rounded [&_code]:bg-surface-raised [&_code]:px-1 [&_code]:font-mono [&_pre]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-surface-raised [&_pre]:p-3 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-sm [&_img]:my-3 [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded [&_h1]:my-4 [&_h1]:text-3xl [&_h1]:font-bold [&_h2]:my-3 [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:my-2 [&_h3]:text-xl [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-6',
+        class: 'compose-rich-text-editor min-h-64 px-4 py-3 text-foreground !outline-none focus:!outline-none sm:min-h-80 [&_[style*=text-align]]:text-inherit [&_a]:text-accent [&_a]:underline [&_blockquote]:my-3 [&_blockquote]:border-l-4 [&_blockquote]:border-border-strong [&_blockquote]:pl-4 [&_blockquote]:text-muted [&_code]:rounded [&_code]:bg-surface-raised [&_code]:px-1 [&_code]:font-mono [&_pre]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-surface-raised [&_pre]:p-3 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-sm [&_img]:my-3 [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded [&_h1]:my-4 [&_h1]:text-3xl [&_h1]:font-bold [&_h2]:my-3 [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:my-2 [&_h3]:text-xl [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-6',
       },
       transformPastedHTML: html => {
         const template = document.createElement('template');
@@ -227,18 +227,30 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
   const alignmentLabel = t(`align${currentAlignment.charAt(0).toUpperCase()}${currentAlignment.slice(1)}`);
   void alignmentVersion;
 
-  function applyColor(kind: ColorPopup, color: string) {
+  function applyColor(kind: ColorPopup, color: string | null) {
     if (!editor) return;
+    if (kind === 'highlight' && editor.state.selection.empty) {
+      setColorPopup(null);
+      return;
+    }
     if (kind === 'text') {
-      editor.chain().focus().setColor(color).run();
-      const updated = [color, ...recentTextColors.filter(item => item.toLowerCase() !== color.toLowerCase())].slice(0, 5);
-      setRecentTextColors(updated);
-      try { localStorage.setItem(TEXT_COLOR_STORAGE_KEY, JSON.stringify(updated)); } catch { /* Keep working without persistent storage. */ }
+      const chain = editor.chain().focus();
+      if (color) chain.setColor(color).run();
+      else chain.unsetColor().run();
+      if (color) {
+        const updated = [color, ...recentTextColors.filter(item => item.toLowerCase() !== color.toLowerCase())].slice(0, 5);
+        setRecentTextColors(updated);
+        try { localStorage.setItem(TEXT_COLOR_STORAGE_KEY, JSON.stringify(updated)); } catch { /* Keep working without persistent storage. */ }
+      }
     } else {
-      editor.chain().focus().setHighlight({ color }).run();
-      const updated = [color, ...recentHighlightColors.filter(item => item.toLowerCase() !== color.toLowerCase())].slice(0, 5);
-      setRecentHighlightColors(updated);
-      try { localStorage.setItem(HIGHLIGHT_COLOR_STORAGE_KEY, JSON.stringify(updated)); } catch { /* Keep working without persistent storage. */ }
+      const chain = editor.chain().focus();
+      if (color) chain.setHighlight({ color }).run();
+      else chain.unsetHighlight().run();
+      if (color) {
+        const updated = [color, ...recentHighlightColors.filter(item => item.toLowerCase() !== color.toLowerCase())].slice(0, 5);
+        setRecentHighlightColors(updated);
+        try { localStorage.setItem(HIGHLIGHT_COLOR_STORAGE_KEY, JSON.stringify(updated)); } catch { /* Keep working without persistent storage. */ }
+      }
     }
     setColorPopup(null);
   }
@@ -336,25 +348,26 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
     <div className="flex flex-wrap gap-0.5 bg-surface-raised p-1 dark:bg-surface-raised sm:gap-1 sm:p-2" role="toolbar" aria-label={t('toolbarLabel')}>
       {toolbarButton(action('clearFormatting'))}
       {(showMoreTools ? ['bold', 'italic', 'underline', 'strikethrough', 'inlineCode', 'link', 'insertImage', 'heading1', 'heading2', 'heading3', 'divider', 'bulletList', 'numberedList', 'codeBlock', 'blockquote', 'alignment'] : primaryIds).map(id => toolbarButton(action(id)))}
-      <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => setShowMoreTools(open => !open)} aria-label={t(showMoreTools ? 'hideMoreTools' : 'showMoreTools')} aria-expanded={showMoreTools} title={t(showMoreTools ? 'hideMoreTools' : 'showMoreTools')} className="inline-flex h-9 w-9 items-center justify-center rounded-md p-0 text-muted transition-colors hover:bg-surface hover:text-foreground dark:hover:bg-border-strong dark:hover:text-control">
-        {showMoreTools ? <CircleMinus className="h-4 w-4" aria-hidden="true" /> : <CirclePlus className="h-4 w-4" aria-hidden="true" />}
-      </button>
       {showMoreTools && (['text', 'highlight'] as const).map(kind => {
         const isText = kind === 'text';
         const Icon = isText ? CaseSensitive : PaintBucket;
         const colors = isText ? recentTextColors : recentHighlightColors;
         const label = t(isText ? 'textColor' : 'highlightColor');
         return <div key={kind} className="relative" data-color-popover>
-          <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => setColorPopup(current => current === kind ? null : kind)} disabled={disabled} aria-label={label} aria-expanded={colorPopup === kind} title={label} className="inline-flex h-9 w-9 items-center justify-center rounded-md p-0 text-muted transition-colors hover:bg-surface hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-border-strong dark:hover:text-control">
+          <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => setColorPopup(current => current === kind ? null : kind)} disabled={disabled || (!isText && editor.state.selection.empty)} aria-label={label} aria-expanded={colorPopup === kind} title={label} className="inline-flex h-9 w-9 items-center justify-center rounded-md p-0 text-muted transition-colors hover:bg-surface hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-border-strong dark:hover:text-control">
             <Icon className="h-4 w-4" aria-hidden="true" />
           </button>
           {colorPopup === kind && <div role="dialog" aria-label={label} className="absolute left-0 top-full z-30 mt-1 flex items-center gap-1 rounded-lg border border-border bg-surface p-2 shadow-lg dark:bg-surface-raised">
+            <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => applyColor(kind, null)} aria-label={t(isText ? 'textColorDefault' : 'highlightColorDefault')} title={t(isText ? 'textColorDefault' : 'highlightColorDefault')} className="inline-flex h-6 w-6 items-center justify-center rounded border border-border-strong text-xs font-bold text-foreground hover:bg-surface-raised" style={isText ? { backgroundColor: '#000000' } : undefined}>{isText ? <span className="sr-only">A</span> : <CircleOff className="h-4 w-4 text-muted" aria-hidden="true" />}</button>
             {colors.map((color, index) => <button key={`${color}-${index}`} type="button" onMouseDown={event => event.preventDefault()} onClick={() => applyColor(kind, color)} aria-label={`${label} ${color}`} title={color} className="h-6 w-6 rounded border border-border-strong hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" style={{ backgroundColor: color }} />)}
             <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => colorPickerRef.current?.click()} aria-label={t('chooseColor')} title={t('chooseColor')} className="inline-flex h-6 w-6 items-center justify-center rounded border border-dashed border-control-border text-muted hover:bg-surface-raised"><CirclePlus className="h-4 w-4" aria-hidden="true" /></button>
             <input ref={colorPickerRef} type="color" aria-label={t('chooseColor')} className="pointer-events-none absolute h-px w-px opacity-0" onChange={event => applyColor(kind, event.target.value)} />
           </div>}
         </div>;
       })}
+      <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => setShowMoreTools(open => !open)} aria-label={t(showMoreTools ? 'hideMoreTools' : 'showMoreTools')} aria-expanded={showMoreTools} title={t(showMoreTools ? 'hideMoreTools' : 'showMoreTools')} className="inline-flex h-9 w-9 items-center justify-center rounded-md p-0 text-muted transition-colors hover:bg-surface hover:text-foreground dark:hover:bg-border-strong dark:hover:text-control">
+        {showMoreTools ? <CircleMinus className="h-4 w-4" aria-hidden="true" /> : <CirclePlus className="h-4 w-4" aria-hidden="true" />}
+      </button>
       {toolbarButton(action('undo'))}
       {toolbarButton(action('redo'))}
     </div>

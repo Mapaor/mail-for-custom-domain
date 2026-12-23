@@ -68,6 +68,8 @@
         "textColor": "Color del texto",
         "highlightColor": "Color de resaltado",
         "chooseColor": "Elegir un color",
+        "textColorDefault": "Color de texto predeterminado (negro)",
+        "highlightColorDefault": "Quitar resaltado",
         "codeBlock": "Bloque de código",
 
         "heading1": "Encabezado 1",

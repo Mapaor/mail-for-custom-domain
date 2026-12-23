@@ -68,6 +68,8 @@
         "textColor": "Text color",
         "highlightColor": "Highlight color",
         "chooseColor": "Choose a color",
+        "textColorDefault": "Default text color (black)",
+        "highlightColorDefault": "Remove highlight",
         "codeBlock": "Code block",
 
         "heading1": "Heading 1",

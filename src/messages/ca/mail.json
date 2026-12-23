@@ -68,6 +68,8 @@
         "textColor": "Color del text",
         "highlightColor": "Color de ressaltat",
         "chooseColor": "Tria un color",
+        "textColorDefault": "Color de text predeterminat (negre)",
+        "highlightColorDefault": "Elimina el ressaltat",
         "codeBlock": "Bloc de codi",
 
         "heading1": "Encapçalament 1",
