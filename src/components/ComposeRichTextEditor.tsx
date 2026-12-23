@@ -7,10 +7,13 @@ import Link from '@tiptap/extension-link';
 import Image from '@tiptap/extension-image';
 import { Markdown } from '@tiptap/markdown';
 import TextAlign from '@tiptap/extension-text-align';
+import Color from '@tiptap/extension-color';
+import Highlight from '@tiptap/extension-highlight';
+import { TextStyle } from '@tiptap/extension-text-style';
 import { DOMSerializer } from '@tiptap/pm/model';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
-import { AlignCenter, AlignLeft, AlignRight, Bold, Braces, CircleMinus, CirclePlus, Code2, Heading1, Heading2, Heading3, Image as ImageIcon, Italic, Link as LinkIcon, List, ListOrdered, MessageSquareQuote, Redo2, SquareAxisHorizontal, Strikethrough, Type, Underline as UnderlineIcon, Undo2 } from 'lucide-react';
+import { AlignCenter, AlignLeft, AlignRight, Bold, Braces, CaseSensitive, CircleMinus, CirclePlus, Code2, Heading1, Heading2, Heading3, Image as ImageIcon, Italic, Link as LinkIcon, List, ListOrdered, MessageSquareQuote, PaintBucket, Redo2, SquareAxisHorizontal, Strikethrough, Type, Underline as UnderlineIcon, Undo2 } from 'lucide-react';
 
 type ComposeRichTextEditorProps = {
   value: string;
@@ -18,6 +21,25 @@ type ComposeRichTextEditorProps = {
   disabled?: boolean;
   label: string;
 };
+
+type ColorPopup = 'text' | 'highlight';
+
+const DEFAULT_COLORS = ['#808080', '#0000ff', '#ff0000', '#008000', '#800080'];
+const TEXT_COLOR_STORAGE_KEY = 'compose-editor-text-colors';
+const HIGHLIGHT_COLOR_STORAGE_KEY = 'compose-editor-highlight-colors';
+
+function readRecentColors(key: string) {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(key) || 'null');
+    if (Array.isArray(stored)) {
+      const valid = stored.filter((color): color is string => typeof color === 'string' && /^#[\da-f]{6}$/i.test(color));
+      return [...valid, ...DEFAULT_COLORS.filter(color => !valid.includes(color))].slice(0, 5);
+    }
+  } catch {
+    // Storage may be unavailable or contain invalid JSON.
+  }
+  return DEFAULT_COLORS;
+}
 
 type ToolbarAction = {
   id: string;
@@ -41,6 +63,31 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
   const [imageError, setImageError] = useState('');
   const [alignmentVersion, setAlignmentVersion] = useState(0);
   const [showMoreTools, setShowMoreTools] = useState(false);
+  const [colorPopup, setColorPopup] = useState<ColorPopup | null>(null);
+  const [recentTextColors, setRecentTextColors] = useState(DEFAULT_COLORS);
+  const [recentHighlightColors, setRecentHighlightColors] = useState(DEFAULT_COLORS);
+  const colorPickerRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setRecentTextColors(readRecentColors(TEXT_COLOR_STORAGE_KEY));
+    setRecentHighlightColors(readRecentColors(HIGHLIGHT_COLOR_STORAGE_KEY));
+  }, []);
+
+  useEffect(() => {
+    if (!colorPopup) return;
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (event.target instanceof Element && !event.target.closest('[data-color-popover]')) setColorPopup(null);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setColorPopup(null);
+    };
+    document.addEventListener('pointerdown', closeOnOutsideClick);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [colorPopup]);
 
   const editorRef = useRef<ReturnType<typeof useEditor>>(null);
   const editor = useEditor({
@@ -48,6 +95,9 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
     extensions: [
       StarterKit.configure({ link: false }),
       TextAlign.configure({ types: ['heading', 'paragraph'] }),
+      TextStyle,
+      Color,
+      Highlight.configure({ multicolor: true }),
       Underline,
       Link.configure({ openOnClick: false, autolink: true, defaultProtocol: 'https' }),
       Image.extend({
@@ -177,6 +227,22 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
   const alignmentLabel = t(`align${currentAlignment.charAt(0).toUpperCase()}${currentAlignment.slice(1)}`);
   void alignmentVersion;
 
+  function applyColor(kind: ColorPopup, color: string) {
+    if (!editor) return;
+    if (kind === 'text') {
+      editor.chain().focus().setColor(color).run();
+      const updated = [color, ...recentTextColors.filter(item => item.toLowerCase() !== color.toLowerCase())].slice(0, 5);
+      setRecentTextColors(updated);
+      try { localStorage.setItem(TEXT_COLOR_STORAGE_KEY, JSON.stringify(updated)); } catch { /* Keep working without persistent storage. */ }
+    } else {
+      editor.chain().focus().setHighlight({ color }).run();
+      const updated = [color, ...recentHighlightColors.filter(item => item.toLowerCase() !== color.toLowerCase())].slice(0, 5);
+      setRecentHighlightColors(updated);
+      try { localStorage.setItem(HIGHLIGHT_COLOR_STORAGE_KEY, JSON.stringify(updated)); } catch { /* Keep working without persistent storage. */ }
+    }
+    setColorPopup(null);
+  }
+
   const actions: ToolbarAction[] = [
     { id: 'clearFormatting', label: t('clearFormatting'), icon: Type, run: () => editor.chain().focus().unsetAllMarks().clearNodes().run() },
     { id: 'bold', label: t('bold'), icon: Bold, active: editor.isActive('bold'), run: () => editor.chain().focus().toggleBold().run() },
@@ -273,6 +339,22 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
       <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => setShowMoreTools(open => !open)} aria-label={t(showMoreTools ? 'hideMoreTools' : 'showMoreTools')} aria-expanded={showMoreTools} title={t(showMoreTools ? 'hideMoreTools' : 'showMoreTools')} className="inline-flex h-9 w-9 items-center justify-center rounded-md p-0 text-muted transition-colors hover:bg-surface hover:text-foreground dark:hover:bg-border-strong dark:hover:text-control">
         {showMoreTools ? <CircleMinus className="h-4 w-4" aria-hidden="true" /> : <CirclePlus className="h-4 w-4" aria-hidden="true" />}
       </button>
+      {showMoreTools && (['text', 'highlight'] as const).map(kind => {
+        const isText = kind === 'text';
+        const Icon = isText ? CaseSensitive : PaintBucket;
+        const colors = isText ? recentTextColors : recentHighlightColors;
+        const label = t(isText ? 'textColor' : 'highlightColor');
+        return <div key={kind} className="relative" data-color-popover>
+          <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => setColorPopup(current => current === kind ? null : kind)} disabled={disabled} aria-label={label} aria-expanded={colorPopup === kind} title={label} className="inline-flex h-9 w-9 items-center justify-center rounded-md p-0 text-muted transition-colors hover:bg-surface hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-border-strong dark:hover:text-control">
+            <Icon className="h-4 w-4" aria-hidden="true" />
+          </button>
+          {colorPopup === kind && <div role="dialog" aria-label={label} className="absolute left-0 top-full z-30 mt-1 flex items-center gap-1 rounded-lg border border-border bg-surface p-2 shadow-lg dark:bg-surface-raised">
+            {colors.map((color, index) => <button key={`${color}-${index}`} type="button" onMouseDown={event => event.preventDefault()} onClick={() => applyColor(kind, color)} aria-label={`${label} ${color}`} title={color} className="h-6 w-6 rounded border border-border-strong hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" style={{ backgroundColor: color }} />)}
+            <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => colorPickerRef.current?.click()} aria-label={t('chooseColor')} title={t('chooseColor')} className="inline-flex h-6 w-6 items-center justify-center rounded border border-dashed border-control-border text-muted hover:bg-surface-raised"><CirclePlus className="h-4 w-4" aria-hidden="true" /></button>
+            <input ref={colorPickerRef} type="color" aria-label={t('chooseColor')} className="pointer-events-none absolute h-px w-px opacity-0" onChange={event => applyColor(kind, event.target.value)} />
+          </div>}
+        </div>;
+      })}
       {toolbarButton(action('undo'))}
       {toolbarButton(action('redo'))}
     </div>

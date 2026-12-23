@@ -65,6 +65,9 @@
         "alignCenter": "Centra",
         "alignRight": "Alinea a la dreta",
         "inlineCode": "Codi en línia",
+        "textColor": "Color del text",
+        "highlightColor": "Color de ressaltat",
+        "chooseColor": "Tria un color",
         "codeBlock": "Bloc de codi",
 
         "heading1": "Encapçalament 1",

@@ -65,6 +65,9 @@
         "alignCenter": "Align center",
         "alignRight": "Align right",
         "inlineCode": "Inline code",
+        "textColor": "Text color",
+        "highlightColor": "Highlight color",
+        "chooseColor": "Choose a color",
         "codeBlock": "Code block",
 
         "heading1": "Heading 1",
