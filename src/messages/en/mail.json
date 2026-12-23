@@ -71,6 +71,7 @@
         "textColorDefault": "Default text color (black)",
         "highlightColorDefault": "Remove highlight",
         "recentColors": "Recent colors",
+        "currentColor": "Current color",
         "lightColors": "Light colors",
         "darkColors": "Dark colors",
         "colorNames": { "default": "Default", "gray": "Gray", "brown": "Brown", "orange": "Orange", "yellow": "Yellow", "green": "Green", "blue": "Blue", "purple": "Purple", "pink": "Pink", "red": "Red" },

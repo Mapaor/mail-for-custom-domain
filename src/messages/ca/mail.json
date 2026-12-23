@@ -71,6 +71,7 @@
         "textColorDefault": "Color de text predeterminat (negre)",
         "highlightColorDefault": "Elimina el ressaltat",
         "recentColors": "Colors recents",
+        "currentColor": "Color actual",
         "lightColors": "Colors clars",
         "darkColors": "Colors foscos",
         "colorNames": { "default": "Predeterminat", "gray": "Gris", "brown": "Marró", "orange": "Taronja", "yellow": "Groc", "green": "Verd", "blue": "Blau", "purple": "Lila", "pink": "Rosa", "red": "Vermell" },
