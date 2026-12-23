@@ -80,7 +80,9 @@ export default function SearchPage() {
       <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6">
         <form onSubmit={submit} className="appearance-form-panel flex gap-2">
           <label htmlFor="mail-search" className="sr-only">{t('label')}</label>
-          <input id="mail-search" type="search" value={input} onChange={event => setInput(event.target.value)} maxLength={200} placeholder={t('placeholder')} className="appearance-focus-border appearance-form-field appearance-search-input min-w-0 flex-1 bg-surface text-foreground dark:bg-canvas" />
+          <div className="appearance-focus-border flex min-w-0 flex-1 overflow-hidden rounded-[var(--appearance-panel-radius)]">
+            <input id="mail-search" type="search" value={input} onChange={event => setInput(event.target.value)} maxLength={200} placeholder={t('placeholder')} className="appearance-search-input min-w-0 flex-1 bg-surface text-foreground dark:bg-canvas" />
+          </div>
           <button type="submit" className="appearance-form-action appearance-control flex items-center gap-2 bg-action font-medium text-accent-foreground hover:bg-action-hover"><Search className="h-4 w-4" />{t('button')}</button>
         </form>
         {error && <p role="alert" className="mt-4 text-sm text-red-600 dark:text-red-400">{error}</p>}

@@ -77,8 +77,11 @@ body {
 .appearance-search-input {
   appearance: none;
   -webkit-appearance: none;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  box-shadow: none;
   padding: 0.5rem 1rem;
-  border-radius: var(--appearance-panel-radius);
 }
 
 .appearance-search-more {
