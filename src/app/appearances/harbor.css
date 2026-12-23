@@ -168,7 +168,7 @@
   background: var(--appearance-accent-soft);
 }
 
-:root[data-appearance="harbor"] .appearance-mail-row:not([data-unread="true"]):not([aria-current="true"]):not([aria-selected="true"]):not([data-active="true"]) :is(.appearance-mail-meta, .appearance-mail-subject, .appearance-mail-preview) {
+:root[data-appearance="harbor"] .appearance-mail-row:not([data-unread="true"]):not([aria-current="true"]):not([aria-selected="true"]):not([data-active="true"]) :is(.appearance-mail-meta, .appearance-mail-subject, .appearance-mail-preview, .appearance-mail-status) {
   color: color-mix(in srgb, var(--appearance-foreground) 86%, var(--appearance-surface));
 }
 
