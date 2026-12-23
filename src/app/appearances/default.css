@@ -17,6 +17,7 @@
   --appearance-control: #374151;
   --appearance-control-surface: #ffffff;
   --appearance-control-border: #d1d5db;
+  --appearance-focus-border-width: 2px;
   --appearance-control-hover: #f9fafb;
   --appearance-accent-subtle: #eff6ff;
   --appearance-accent-strong: #1e40af;

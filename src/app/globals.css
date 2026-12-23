@@ -57,6 +57,18 @@ body {
   border-radius: var(--appearance-control-radius);
 }
 
+.appearance-focus-border {
+  border: 1px solid var(--appearance-control-border);
+  box-sizing: border-box;
+}
+
+.appearance-focus-border:focus {
+  border-width: var(--appearance-focus-border-width);
+  border-color: var(--appearance-search-focus);
+  outline: none;
+  box-shadow: none;
+}
+
 .appearance-search-input {
   padding: 0.5rem 1rem;
   border-radius: var(--appearance-panel-radius);
