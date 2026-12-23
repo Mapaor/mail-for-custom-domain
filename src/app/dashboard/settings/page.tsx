@@ -382,7 +382,7 @@ export default function SettingsPage() {
         <form onSubmit={handleSaveDisplayName} className="mt-5 space-y-3">
           <div className="appearance-form-field">
             <label htmlFor="display-name" className="block text-sm font-medium text-control dark:text-muted mb-2">{t('settings.displayName')}</label>
-            <input id="display-name" type="text" maxLength={200} value={displayName} onChange={event => setDisplayName(event.target.value)} className="w-full border border-border-strong dark:border-control-border appearance-control !px-4 bg-surface dark:bg-surface-raised text-foreground" />
+            <input id="display-name" type="text" maxLength={200} value={displayName} onChange={event => setDisplayName(event.target.value)} className="appearance-focus-border w-full appearance-control !px-4 bg-surface dark:bg-surface-raised text-foreground" />
             <p className="mt-1 text-sm text-subtle">{t('settings.displayNameDescription')}</p>
           </div>
           {displayNameMessage && <p role="status" className={`text-sm ${displayNameMessage.type === 'success' ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'}`}>{displayNameMessage.text}</p>}
@@ -442,7 +442,7 @@ export default function SettingsPage() {
               onChange={(event) => setForwardTo(event.target.value)}
               placeholder={t('settings.emailPlaceholder')}
               rows={3}
-              className="w-full border border-border-strong dark:border-control-border appearance-control !px-4 focus:ring-2 focus:ring-[var(--appearance-search-focus)] focus:border-[var(--appearance-search-focus)] bg-surface dark:bg-surface-raised text-foreground placeholder:text-subtle dark:placeholder:text-subtle"
+              className="appearance-focus-border w-full appearance-control !px-4 bg-surface dark:bg-surface-raised text-foreground placeholder:text-subtle dark:placeholder:text-subtle"
             />
           </div>
 
@@ -496,15 +496,15 @@ export default function SettingsPage() {
           )}
           <div className="appearance-form-field">
             <label htmlFor="current-password" className="block text-sm font-medium text-control dark:text-muted mb-2">{t('settings.currentPassword')}</label>
-            <input id="current-password" type="password" autoComplete="current-password" required value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} className="w-full border border-border-strong dark:border-control-border appearance-control !px-4 bg-surface dark:bg-surface-raised text-foreground" />
+            <input id="current-password" type="password" autoComplete="current-password" required value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} className="appearance-focus-border w-full appearance-control !px-4 bg-surface dark:bg-surface-raised text-foreground" />
           </div>
           <div className="appearance-form-field">
             <label htmlFor="new-password" className="block text-sm font-medium text-control dark:text-muted mb-2">{t('settings.newPassword')}</label>
-            <input id="new-password" type="password" minLength={8} autoComplete="new-password" required value={newPassword} onChange={(event) => setNewPassword(event.target.value)} className="w-full border border-border-strong dark:border-control-border appearance-control !px-4 bg-surface dark:bg-surface-raised text-foreground" />
+            <input id="new-password" type="password" minLength={8} autoComplete="new-password" required value={newPassword} onChange={(event) => setNewPassword(event.target.value)} className="appearance-focus-border w-full appearance-control !px-4 bg-surface dark:bg-surface-raised text-foreground" />
           </div>
           <div className="appearance-form-field">
             <label htmlFor="confirm-new-password" className="block text-sm font-medium text-control dark:text-muted mb-2">{t('settings.confirmNewPassword')}</label>
-            <input id="confirm-new-password" type="password" minLength={8} autoComplete="new-password" required value={confirmNewPassword} onChange={(event) => setConfirmNewPassword(event.target.value)} className="w-full border border-border-strong dark:border-control-border appearance-control !px-4 bg-surface dark:bg-surface-raised text-foreground" />
+            <input id="confirm-new-password" type="password" minLength={8} autoComplete="new-password" required value={confirmNewPassword} onChange={(event) => setConfirmNewPassword(event.target.value)} className="appearance-focus-border w-full appearance-control !px-4 bg-surface dark:bg-surface-raised text-foreground" />
           </div>
           <button type="submit" disabled={changingPassword} className="appearance-form-action appearance-control !px-6 bg-action text-accent-foreground hover:bg-action-hover disabled:opacity-50 disabled:cursor-not-allowed">
             {changingPassword ? t('settings.changingPassword') : t('settings.changePassword')}
