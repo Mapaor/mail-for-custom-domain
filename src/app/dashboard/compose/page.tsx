@@ -333,7 +333,7 @@ function ComposeForm() {
           {!['conflict', 'not-found'].includes(attempt.status) && <button type="button" disabled={sending || checking} onClick={() => void send(true)} className="underline disabled:opacity-50">{t('compose.resendExplicit')}</button>}
         </div>}
         <div className="appearance-form-action flex flex-col items-stretch justify-end gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:gap-4">
-          <Link href="/dashboard/inbox" className="rounded-lg border border-control-border bg-surface px-6 py-2 text-center text-sm font-medium text-muted transition-colors hover:bg-control-hover dark:border-border-strong dark:bg-surface-raised dark:hover:bg-border-strong">{t('compose.cancel')}</Link>
+          <Link href="/dashboard/inbox" className="inline-flex items-center justify-center rounded-lg border border-control-border bg-surface px-6 py-2 text-center text-sm font-medium text-muted transition-colors hover:bg-control-hover dark:border-border-strong dark:bg-surface-raised dark:hover:bg-border-strong">{t('compose.cancel')}</Link>
           <button type="submit" disabled={sending || checking || Boolean(attempt && blocked(attempt.status))} className="flex items-center justify-center gap-2 rounded-lg bg-action px-6 py-2 text-sm font-medium text-accent-foreground transition-colors hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-50"><Send className="h-4 w-4" aria-hidden="true" />{t(sending ? 'compose.sending' : 'compose.send')}</button>
         </div>
       </form>

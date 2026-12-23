@@ -417,7 +417,7 @@ export default function SettingsPage() {
             </div>
             {signatureFormat === 'editor'
               ? <ComposeRichTextEditor value={signatureEditor} onChangeAction={setSignatureEditor} disabled={!signatureEnabled || savingSignature} label={t('settings.signature')} />
-              : <textarea aria-label={t('settings.signature')} rows={8} value={signatureHtml} onChange={event => setSignatureHtml(event.target.value)} className="appearance-focus-border w-full rounded-lg bg-surface px-4 py-2 font-mono text-sm text-foreground" />}
+              : <textarea aria-label={t('settings.signature')} rows={8} value={signatureHtml} onChange={event => setSignatureHtml(event.target.value)} className="appearance-focus-border appearance-no-resize w-full rounded-lg bg-surface px-4 py-2 font-mono text-sm text-foreground" />}
           </fieldset>
           {signatureMessage && <p role="status" className={`text-sm ${signatureMessage.type === 'success' ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'}`}>{signatureMessage.text}</p>}
           <button type="submit" disabled={savingSignature || !signatureEnabled || !signatureDirty} className={`appearance-form-action appearance-control !px-6 transition-colors ${signatureDirty && signatureEnabled && !savingSignature ? 'bg-action text-accent-foreground hover:bg-action-hover' : 'bg-gray-300 text-gray-600 dark:bg-gray-700 dark:text-gray-300'}`}>{savingSignature ? t('settings.saving') : t('settings.saveSignature')}</button>
