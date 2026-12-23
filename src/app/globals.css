@@ -62,11 +62,16 @@ body {
   box-sizing: border-box;
 }
 
-.appearance-focus-border:focus {
+.appearance-focus-border:focus,
+.appearance-focus-border:focus-within {
   border-width: var(--appearance-focus-border-width);
   border-color: var(--appearance-search-focus);
   outline: none;
   box-shadow: none;
+}
+
+.appearance-no-resize {
+  resize: none;
 }
 
 .appearance-search-input {
