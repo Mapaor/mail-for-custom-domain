@@ -406,12 +406,15 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
                 <input ref={colorPickerRef} type="color" aria-label={t('chooseColor')} className="pointer-events-none absolute h-px w-px opacity-0" onChange={event => applyColor(kind, event.target.value)} />
               </div>
             </div>
-            {(['dark', 'light'] as const).map(theme => <div key={theme}>
-              <p className="mb-1.5 text-xs font-medium text-muted">{t(theme === 'light' ? 'lightColors' : 'darkColors')}</p>
+            {(['light', 'dark'] as const).map(theme => <div key={theme}>
+              <p className="mb-1.5 text-xs font-medium text-muted">{t(isText ? (theme === 'light' ? 'darkTextColors' : 'lightTextColors') : (theme === 'light' ? 'lightFillColors' : 'darkFillColors'))}</p>
               <div className="grid grid-cols-5 gap-1 sm:grid-cols-10">
                 {NOTION_COLORS[theme].map(({ name, text, background }) => {
                   const color = isText ? text : background;
-                  return <button key={name} type="button" onMouseDown={event => event.preventDefault()} onClick={() => applyColor(kind, color)} aria-label={`${label} ${t(`colorNames.${name.toLowerCase()}`)}`} title={t(`colorNames.${name.toLowerCase()}`)} className="h-5 w-5 rounded border border-border-strong hover:scale-110 focus-visible:outline-2 focus-visible:outline-accent sm:h-6 sm:w-6" style={{ backgroundColor: color }} />;
+                  const colorName = name === 'Default'
+                    ? t(theme === 'light' ? (isText ? 'blackColor' : 'whiteColor') : (isText ? 'whiteColor' : 'blackColor'))
+                    : t(`colorNames.${name.toLowerCase()}`);
+                  return <button key={name} type="button" onMouseDown={event => event.preventDefault()} onClick={() => applyColor(kind, color)} aria-label={`${label} ${colorName}`} title={colorName} className="h-5 w-5 rounded border border-border-strong hover:scale-110 focus-visible:outline-2 focus-visible:outline-accent sm:h-6 sm:w-6" style={{ backgroundColor: color }} />;
                 })}
               </div>
             </div>)}
