@@ -401,8 +401,8 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
               </div>
               <p className="mb-1 text-xs font-medium text-muted sm:mb-1.5">{t('recentColors')}</p>
               <div className="grid grid-cols-5 gap-x-8 gap-y-1 md:grid-cols-10 md:gap-1">
-                {visibleRecentColors.map((color, index) => <button key={`${color}-${index}`} type="button" onMouseDown={event => event.preventDefault()} onClick={() => applyColor(kind, color)} aria-label={`${label} ${color}`} title={color} className="aspect-square h-auto min-h-0 min-w-0 w-full max-w-4 rounded border border-border-strong md:max-w-6 lg:hover:scale-110 focus-visible:outline-2 focus-visible:outline-accent" style={{ backgroundColor: color }} />)}
-                <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => colorPickerRef.current?.click()} aria-label={t('chooseColor')} title={t('chooseColor')} className="inline-flex aspect-square h-auto min-h-0 min-w-0 w-full max-w-4 items-center justify-center rounded border border-dashed border-control-border text-muted hover:bg-surface-raised md:max-w-6"><CirclePlus className="h-3 w-3 sm:h-4 sm:w-4" aria-hidden="true" /></button>
+                {visibleRecentColors.map((color, index) => <button key={`${color}-${index}`} type="button" onMouseDown={event => event.preventDefault()} onClick={() => applyColor(kind, color)} aria-label={`${label} ${color}`} title={color} className="aspect-square h-auto min-h-0 min-w-0 w-[min(1rem,100%)] rounded border border-border-strong focus-visible:outline-2 focus-visible:outline-accent md:w-[min(1.5rem,100%)] lg:hover:scale-110" style={{ backgroundColor: color }} />)}
+                <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => colorPickerRef.current?.click()} aria-label={t('chooseColor')} title={t('chooseColor')} className="inline-flex aspect-square h-auto min-h-0 min-w-0 w-[min(1rem,100%)] items-center justify-center rounded border border-dashed border-control-border text-muted hover:bg-surface-raised md:w-[min(1.5rem,100%)]"><CirclePlus className="h-3 w-3 sm:h-4 sm:w-4" aria-hidden="true" /></button>
                 <input ref={colorPickerRef} type="color" aria-label={t('chooseColor')} className="pointer-events-none absolute h-px w-px opacity-0" onChange={event => applyColor(kind, event.target.value)} />
               </div>
             </div>
@@ -414,7 +414,7 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
                   const colorName = name === 'Default'
                     ? t(theme === 'light' ? (isText ? 'blackColor' : 'whiteColor') : (isText ? 'whiteColor' : 'blackColor'))
                     : t(`colorNames.${name.toLowerCase()}`);
-                  return <button key={name} type="button" onMouseDown={event => event.preventDefault()} onClick={() => applyColor(kind, color)} aria-label={`${label} ${colorName}`} title={colorName} className="aspect-square h-auto min-h-0 min-w-0 w-full max-w-4 rounded border border-border-strong md:max-w-6 lg:hover:scale-110 focus-visible:outline-2 focus-visible:outline-accent" style={{ backgroundColor: color }} />;
+                  return <button key={name} type="button" onMouseDown={event => event.preventDefault()} onClick={() => applyColor(kind, color)} aria-label={`${label} ${colorName}`} title={colorName} className="aspect-square h-auto min-h-0 min-w-0 w-[min(1rem,100%)] rounded border border-border-strong focus-visible:outline-2 focus-visible:outline-accent md:w-[min(1.5rem,100%)] lg:hover:scale-110" style={{ backgroundColor: color }} />;
                 })}
               </div>
             </div>)}
