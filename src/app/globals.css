@@ -75,6 +75,8 @@ body {
 }
 
 .appearance-search-input {
+  appearance: none;
+  -webkit-appearance: none;
   padding: 0.5rem 1rem;
   border-radius: var(--appearance-panel-radius);
 }
