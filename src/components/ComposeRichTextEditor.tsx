@@ -24,7 +24,8 @@ type ComposeRichTextEditorProps = {
 
 type ColorPopup = 'text' | 'highlight';
 
-const DEFAULT_RECENT_COLORS = ['#000000', '#1C1C1C', '#383838', '#555555', '#717171', '#8E8E8E', '#AAAAAA', '#C7C7C7', '#E3E3E3', '#FFFFFF'];
+const DEFAULT_TEXT_RECENT_COLORS = ['#000000', '#1C1C1C', '#383838', '#555555', '#717171', '#8E8E8E', '#AAAAAA', '#C7C7C7', '#E3E3E3', '#FFFFFF'];
+const DEFAULT_HIGHLIGHT_RECENT_COLORS = [...DEFAULT_TEXT_RECENT_COLORS].reverse();
 const TEXT_COLOR_STORAGE_KEY = 'compose-editor-text-colors';
 const HIGHLIGHT_COLOR_STORAGE_KEY = 'compose-editor-highlight-colors';
 const NOTION_COLORS = {
@@ -57,17 +58,17 @@ const isSupportedColor = (color: unknown): color is string => typeof color === '
   /^#[\da-f]{6}$/i.test(color) || /^rgba?\(\s*(?:25[0-5]|2[0-4]\d|1?\d?\d)\s*,\s*(?:25[0-5]|2[0-4]\d|1?\d?\d)\s*,\s*(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\s*,\s*(?:0(?:\.\d+)?|1(?:\.0+)?))?\s*\)$/i.test(color)
 );
 
-function readRecentColors(key: string) {
+function readRecentColors(key: string, defaults: string[]) {
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(key) || 'null');
     if (Array.isArray(stored)) {
       const valid = stored.filter(isSupportedColor);
-      return [...valid, ...DEFAULT_RECENT_COLORS.filter(color => !valid.some(item => item.toLowerCase() === color.toLowerCase()))].slice(0, 10);
+      return [...valid, ...defaults.filter(color => !valid.some(item => item.toLowerCase() === color.toLowerCase()))].slice(0, 10);
     }
   } catch {
     // Storage may be unavailable or contain invalid JSON.
   }
-  return DEFAULT_RECENT_COLORS;
+  return defaults;
 }
 
 type ToolbarAction = {
@@ -93,13 +94,13 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
   const [alignmentVersion, setAlignmentVersion] = useState(0);
   const [showMoreTools, setShowMoreTools] = useState(false);
   const [colorPopup, setColorPopup] = useState<ColorPopup | null>(null);
-  const [recentTextColors, setRecentTextColors] = useState(DEFAULT_RECENT_COLORS);
-  const [recentHighlightColors, setRecentHighlightColors] = useState(DEFAULT_RECENT_COLORS);
+  const [recentTextColors, setRecentTextColors] = useState(DEFAULT_TEXT_RECENT_COLORS);
+  const [recentHighlightColors, setRecentHighlightColors] = useState(DEFAULT_HIGHLIGHT_RECENT_COLORS);
   const colorPickerRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    setRecentTextColors(readRecentColors(TEXT_COLOR_STORAGE_KEY));
-    setRecentHighlightColors(readRecentColors(HIGHLIGHT_COLOR_STORAGE_KEY));
+    setRecentTextColors(readRecentColors(TEXT_COLOR_STORAGE_KEY, DEFAULT_TEXT_RECENT_COLORS));
+    setRecentHighlightColors(readRecentColors(HIGHLIGHT_COLOR_STORAGE_KEY, DEFAULT_HIGHLIGHT_RECENT_COLORS));
   }, []);
 
   useEffect(() => {
@@ -395,9 +396,9 @@ export default function ComposeRichTextEditor({ value, onChangeAction, disabled 
           {colorPopup === kind && <div role="dialog" aria-label={label} className="compose-color-popover absolute left-1/2 top-full z-30 mt-1 w-[min(14rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] -translate-x-1/2 space-y-1.5 rounded-lg border border-border bg-surface p-1.5 shadow-lg dark:bg-surface-raised md:w-[min(22rem,calc(100vw-1rem))] md:max-w-full md:space-y-3 md:p-3">
             <div>
               <p className="mb-1 text-xs font-medium text-muted md:mb-1.5">{t('currentColor')}</p>
-              <div className="mb-1.5 flex items-center gap-4 md:mb-2 md:gap-2">
-                <span aria-label={`${t('currentColor')}: ${currentColor || t('highlightColorDefault')}`} title={t('currentColor')} className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border-strong md:h-8 md:w-8" style={{ backgroundColor: currentColor || 'transparent' }}>{!currentColor && <CircleOff className="h-4 w-4 text-muted md:h-5 md:w-5" aria-hidden="true" />}</span>
-                <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => applyColor(kind, null)} aria-label={t(isText ? 'textColorDefault' : 'highlightColorDefault')} title={t('currentColor')} className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border-strong text-muted hover:bg-surface-raised md:h-8 md:w-8"><RotateCcw className="h-4 w-4" aria-hidden="true" /></button>
+              <div className="mb-1.5 flex items-center gap-2 md:mb-2">
+                <span aria-label={`${t('currentColor')}: ${currentColor || t('highlightColorDefault')}`} title={t('currentColor')} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border-strong" style={{ backgroundColor: currentColor || 'transparent' }}>{!currentColor && <CircleOff className="h-4 w-4 text-muted md:h-5 md:w-5" aria-hidden="true" />}</span>
+                <button type="button" onMouseDown={event => event.preventDefault()} onClick={() => applyColor(kind, null)} aria-label={t(isText ? 'textColorDefault' : 'highlightColorDefault')} title={t('currentColor')} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border-strong text-muted hover:bg-surface-raised"><RotateCcw className="h-4 w-4" aria-hidden="true" /></button>
               </div>
               <p className="mb-1 text-xs font-medium text-muted sm:mb-1.5">{t('recentColors')}</p>
               <div className="grid grid-cols-5 gap-x-4 gap-y-1 md:grid-cols-10 md:gap-1">
