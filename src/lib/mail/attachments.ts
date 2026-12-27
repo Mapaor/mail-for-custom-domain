@@ -1,7 +1,7 @@
 import 'server-only';
 import { createHash, randomUUID } from 'node:crypto';
 import { sql } from '@/lib/neon/server';
-import { MAX_EMAIL_ATTACHMENT_BYTES, MAX_EMAIL_ATTACHMENT_COUNT } from '@/lib/email-attachments';
+import { MAX_OUTGOING_EMAIL_ATTACHMENT_BYTES, MAX_EMAIL_ATTACHMENT_COUNT } from '@/lib/email-attachments';
 
 // Shared owner buffer for abandoned compose uploads and incoming retries;
 // per-message limits remain independent and are enforced by consumers/claim.
@@ -78,7 +78,7 @@ async function reserveAttachmentRecord(owner: string, input: AttachmentReservati
   if (!Array.isArray(excludedIds)) throw new AttachmentError('Invalid excluded attachment IDs');
   excludedIds.forEach(assertAttachmentId);
   if (typeof input.filename !== 'string' || typeof input.contentType !== 'string' ||
-      !Number.isSafeInteger(input.size) || input.size < 0 || input.size > MAX_EMAIL_ATTACHMENT_BYTES ||
+      !Number.isSafeInteger(input.size) || input.size < 0 || input.size > MAX_OUTGOING_EMAIL_ATTACHMENT_BYTES ||
       typeof input.checksum !== 'string' || !/^[a-f\d]{64}$/i.test(input.checksum) ||
       (input.contentId !== undefined && (typeof input.contentId !== 'string' || input.contentId.length > 998 || /[\r\n\u0000]/.test(input.contentId))) ||
       (input.disposition !== undefined && !['inline', 'attachment'].includes(input.disposition))) {
@@ -144,7 +144,7 @@ async function claim(owner: string, ids: string[], ready: boolean): Promise<Stor
   ]);
   const rows = results[1] as StoredAttachment[];
   if (rows.length !== ids.length) throw new AttachmentError('Attachment unavailable', 404);
-  if (rows.reduce((sum, row) => sum + Number(row.size), 0) > MAX_EMAIL_ATTACHMENT_BYTES) {
+  if (rows.reduce((sum, row) => sum + Number(row.size), 0) > MAX_OUTGOING_EMAIL_ATTACHMENT_BYTES) {
     throw new AttachmentError('Attachment byte budget exceeded', 413);
   }
   return ids.map(id => rows.find(row => row.id === id)!);
@@ -165,7 +165,7 @@ async function privateBytes(row: StoredAttachment) {
       const next = await reader.read();
       if (next.done) break;
       size += next.value.byteLength;
-      if (size > Number(row.size) || size > MAX_EMAIL_ATTACHMENT_BYTES) throw new AttachmentError('Attachment size mismatch', 409);
+      if (size > Number(row.size) || size > MAX_OUTGOING_EMAIL_ATTACHMENT_BYTES) throw new AttachmentError('Attachment size mismatch', 409);
       chunks.push(Buffer.from(next.value));
     }
   } finally { await reader.cancel().catch(() => {}); reader.releaseLock(); }

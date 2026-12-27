@@ -71,7 +71,13 @@ function setup(options = {}) {
       },
     },
     '@/lib/push': { isPushConfigured: () => false },
-    '@/lib/email-attachments': { validateEmailAttachments: () => null },
+    '@/lib/email-attachments': {
+          MAX_INCOMING_EMAIL_ATTACHMENT_BYTES: 4 * 1024 * 1024,
+          validateEmailAttachments: (_attachments, maxBytes) => {
+            assert.equal(maxBytes, 4 * 1024 * 1024);
+            return null;
+          },
+        },
   };
   const exports = {};
   vm.runInNewContext(outputText, {

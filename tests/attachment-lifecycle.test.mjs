@@ -20,7 +20,7 @@ function load({ sql, blob = {} }) {
   const exports = {};
   const mocks = {
     'server-only': {}, 'node:crypto': crypto, '@/lib/neon/server': { sql },
-    '@/lib/email-attachments': { MAX_EMAIL_ATTACHMENT_BYTES: 20 * 1024 * 1024, MAX_EMAIL_ATTACHMENT_COUNT: 10 },
+    '@/lib/email-attachments': { MAX_OUTGOING_EMAIL_ATTACHMENT_BYTES: 20 * 1024 * 1024, MAX_EMAIL_ATTACHMENT_COUNT: 10 },
     '@vercel/blob': blob,
   };
   vm.runInNewContext(outputText, {
@@ -95,15 +95,19 @@ test('reservation accepts 20 MiB, rejects overflow, and budgets 40 MiB staged', 
   assert.ok(query.values.includes(40 * 1024 * 1024));
 });
 
-test('shared attachment validation enforces the inclusive 20 MiB and 10-file ceilings', () => {
+test('incoming and outgoing validation use separate byte ceilings and share the 10-file cap', () => {
   const source = fs.readFileSync(fileURLToPath(new URL('../src/lib/email-attachments.ts', import.meta.url)), 'utf8');
   const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } });
   const exports = {};
   vm.runInNewContext(outputText, { exports });
-  const max = 20 * 1024 * 1024;
-  assert.equal(exports.MAX_EMAIL_ATTACHMENT_BYTES, max);
-  assert.equal(exports.validateEmailAttachments([{ size: max }]), null);
-  assert.equal(exports.validateEmailAttachments([{ size: max + 1 }]), 'too-large');
+  const outgoingMax = 20 * 1024 * 1024;
+  const incomingMax = 4 * 1024 * 1024;
+  assert.equal(exports.MAX_OUTGOING_EMAIL_ATTACHMENT_BYTES, outgoingMax);
+  assert.equal(exports.MAX_INCOMING_EMAIL_ATTACHMENT_BYTES, incomingMax);
+  assert.equal(exports.validateEmailAttachments([{ size: outgoingMax }]), null);
+  assert.equal(exports.validateEmailAttachments([{ size: outgoingMax + 1 }]), 'too-large');
+  assert.equal(exports.validateEmailAttachments([{ size: incomingMax }], incomingMax), null);
+  assert.equal(exports.validateEmailAttachments([{ size: incomingMax + 1 }], incomingMax), 'too-large');
   assert.equal(exports.validateEmailAttachments(Array.from({ length: 11 }, () => ({ size: 0 }))), 'too-many');
 });
 

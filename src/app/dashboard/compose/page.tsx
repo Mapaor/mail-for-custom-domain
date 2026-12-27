@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl';
 import Header from '@/components/Header';
 import { Send, AlertCircle, CheckCircle, Paperclip, Plus, X } from 'lucide-react';
 import type { CoreSendRequest, SendAttempt } from '@/lib/types';
-import { MAX_EMAIL_ATTACHMENT_BYTES, MAX_EMAIL_ATTACHMENT_COUNT, validateEmailAttachments } from '@/lib/email-attachments';
+import { MAX_OUTGOING_EMAIL_ATTACHMENT_BYTES, MAX_EMAIL_ATTACHMENT_COUNT, validateEmailAttachments } from '@/lib/email-attachments';
 
 const ComposeRichTextEditor = dynamic(() => import('@/components/ComposeRichTextEditor'), { ssr: false });
 
@@ -18,7 +18,7 @@ type ComposeSendRequest = Omit<CoreSendRequest, 'action'> & {
 };
 
 const ACTIVE_ATTEMPT = 'mail.active-send-attempt';
-const maxAttachmentMiB = MAX_EMAIL_ATTACHMENT_BYTES / (1024 * 1024);
+const maxAttachmentMiB = MAX_OUTGOING_EMAIL_ATTACHMENT_BYTES / (1024 * 1024);
 const blocked = (status: string) => !['rejected', 'failed'].includes(status);
 
 function ComposeForm() {
