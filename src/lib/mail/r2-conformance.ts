@@ -9,6 +9,7 @@ import { admitR2Upload, cancelR2Upload, getR2UploadHealth, getR2UploadStatus, is
 import { auditR2Markers } from '@/lib/mail/r2-marker-audit';
 
 const UUID = /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/;
+const PREVIEW_APP_ORIGIN = 'https://preview.fisica.cat';
 const noStore = { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' };
 export interface R2ConformanceContext {
   epoch: string; audience: string; appOrigin: string; uploadOrigin: string; secret: string; owners: string[];
@@ -33,11 +34,11 @@ export function r2ConformanceContext(): R2ConformanceContext {
       !env.VERCEL_DEPLOYMENT_ID?.startsWith('dpl_') || !env.VERCEL_URL ||
       !/^[a-z\d][a-z\d.-]*\.vercel\.app$/.test(env.VERCEL_URL) ||
       (env.STORAGE_METHOD !== undefined && env.STORAGE_METHOD !== 'vercel-blob')) return unavailable();
-  const appOrigin = exactOrigin(`https://${env.VERCEL_URL}`);
+  const appOrigin = PREVIEW_APP_ORIGIN;
   const uploadOrigin = exactOrigin(env.CLOUDFLARE_UPLOAD_URL);
   if (uploadOrigin === appOrigin) return unavailable();
   const origins = env.CLOUDFLARE_UPLOAD_ALLOWED_ORIGINS?.split(',').map(value => exactOrigin(value.trim()));
-  if (!origins?.length || origins.length > 16 || !origins.includes(appOrigin) || new Set(origins).size !== origins.length) return unavailable();
+  if (!origins?.length || origins.length !== 1 || origins[0] !== appOrigin) return unavailable();
   const epoch = env.CLOUDFLARE_UPLOAD_BUCKET_EPOCH;
   const secret = env.CLOUDFLARE_UPLOAD_SERVICE_SECRET;
   const owners = env.R2_UPLOAD_CONFORMANCE_TEST_OWNERS?.split(',').map(value => value.trim());

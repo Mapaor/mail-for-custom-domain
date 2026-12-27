@@ -22,7 +22,7 @@ const owner = '11111111-1111-4111-8111-111111111111';
 const id = '44444444-4444-4444-8444-444444444444';
 const key = 'outgoing-fenced/v1/55555555-5555-4555-8555-555555555555';
 const admission = '66666666-6666-4666-8666-666666666666';
-const app = 'https://mail-preview.vercel.app';
+const app = 'https://preview.fisica.cat';
 const env = {
   VERCEL: '1', VERCEL_ENV: 'preview', VERCEL_URL: 'mail-preview.vercel.app', VERCEL_DEPLOYMENT_ID: 'dpl_fixture',
   R2_UPLOAD_CONFORMANCE_ENABLED: 'true', R2_UPLOAD_CONFORMANCE_TEST_OWNERS: owner,
@@ -85,7 +85,9 @@ for (const overrides of [
   { VERCEL_ENV: 'production' }, { VERCEL_ENV: 'production', R2_UPLOAD_CONFORMANCE_ENABLED: 'false' },
   { VERCEL: undefined }, { VERCEL_ENV: 'development' }, { VERCEL_DEPLOYMENT_ID: undefined },
   { R2_UPLOAD_CONFORMANCE_ENABLED: undefined }, { STORAGE_METHOD: 'cloudflare' },
-  { CLOUDFLARE_UPLOAD_ALLOWED_ORIGINS: '*' }, { CLOUDFLARE_UPLOAD_URL: 'https://worker.example.test/path' },
+  { CLOUDFLARE_UPLOAD_ALLOWED_ORIGINS: '*' }, { CLOUDFLARE_UPLOAD_ALLOWED_ORIGINS: 'https://mail-preview.vercel.app' },
+  { CLOUDFLARE_UPLOAD_ALLOWED_ORIGINS: `${app},https://second-preview.fisica.cat` },
+  { CLOUDFLARE_UPLOAD_URL: 'https://worker.example.test/path' },
   { R2_UPLOAD_CONFORMANCE_DATABASE_HOST: 'production.example.neon.tech' }, { R2_UPLOAD_CONFORMANCE_BUCKET: 'production' },
 ]) {
   test(`conformance denies unsafe deployment/resource configuration ${JSON.stringify(Object.keys(overrides))} before auth/DB`, async () => {
@@ -98,6 +100,20 @@ for (const overrides of [
   });
 }
 
+
+test('canonical Preview alias is independent of deployment URL but rejects non-alias request origins', async () => {
+  const h = harness({ VERCEL_URL: 'another-deployment.vercel.app' });
+  const response = await h.api.handleR2ConformanceAction(h.request({ action: 'cleanup' }));
+  assert.equal(response.status, 200);
+  assert.equal(h.calls.cleanup, 1);
+  assert.equal(h.api.r2ConformanceContext().appOrigin, app);
+  const directDeployment = new Request('https://another-deployment.vercel.app/api/internal/r2-conformance', {
+    method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://another-deployment.vercel.app' },
+    body: JSON.stringify({ action: 'cleanup' }),
+  });
+  assert.equal((await h.api.handleR2ConformanceAction(directDeployment)).status, 403);
+  assert.equal(h.calls.cleanup, 1);
+});
 
 test('conformance requires same-origin synthetic admin session', async () => {
   for (const [options, headers, expected] of [
