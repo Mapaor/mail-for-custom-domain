@@ -27,7 +27,6 @@ const config = {
   observability: { enabled: false },
   triggers: { crons: [] },
   r2_buckets: [{ binding: 'UPLOAD_BUCKET', bucket_name: bucketName }],
-  secrets: { required: ['CLOUDFLARE_UPLOAD_SERVICE_SECRET'] },
 };
 
 // The path is Git-ignored. Refuse to overwrite a developer's existing local config.
