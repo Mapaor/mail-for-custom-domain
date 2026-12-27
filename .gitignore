@@ -44,5 +44,8 @@ next-env.d.ts
 # Neon CLI
 .neon
 
+# Local Cloudflare Worker deployment config
+/workers/r2-upload/wrangler.jsonc
+
 # Internal guides
 CONVERSATIONS_HANDOFF.md
