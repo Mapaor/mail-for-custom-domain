@@ -84,6 +84,29 @@ test('attachment reservation validates bounded metadata before issuing database 
   assert.match(h.calls.transactions[0][1].query, /public\.mail_attachments/);
 });
 
+test('reservation accepts 20 MiB, rejects overflow, and budgets 40 MiB staged', async () => {
+  const h = attachmentHarness();
+  const max = 20 * 1024 * 1024;
+  await assert.rejects(h.api.reserveAttachment(owner, { filename: 'large', contentType: 'application/octet-stream', size: max + 1, checksum }), /Invalid attachment metadata/);
+  assert.equal(h.calls.transactions.length, 0);
+  await h.api.reserveAttachment(owner, { filename: 'large', contentType: 'application/octet-stream', size: max, checksum });
+  const query = h.calls.transactions[0][1];
+  assert.match(query.query, /coalesce\(sum\(size\),0\).*?\+ \? <= \?/);
+  assert.ok(query.values.includes(40 * 1024 * 1024));
+});
+
+test('shared attachment validation enforces the inclusive 20 MiB and 10-file ceilings', () => {
+  const source = fs.readFileSync(fileURLToPath(new URL('../src/lib/email-attachments.ts', import.meta.url)), 'utf8');
+  const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } });
+  const exports = {};
+  vm.runInNewContext(outputText, { exports });
+  const max = 20 * 1024 * 1024;
+  assert.equal(exports.MAX_EMAIL_ATTACHMENT_BYTES, max);
+  assert.equal(exports.validateEmailAttachments([{ size: max }]), null);
+  assert.equal(exports.validateEmailAttachments([{ size: max + 1 }]), 'too-large');
+  assert.equal(exports.validateEmailAttachments(Array.from({ length: 11 }, () => ({ size: 0 }))), 'too-many');
+});
+
 test('staged upload authorization requires the owning user and exact reserved path', async () => {
   const h = attachmentHarness();
   await assert.rejects(h.api.authorizeClientUpload(otherOwner, attachment, h.row.path), error => error.status === 404);

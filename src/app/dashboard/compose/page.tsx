@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl';
 import Header from '@/components/Header';
 import { Send, AlertCircle, CheckCircle, Paperclip, Plus, X } from 'lucide-react';
 import type { CoreSendRequest, SendAttempt } from '@/lib/types';
+import { MAX_EMAIL_ATTACHMENT_BYTES, MAX_EMAIL_ATTACHMENT_COUNT, validateEmailAttachments } from '@/lib/email-attachments';
 
 const ComposeRichTextEditor = dynamic(() => import('@/components/ComposeRichTextEditor'), { ssr: false });
 
@@ -17,6 +18,7 @@ type ComposeSendRequest = Omit<CoreSendRequest, 'action'> & {
 };
 
 const ACTIVE_ATTEMPT = 'mail.active-send-attempt';
+const maxAttachmentMiB = MAX_EMAIL_ATTACHMENT_BYTES / (1024 * 1024);
 const blocked = (status: string) => !['rejected', 'failed'].includes(status);
 
 function ComposeForm() {
@@ -108,8 +110,8 @@ function ComposeForm() {
     if (!to.trim() || !subject.trim() || (!isForward && !currentBody.trim())) return setError(t('compose.requiredFields'));
     if (isForward && !source) return setError('Forward source is missing.');
     if (new TextEncoder().encode(currentBody).byteLength > 128 * 1024) return setError(t('compose.bodyTooLarge'));
-    if (files.length > 10) return setError(t('compose.tooManyAttachments', { max: 10 }));
-    if (files.reduce((n, f) => n + f.size, 0) > 4 * 1024 * 1024) return setError(t('compose.attachmentsTooLarge', { maxSize: 4 }));
+    if (validateEmailAttachments(files) === 'too-many') return setError(t('compose.tooManyAttachments', { max: MAX_EMAIL_ATTACHMENT_COUNT }));
+    if (validateEmailAttachments(files) === 'too-large') return setError(t('compose.attachmentsTooLarge', { maxSize: maxAttachmentMiB }));
     busy.current = true;
     setSending(true); setError(''); setSuccess(false);
     let submittedId: string | null = null;
@@ -141,7 +143,7 @@ function ComposeForm() {
           if (!completion.ok && !entry.uploaded) {
             await upload(entry.pathname, file, {
               access: 'private', handleUploadUrl: '/api/mail/attachments/upload',
-              clientPayload: JSON.stringify({ id: entry.id }), contentType: file.type || 'application/octet-stream',
+              clientPayload: JSON.stringify({ id: entry.id }), contentType: file.type || 'application/octet-stream', multipart: true,
             });
             entry.uploaded = true;
             completion = await fetch(`/api/mail/attachments/${entry.id}/complete`, { method: 'POST' });
@@ -198,8 +200,8 @@ function ComposeForm() {
           frozen.current = null;
           submittedId = null;
           if (data.code === 'MESSAGE_TOO_LARGE') setError(t('compose.bodyTooLarge'));
-          else if (data.code === 'TOO_MANY_ATTACHMENTS') setError(t('compose.tooManyAttachments', { max: 10 }));
-          else if (data.code === 'ATTACHMENTS_TOO_LARGE') setError(t('compose.attachmentsTooLarge', { maxSize: 4 }));
+          else if (data.code === 'TOO_MANY_ATTACHMENTS') setError(t('compose.tooManyAttachments', { max: MAX_EMAIL_ATTACHMENT_COUNT }));
+          else if (data.code === 'ATTACHMENTS_TOO_LARGE') setError(t('compose.attachmentsTooLarge', { maxSize: maxAttachmentMiB }));
           else if (response.status === 401) setError(t('compose.authError'));
           else if (response.status === 403) setError(t('compose.forbiddenError'));
           else if (data.error === 'Invalid email address(es)') setError(t('compose.invalidRecipients', { addresses: [to, cc, bcc].filter(Boolean).join(', ') }));
@@ -301,7 +303,7 @@ function ComposeForm() {
               {files.length > 0 && <p className="text-xs text-subtle">{t('compose.attachmentSummary', {
                 count: files.length,
                 size: fileSizeFormatter.format(files.reduce((total, file) => total + file.size, 0) / (1024 * 1024)),
-                maxSize: 4,
+                maxSize: maxAttachmentMiB,
               })}</p>}
               <button type="button" onClick={() => setIsAttachmentPickerOpen(open => !open)} aria-expanded={isAttachmentPickerOpen} aria-controls="attachment-picker" className="inline-flex items-center gap-2 rounded-lg border border-dashed border-control-border px-4 py-2 text-sm font-medium text-accent-soft-foreground transition-colors hover:border-[var(--appearance-search-focus)] hover:bg-accent-soft dark:border-border-strong dark:text-[color-mix(in_srgb,var(--appearance-accent-soft-foreground),var(--appearance-accent-strong)_30%)] dark:hover:border-search-focus dark:hover:bg-[var(--appearance-accent-soft)]/20">
                 <Plus className="h-4 w-4" aria-hidden="true" />
@@ -313,11 +315,11 @@ function ComposeForm() {
               <input id="attachments" type="file" multiple className="block w-full text-sm text-muted file:mr-4 file:rounded-lg file:border-0 file:bg-accent-soft file:px-4 file:py-2 file:font-medium file:text-accent-soft-foreground hover:file:bg-[color-mix(in_srgb,var(--appearance-accent-soft),var(--appearance-accent)_20%)] dark:file:bg-[var(--appearance-accent-soft)]/30 dark:file:text-[color-mix(in_srgb,var(--appearance-accent-soft-foreground),var(--appearance-accent-strong)_30%)]" onChange={e => {
                 const next = [...files, ...Array.from(e.target.files || [])];
                 e.target.value = '';
-                if (next.length > 10) return setError(t('compose.tooManyAttachments', { max: 10 }));
-                if (next.reduce((n, f) => n + f.size, 0) > 4 * 1024 * 1024) return setError(t('compose.attachmentsTooLarge', { maxSize: 4 }));
+                if (validateEmailAttachments(next) === 'too-many') return setError(t('compose.tooManyAttachments', { max: MAX_EMAIL_ATTACHMENT_COUNT }));
+                if (validateEmailAttachments(next) === 'too-large') return setError(t('compose.attachmentsTooLarge', { maxSize: maxAttachmentMiB }));
                 setFiles(next); setIsAttachmentPickerOpen(false); setError('');
               }} />
-              <p className="mt-1 text-xs text-subtle">{t('compose.attachmentLimits', { maxFiles: 10, maxSize: 4 })}</p>
+              <p className="mt-1 text-xs text-subtle">{t('compose.attachmentLimits', { maxFiles: MAX_EMAIL_ATTACHMENT_COUNT, maxSize: maxAttachmentMiB })}</p>
             </div>}
             {files.length > 0 && <ul className="space-y-2" aria-label={t('compose.attachments')}>{files.map((file, index) => <li key={`${file.name}-${file.lastModified}-${index}`} className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2 text-sm">
               <span className="flex min-w-0 items-center gap-2 break-all text-muted"><Paperclip className="h-4 w-4 shrink-0" aria-hidden="true" />{file.name}<span className="shrink-0 text-xs text-subtle">({fileSizeFormatter.format(file.size / 1024)} {t('detail.kilobytes')})</span></span>

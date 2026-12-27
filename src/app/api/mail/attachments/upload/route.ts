@@ -14,10 +14,10 @@ export async function POST(request: Request) {
     const { handleUpload } = await import('@vercel/blob/client');
     const result = await handleUpload({
       request, body: body as unknown as HandleUploadBody,
-      onBeforeGenerateToken: async (pathname, clientPayload, multipart) => {
+      onBeforeGenerateToken: async (pathname, clientPayload) => {
         const { data: session, error } = await auth.getSession();
         if (error || !session?.user) throw new AttachmentError('Unauthorized', 401);
-        if (multipart) throw new AttachmentError('Multipart uploads are not supported');
+
         let id: string;
         try { id = JSON.parse(clientPayload || '{}').id; }
         catch { throw new AttachmentError('Invalid upload payload'); }

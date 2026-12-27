@@ -1,5 +1,5 @@
 export const MAX_EMAIL_ATTACHMENT_COUNT = 10;
-export const MAX_EMAIL_ATTACHMENT_BYTES = 4 * 1024 * 1024;
+export const MAX_EMAIL_ATTACHMENT_BYTES = 20 * 1024 * 1024;
 export const MAX_MESSAGE_BODY_WITH_ATTACHMENTS_BYTES = 128 * 1024;
 
 export type AttachmentValidationError = 'too-many' | 'too-large';

@@ -6,7 +6,7 @@ import { MAX_EMAIL_ATTACHMENT_BYTES, MAX_EMAIL_ATTACHMENT_COUNT } from '@/lib/em
 // Shared owner buffer for abandoned compose uploads and incoming retries;
 // per-message limits remain independent and are enforced by consumers/claim.
 const MAX_STAGED_ATTACHMENT_COUNT = 40;
-const MAX_STAGED_ATTACHMENT_BYTES = 16 * 1024 * 1024;
+const MAX_STAGED_ATTACHMENT_BYTES = 40 * 1024 * 1024;
 
 export interface AttachmentMetadata {
   id: string;

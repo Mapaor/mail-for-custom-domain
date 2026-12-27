@@ -128,7 +128,7 @@
       "aliasPlaceholder": "info",
       "aliasUnavailable": "Aquest àlies ja està ocupat.",
       "recipients": "Reenvia a",
-      "recipientPlaceholder": "persona1@{domain}\npersona2@{domain}\nperson3@gmail.com",
+      "recipientPlaceholder": "persona1@{domain}\npersona2@{domain}\npersona3@gmail.com",
       "saving": "S'està desant...",
       "save": "Desa els canvis",
       "add": "Afegeix àlies",

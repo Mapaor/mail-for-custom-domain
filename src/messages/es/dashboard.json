@@ -128,7 +128,7 @@
       "aliasPlaceholder": "info",
       "aliasUnavailable": "Este alias ya está ocupado.",
       "recipients": "Reenviar a",
-      "recipientPlaceholder": "persona1@{domain}\npersona2@{domain}\nperson3@gmail.com",
+      "recipientPlaceholder": "persona1@{domain}\npersona2@{domain}\npersona3@gmail.com",
       "saving": "Guardando...",
       "save": "Guardar cambios",
       "add": "Añadir alias",
