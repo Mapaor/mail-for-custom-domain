@@ -61,3 +61,6 @@ Set it with both Write (Edit) and Read permissions. Leave the rest as is.
 ![](public/screenshots/cloudflare-guide/cloudflare-account-api-token-3.png)
 
 Then we'll click the blue button to go to resume, and then click on "Create token". Once the API key is displayed we'll copy it and use it as our environment variable (both in `.env.local` and in Vercel).
+
+## 5. (Optional) Cloudflare R2 Guide
+First read the rest of the guides, setup the app with Neon and Vercel bloc, ensuer it works and you can send emails. Once it works (and only then) proceed to set up Cloudflare R2 following the [`R2_GUIDE.md`](R2_GUIDE.md).
