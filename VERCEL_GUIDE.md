@@ -25,4 +25,6 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 
 Vercel provides `VERCEL=1` so no need to set it manually.
 
-The `vercel.json` schedules `/api/mail/cleanup` daily at `03:00` UTC.
+The `vercel.json` schedules `/api/mail/cleanup` daily at `03:00` UTC. 
+
+Leave `STORAGE_METHOD` unset (or set it to `vercel-blob`). To then do the migration to Cloudflare R2, see [`R2_GUIDE.md`](R2_GUIDE.md).
