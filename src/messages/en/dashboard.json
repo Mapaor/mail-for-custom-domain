@@ -389,6 +389,7 @@
       "resendSendInvalid": "The CNAME send.rs must point to send.forge.rmta.net and be DNS-only.",
       "resendReturnPathMissing": "The CNAME rsend.rs was not found.",
       "resendReturnPathInvalid": "The CNAME rsend.rs must point to a Resend forge return-path host and be DNS-only.",
+      "storageMethodActive": "Effective attachment storage provider: {method}.",
       "other": "Additional details are available."
     }
   }

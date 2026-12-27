@@ -389,6 +389,7 @@
       "resendSendInvalid": "El CNAME send.rs debe apuntar a send.forge.rmta.net y tener el proxy DNS desactivado.",
       "resendReturnPathMissing": "No se encontró el CNAME rsend.rs.",
       "resendReturnPathInvalid": "El CNAME rsend.rs debe apuntar a un host return-path de Resend y tener el proxy DNS desactivado.",
+      "storageMethodActive": "Proveedor efectivo de almacenamiento de adjuntos: {method}.",
       "other": "Hay más detalles disponibles."
     }
   }

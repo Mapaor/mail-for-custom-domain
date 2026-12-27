@@ -15,6 +15,7 @@ function messageKey(message: string): string {
   if (message.startsWith('Required application table public.')) return 'neonConversationTableMissing';
   switch (message) {
     case 'Invalid format': return 'invalidFormat';
+    case 'Attachment storage method is active': return 'storageMethodActive';
     case 'Cloudflare zone ID is missing': return 'cloudflareZoneMissing';
     case 'Cloudflare rejected the API token': return 'cloudflareTokenInvalid';
     case 'Cloudflare verification request failed': return 'cloudflareVerificationUnavailable';

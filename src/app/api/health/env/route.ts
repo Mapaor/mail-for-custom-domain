@@ -842,7 +842,8 @@ export async function GET(request: NextRequest) {
   const checks: Record<string, EnvCheck> = {
     STORAGE_METHOD: storage.error
       ? { status: 'invalid', message: storage.error }
-      : { status: 'valid', message: `Effective attachment storage: ${storage.storageMethod}` },
+      : { status: 'valid', message: 'Attachment storage method is active',
+        messageParams: { method: storage.storageMethod ?? 'unknown' } },
     NEXT_PUBLIC_APEX_DOMAIN: configuredEnv('NEXT_PUBLIC_APEX_DOMAIN', () => isValidDomain('NEXT_PUBLIC_APEX_DOMAIN')),
     NEXT_PUBLIC_SITE_URL: siteUrl,
     CRON_SECRET: configuredEnv('CRON_SECRET', undefined, process.env.CRON_SECRET?.trim().length === 64),
