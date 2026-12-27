@@ -102,7 +102,8 @@ test('attachment authorization scopes lookup to the requesting owner and never f
     'server-only': {},
     'node:crypto': crypto,
     '@/lib/neon/server': { sql },
-    '@/lib/email-attachments': { MAX_OUTGOING_EMAIL_ATTACHMENT_BYTES: 10, MAX_EMAIL_ATTACHMENT_COUNT: 10 },
+    '@/lib/email-attachments': { MAX_EMAIL_ATTACHMENT_COUNT: 10 },
+    '@/lib/mail/attachment-policy': { getEmailAttachmentPolicy: () => ({ maxOutgoingBytes: 10 }) },
     '@vercel/blob': { get: async () => { calls.blob++; return { statusCode: 200, stream: new ReadableStream({ start(controller) { controller.enqueue(new Uint8Array([1, 2, 3])); controller.close(); } }) }; } },
   };
   const api = load('../src/lib/mail/attachments.ts', mocks, { ReadableStream });

@@ -124,7 +124,7 @@ test('send route appends the enabled HTML signature to an HTML body', async () =
   const response = await h.post(h.input({ body: 'Hello' }));
   assert.equal(response.status, 200);
   const attempt = h.state.attempts.get(attemptId);
-  assert.equal(attempt.payload.html_body, '<div>Hello</div><br><br><b>Regards</b>');
+  assert.equal(attempt.payload.html_body, '<div>Hello</div><br><b>Regards</b>');
   assert.equal(h.state.smtpCalls[0].html_body, attempt.payload.html_body);
 });
 
