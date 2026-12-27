@@ -13,7 +13,7 @@ function load(path, mocks, env = {}) {
   });
   const exports = {};
   vm.runInNewContext(outputText, {
-    exports, Buffer, Response, Request, ReadableStream, AbortSignal, process: { env }, console: { error() {} },
+    exports, Buffer, Response, Request, ReadableStream, AbortSignal, AbortController, setTimeout, clearTimeout, process: { env }, console: { error() {} },
     require(name) { if (!(name in mocks)) throw new Error(`Unexpected import: ${name}`); return mocks[name]; },
   }, { filename });
   return exports;

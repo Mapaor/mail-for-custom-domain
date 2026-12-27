@@ -302,6 +302,14 @@ BEGIN
   PERFORM pg_advisory_xact_lock(hashtextextended(p_owner::text, 731947));
   PERFORM 1 FROM public.profiles WHERE id = p_owner FOR KEY SHARE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Owner not found' USING ERRCODE = 'P0002'; END IF;
+  -- Only protocol-participating owners need the global budget lock for dynamic
+  -- reference/hold transfers; pure Blob owners keep their existing concurrency.
+  -- The owner lock also serializes the first R2 reservation with legacy changes.
+  -- This relation resolves at runtime; setup does not call mail_lock before its
+  -- ledger is created below.
+  IF EXISTS (SELECT 1 FROM public.mail_r2_uploads WHERE user_id = p_owner AND state <> 'retired') THEN
+    PERFORM pg_advisory_xact_lock(hashtextextended('mail-r2-preview-budget-v1',731947));
+  END IF;
 END $$;
 
 -- Parser supplies canonical IDs; SQL rejects unsafe/obviously invalid forms too.
@@ -784,6 +792,457 @@ END $$;
 DROP TRIGGER IF EXISTS mail_before_profile_delete ON public.profiles;
 CREATE TRIGGER mail_before_profile_delete BEFORE DELETE ON public.profiles
   FOR EACH ROW EXECUTE FUNCTION public.mail_before_profile_delete();
+
+-- Outgoing fenced R2 preview protocol. No provider activation is performed here.
+-- Backfill NULL only: rerunning setup must never relabel a fenced object.
+ALTER TABLE public.mail_attachments ADD COLUMN IF NOT EXISTS storage_protocol text;
+ALTER TABLE public.mail_attachments ADD COLUMN IF NOT EXISTS bucket_epoch text;
+ALTER TABLE public.mail_cleanup ADD COLUMN IF NOT EXISTS storage_protocol text;
+ALTER TABLE public.mail_cleanup ADD COLUMN IF NOT EXISTS bucket_epoch text;
+ALTER TABLE public.mail_cleanup ADD COLUMN IF NOT EXISTS next_attempt_at timestamptz NOT NULL DEFAULT now();
+UPDATE public.mail_attachments SET storage_protocol = 'legacy-v1' WHERE storage_protocol IS NULL;
+UPDATE public.mail_cleanup SET storage_protocol = 'legacy-v1' WHERE storage_protocol IS NULL;
+ALTER TABLE public.mail_attachments ALTER COLUMN storage_protocol SET DEFAULT 'legacy-v1',
+  ALTER COLUMN storage_protocol SET NOT NULL;
+ALTER TABLE public.mail_cleanup ALTER COLUMN storage_protocol SET DEFAULT 'legacy-v1',
+  ALTER COLUMN storage_protocol SET NOT NULL;
+DO $$ DECLARE t text; BEGIN
+  FOREACH t IN ARRAY ARRAY['mail_attachments','mail_cleanup'] LOOP
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = ('public.' || t)::regclass
+      AND conname = t || '_protocol_check') THEN
+      EXECUTE format('ALTER TABLE public.%I ADD CONSTRAINT %I CHECK (
+        (storage_protocol = ''legacy-v1'' AND bucket_epoch IS NULL AND path NOT LIKE ''outgoing-fenced/%%'') OR
+        (storage_protocol = ''r2-fenced-v1'' AND storage_method = ''cloudflare''
+         AND bucket_epoch IS NOT NULL AND bucket_epoch ~ ''^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$''
+         AND path ~ ''^outgoing-fenced/v1/[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$''))',t,t || '_protocol_check');
+    END IF;
+  END LOOP;
+END $$;
+
+-- Permanent marker registry and live authority in one table. Deliberately NO FK:
+-- attachment/account deletion must not erase a token contract or pending charge.
+-- Retired rows retain only opaque id/path, epoch, protocol/provider and state.
+CREATE TABLE IF NOT EXISTS public.mail_r2_uploads (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  path text NOT NULL UNIQUE CHECK (path ~ '^outgoing-fenced/v1/[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$'),
+  bucket_epoch text NOT NULL CHECK (bucket_epoch ~ '^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$'),
+  storage_method text NOT NULL DEFAULT 'cloudflare' CHECK (storage_method = 'cloudflare'),
+  storage_protocol text NOT NULL DEFAULT 'r2-fenced-v1' CHECK (storage_protocol = 'r2-fenced-v1'),
+  state text NOT NULL DEFAULT 'reserved' CHECK (state IN ('reserved','issued','admitted','verified','retiring','retired')),
+  user_id uuid, audience text, size bigint, filename text, content_type text, checksum text,
+  created_at timestamptz DEFAULT now(), expires_at timestamptz,
+  token_hash text CHECK (token_hash ~ '^[0-9a-f]{64}$'), issued_at timestamptz,
+  admitted_at timestamptz, admission_id uuid, lease_id uuid, lease_until timestamptz,
+  CHECK ((state = 'retired' AND user_id IS NULL AND size IS NULL AND audience IS NULL
+    AND filename IS NULL AND content_type IS NULL AND checksum IS NULL AND token_hash IS NULL
+    AND created_at IS NULL AND expires_at IS NULL AND issued_at IS NULL AND admitted_at IS NULL
+    AND admission_id IS NULL AND lease_id IS NULL AND lease_until IS NULL) OR
+    (state <> 'retired' AND user_id IS NOT NULL AND size IS NOT NULL AND size BETWEEN 0 AND 4194304
+      AND filename IS NOT NULL AND length(filename) BETWEEN 1 AND 200
+      AND content_type IS NOT NULL AND content_type ~ '^[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+$'
+      AND checksum IS NOT NULL AND checksum ~ '^[0-9a-f]{64}$'
+      AND audience IS NOT NULL AND audience ~ '^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$'
+      AND created_at IS NOT NULL AND expires_at IS NOT NULL))
+);
+CREATE INDEX IF NOT EXISTS mail_r2_uploads_owner ON public.mail_r2_uploads(user_id,state);
+CREATE INDEX IF NOT EXISTS mail_r2_uploads_epoch ON public.mail_r2_uploads(bucket_epoch,state);
+CREATE INDEX IF NOT EXISTS mail_r2_cleanup_due ON public.mail_cleanup(next_attempt_at) WHERE storage_protocol = 'r2-fenced-v1';
+CREATE TABLE IF NOT EXISTS public.mail_r2_issue_rates (
+  user_id uuid PRIMARY KEY, window_start timestamptz NOT NULL, attempts integer NOT NULL CHECK (attempts > 0),
+  attempt_times timestamptz[] NOT NULL DEFAULT '{}'::timestamptz[]
+);
+ALTER TABLE public.mail_r2_issue_rates ADD COLUMN IF NOT EXISTS attempt_times timestamptz[] NOT NULL DEFAULT '{}'::timestamptz[];
+-- One persistent, owner-free cursor per bucket epoch. A lease only coordinates
+-- audit work; it is not a remote-write fence. Marker repairs remain idempotent.
+CREATE TABLE IF NOT EXISTS public.mail_r2_audits (
+  bucket_epoch text PRIMARY KEY CHECK (bucket_epoch ~ '^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$'),
+  cursor text DEFAULT '' CHECK (cursor IS NULL OR cursor = '' OR
+    cursor ~ '^outgoing-fenced/v1/[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$'),
+  next_run_at timestamptz NOT NULL DEFAULT now(),
+  lease_id uuid, lease_until timestamptz, last_completed_at timestamptz,
+  missing_count bigint NOT NULL DEFAULT 0 CHECK (missing_count >= 0),
+  unexpected_count bigint NOT NULL DEFAULT 0 CHECK (unexpected_count >= 0),
+  scanned_count bigint NOT NULL DEFAULT 0 CHECK (scanned_count >= 0),
+  CHECK ((lease_id IS NULL) = (lease_until IS NULL))
+);
+CREATE INDEX IF NOT EXISTS mail_r2_retired_audit_page ON public.mail_r2_uploads(bucket_epoch,path) WHERE state = 'retired';
+ALTER TABLE public.mail_r2_audits ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.mail_r2_audits FROM PUBLIC, authenticated;
+ALTER TABLE public.mail_r2_uploads ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.mail_r2_issue_rates ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.mail_r2_uploads, public.mail_r2_issue_rates FROM PUBLIC, authenticated;
+
+-- Every mutator locks owner BEFORE this shared environment lock. Use separate
+-- PL/pgSQL statements after waiting, so READ COMMITTED obtains fresh snapshots.
+CREATE OR REPLACE FUNCTION public.mail_r2_lock(p_owner uuid) RETURNS void
+LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
+BEGIN
+  IF p_owner IS NOT NULL THEN
+    PERFORM pg_advisory_xact_lock(hashtextextended(p_owner::text,731947));
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('mail-r2-preview-budget-v1',731947));
+END $$;
+CREATE OR REPLACE FUNCTION public.mail_r2_error(p_code text) RETURNS jsonb
+LANGUAGE sql IMMUTABLE SET search_path = pg_catalog, public AS $$
+  SELECT jsonb_build_object('error',p_code)
+$$;
+CREATE OR REPLACE FUNCTION public.mail_r2_metadata(p_id uuid) RETURNS jsonb
+LANGUAGE sql STABLE SET search_path = pg_catalog, public AS $$
+  SELECT jsonb_build_object('id',u.id,'path',u.path,'size',u.size,'filename',u.filename,
+    'content_type',u.content_type,'checksum',u.checksum,'storage_method',u.storage_method,
+    'storage_protocol',u.storage_protocol,'bucket_epoch',u.bucket_epoch,'expires_at',u.expires_at)
+    || CASE WHEN u.admission_id IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('admission_id',u.admission_id) END
+  FROM public.mail_r2_uploads u WHERE u.id = p_id
+$$;
+CREATE OR REPLACE FUNCTION public.mail_r2_unreferenced(p_id uuid) RETURNS boolean
+LANGUAGE sql STABLE SET search_path = pg_catalog, public AS $$
+  SELECT NOT EXISTS (SELECT 1 FROM public.email_attachments WHERE attachment_id = p_id)
+    AND NOT EXISTS (SELECT 1 FROM public.mail_send_attachments WHERE attachment_id = p_id)
+$$;
+CREATE OR REPLACE FUNCTION public.mail_r2_eligible(p_owner uuid,p_id uuid) RETURNS boolean
+LANGUAGE sql STABLE SET search_path = pg_catalog, public AS $$
+  SELECT EXISTS (SELECT 1 FROM public.mail_r2_uploads u
+    JOIN public.mail_attachments a ON a.id = u.id AND a.user_id = u.user_id
+    JOIN public.profiles p ON p.id = u.user_id
+    WHERE u.id = p_id AND u.user_id = p_owner AND u.state NOT IN ('retiring','retired')
+      AND a.path = u.path AND a.storage_method = u.storage_method
+      AND a.storage_protocol = u.storage_protocol AND a.bucket_epoch = u.bucket_epoch
+      AND a.size = u.size AND a.checksum = u.checksum AND a.content_type = u.content_type
+      AND a.filename = u.filename
+      AND NOT EXISTS (SELECT 1 FROM public.mail_cleanup q WHERE q.path = u.path))
+$$;
+
+-- Old SQL producers pass path/provider only, including data-modifying CTEs.
+-- The durable ledger, not visibility of the deleted attachment, enriches them.
+CREATE OR REPLACE FUNCTION public.mail_r2_enrich_cleanup() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
+DECLARE u public.mail_r2_uploads%ROWTYPE;
+BEGIN
+  SELECT * INTO u FROM public.mail_r2_uploads WHERE path = NEW.path;
+  IF FOUND THEN
+    PERFORM public.mail_r2_lock(u.user_id);
+    SELECT * INTO u FROM public.mail_r2_uploads WHERE path = NEW.path FOR UPDATE;
+    NEW.storage_method := u.storage_method; NEW.storage_protocol := u.storage_protocol;
+    NEW.bucket_epoch := u.bucket_epoch;
+    IF u.state = 'retired' THEN RETURN NULL; END IF;
+    UPDATE public.mail_r2_uploads SET state = 'retiring',lease_id = NULL,lease_until = NULL WHERE id = u.id;
+  ELSIF NEW.path LIKE 'outgoing-fenced/%' OR NEW.storage_protocol = 'r2-fenced-v1' THEN
+    RAISE EXCEPTION 'Missing fenced authority' USING ERRCODE = '22023';
+  END IF;
+  RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS mail_r2_enrich_cleanup ON public.mail_cleanup;
+CREATE TRIGGER mail_r2_enrich_cleanup BEFORE INSERT OR UPDATE ON public.mail_cleanup
+  FOR EACH ROW EXECUTE FUNCTION public.mail_r2_enrich_cleanup();
+CREATE OR REPLACE FUNCTION public.mail_r2_before_attachment_delete() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
+BEGIN
+  IF OLD.storage_protocol = 'r2-fenced-v1' THEN
+    PERFORM public.mail_r2_lock(OLD.user_id);
+    IF NOT EXISTS (SELECT 1 FROM public.mail_r2_uploads WHERE id = OLD.id AND path = OLD.path
+      AND bucket_epoch = OLD.bucket_epoch AND user_id = OLD.user_id AND state <> 'retired') THEN
+      RAISE EXCEPTION 'Missing fenced authority' USING ERRCODE = '22023';
+    END IF;
+    INSERT INTO public.mail_cleanup(path,storage_method,storage_protocol,bucket_epoch)
+      VALUES (OLD.path,OLD.storage_method,OLD.storage_protocol,OLD.bucket_epoch)
+      ON CONFLICT (path) DO UPDATE SET storage_protocol = EXCLUDED.storage_protocol,bucket_epoch = EXCLUDED.bucket_epoch;
+  END IF;
+  RETURN OLD;
+END $$;
+DROP TRIGGER IF EXISTS mail_r2_before_attachment_delete ON public.mail_attachments;
+CREATE TRIGGER mail_r2_before_attachment_delete BEFORE DELETE ON public.mail_attachments
+  FOR EACH ROW EXECUTE FUNCTION public.mail_r2_before_attachment_delete();
+
+-- Dynamic charge transfer: a ledger row is counted once, including when its
+-- attachment was deleted; references/holds remove only the unreferenced charge.
+CREATE OR REPLACE VIEW public.mail_r2_charges AS
+  SELECT u.id,u.user_id,u.size,u.bucket_epoch FROM public.mail_r2_uploads u
+    WHERE u.state <> 'retired' AND (u.state = 'retiring' OR public.mail_r2_unreferenced(u.id))
+  UNION ALL
+  SELECT a.id,a.user_id,a.size,NULL::text FROM public.mail_attachments a
+    WHERE a.storage_protocol = 'legacy-v1' AND public.mail_r2_unreferenced(a.id);
+REVOKE ALL ON TABLE public.mail_r2_charges FROM PUBLIC, authenticated;
+
+CREATE OR REPLACE FUNCTION public.mail_r2_reserve(p_owner uuid,p_filename text,p_type text,p_size bigint,p_checksum text,p_epoch text,p_audience text) RETURNS jsonb
+LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
+DECLARE v_id uuid := gen_random_uuid(); v_path text := 'outgoing-fenced/v1/' || gen_random_uuid()::text;
+BEGIN
+  IF p_owner IS NULL OR p_size IS NULL OR p_size < 0 OR p_checksum IS NULL OR p_checksum !~ '^[0-9a-fA-F]{64}$'
+    OR p_filename IS NULL OR length(p_filename) > 10000 OR p_type IS NULL OR length(p_type) > 1000 THEN
+    RETURN public.mail_r2_error('invalid_metadata'); END IF;
+  IF p_size > 4194304 THEN RETURN public.mail_r2_error('too_large'); END IF;
+  IF p_epoch IS NULL OR p_audience IS NULL OR p_epoch !~ '^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$'
+    OR p_audience !~ '^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$' THEN RETURN public.mail_r2_error('invalid_context'); END IF;
+  p_filename := coalesce(nullif(left(btrim(regexp_replace(p_filename,'[[:cntrl:]"/\\\\]','_','g')),200),''),'attachment');
+  p_type := lower(btrim(split_part(p_type,';',1)));
+  IF p_type !~ '^[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+$' THEN p_type := 'application/octet-stream'; END IF;
+  PERFORM public.mail_r2_lock(p_owner);
+  PERFORM 1 FROM public.profiles WHERE id = p_owner FOR KEY SHARE;
+  IF NOT FOUND THEN RETURN public.mail_r2_error('unavailable'); END IF;
+  -- Single configured epoch only; marker rows deliberately prevent silent rotation.
+  IF EXISTS (SELECT 1 FROM public.mail_r2_uploads WHERE bucket_epoch <> p_epoch)
+    OR EXISTS (SELECT 1 FROM public.mail_r2_audits WHERE bucket_epoch <> p_epoch) THEN RETURN public.mail_r2_error('invalid_context'); END IF;
+  IF (SELECT count(*) FROM public.mail_r2_charges WHERE user_id = p_owner) >= 40
+    OR (SELECT coalesce(sum(size),0) FROM public.mail_r2_charges WHERE user_id = p_owner) + p_size > 41943040
+    OR (SELECT coalesce(sum(size),0) FROM public.mail_r2_charges WHERE bucket_epoch = p_epoch) + p_size > 104857600
+    OR (SELECT count(*) FROM public.mail_r2_uploads WHERE state <> 'retired') >= 200
+    OR (SELECT count(*) FROM public.mail_r2_uploads) >= 10000 THEN RETURN public.mail_r2_error('capacity'); END IF;
+  INSERT INTO public.mail_attachments(id,user_id,path,storage_method,storage_protocol,bucket_epoch,size,filename,content_type,checksum,disposition)
+    VALUES(v_id,p_owner,v_path,'cloudflare','r2-fenced-v1',p_epoch,p_size,p_filename,p_type,lower(p_checksum),'attachment');
+  INSERT INTO public.mail_r2_uploads(id,user_id,path,bucket_epoch,audience,size,filename,content_type,checksum,expires_at)
+    VALUES(v_id,p_owner,v_path,p_epoch,p_audience,p_size,p_filename,p_type,lower(p_checksum),clock_timestamp() + interval '24 hours');
+  RETURN public.mail_r2_metadata(v_id);
+END $$;
+CREATE OR REPLACE FUNCTION public.mail_r2_issue(p_owner uuid,p_id uuid,p_hash text) RETURNS jsonb
+LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
+DECLARE u public.mail_r2_uploads%ROWTYPE; v_attempts integer;
+BEGIN
+  IF p_owner IS NULL OR p_id IS NULL THEN RETURN public.mail_r2_error('invalid_metadata'); END IF;
+  IF p_hash IS NULL OR p_hash !~ '^[0-9a-fA-F]{64}$' THEN RETURN public.mail_r2_error('invalid_token'); END IF;
+  PERFORM public.mail_r2_lock(p_owner);
+  PERFORM 1 FROM public.profiles WHERE id = p_owner FOR KEY SHARE;
+  IF NOT FOUND THEN RETURN public.mail_r2_error('unavailable'); END IF;
+  -- Sliding minute, including denied/replayed attempts. Retain at most eleven
+  -- timestamps: ten prior attempts suffice to prove the current one over limit.
+  INSERT INTO public.mail_r2_issue_rates(user_id,window_start,attempts,attempt_times)
+    VALUES(p_owner,clock_timestamp(),1,ARRAY[clock_timestamp()])
+    ON CONFLICT (user_id) DO UPDATE SET
+      attempts = least(mail_r2_issue_rates.attempts + 1,1000000),window_start = clock_timestamp(),
+      attempt_times = ARRAY(SELECT t FROM unnest(mail_r2_issue_rates.attempt_times) t
+        WHERE t > clock_timestamp() - interval '1 minute' ORDER BY t DESC LIMIT 10) || clock_timestamp()
+    RETURNING cardinality(attempt_times) INTO v_attempts;
+  IF v_attempts > 10 THEN RETURN public.mail_r2_error('capacity'); END IF;
+  SELECT * INTO u FROM public.mail_r2_uploads WHERE id = p_id AND user_id = p_owner FOR UPDATE;
+  IF NOT FOUND OR NOT public.mail_r2_eligible(p_owner,p_id) OR u.state <> 'reserved' THEN RETURN public.mail_r2_error('unavailable'); END IF;
+  IF u.expires_at <= clock_timestamp() THEN RETURN public.mail_r2_error('expired'); END IF;
+  UPDATE public.mail_r2_uploads SET state = 'issued',token_hash = lower(p_hash),issued_at = clock_timestamp(),
+    expires_at = least(expires_at,clock_timestamp() + interval '5 minutes') WHERE id = p_id;
+  RETURN public.mail_r2_metadata(p_id);
+END $$;
+CREATE OR REPLACE FUNCTION public.mail_r2_admit(p_id uuid,p_hash text,p_type text,p_epoch text,p_audience text) RETURNS jsonb
+LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
+DECLARE u public.mail_r2_uploads%ROWTYPE; v_owner uuid;
+BEGIN
+  IF p_id IS NULL THEN RETURN public.mail_r2_error('invalid_metadata'); END IF;
+  SELECT user_id INTO v_owner FROM public.mail_r2_uploads WHERE id = p_id;
+  IF v_owner IS NULL THEN RETURN public.mail_r2_error('invalid_token'); END IF;
+  PERFORM public.mail_r2_lock(v_owner);
+  SELECT * INTO u FROM public.mail_r2_uploads WHERE id = p_id FOR UPDATE;
+  IF u.token_hash IS NULL OR p_hash IS NULL OR u.token_hash IS DISTINCT FROM lower(p_hash) THEN RETURN public.mail_r2_error('invalid_token'); END IF;
+  IF u.bucket_epoch IS DISTINCT FROM p_epoch OR u.audience IS DISTINCT FROM p_audience THEN RETURN public.mail_r2_error('invalid_context'); END IF;
+  IF u.content_type IS DISTINCT FROM p_type THEN RETURN public.mail_r2_error('invalid_type'); END IF;
+  IF u.state <> 'issued' OR NOT public.mail_r2_eligible(v_owner,p_id) THEN RETURN public.mail_r2_error('unavailable'); END IF;
+  IF u.expires_at <= clock_timestamp() THEN RETURN public.mail_r2_error('expired'); END IF;
+  IF (SELECT count(*) FROM public.mail_r2_uploads WHERE user_id = v_owner AND state = 'admitted' AND admitted_at > clock_timestamp() - interval '10 minutes') >= 2
+    OR (SELECT count(*) FROM public.mail_r2_uploads WHERE bucket_epoch = p_epoch AND state = 'admitted' AND admitted_at > clock_timestamp() - interval '10 minutes') >= 8 THEN RETURN public.mail_r2_error('busy'); END IF;
+  UPDATE public.mail_r2_uploads SET state = 'admitted',admitted_at = clock_timestamp(),admission_id = gen_random_uuid() WHERE id = p_id;
+  RETURN public.mail_r2_metadata(p_id);
+END $$;
+CREATE OR REPLACE FUNCTION public.mail_r2_claim_verification(p_owner uuid,p_id uuid,p_lease uuid) RETURNS jsonb
+LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
+DECLARE u public.mail_r2_uploads%ROWTYPE;
+BEGIN
+  IF p_owner IS NULL OR p_id IS NULL OR p_lease IS NULL THEN RETURN public.mail_r2_error('invalid_metadata'); END IF;
+  PERFORM public.mail_r2_lock(p_owner);
+  SELECT * INTO u FROM public.mail_r2_uploads WHERE id = p_id AND user_id = p_owner FOR UPDATE;
+  IF NOT FOUND OR u.state NOT IN ('admitted','verified') OR NOT public.mail_r2_eligible(p_owner,p_id) THEN RETURN public.mail_r2_error('unavailable'); END IF;
+  IF u.state = 'admitted' AND u.admitted_at <= clock_timestamp() - interval '10 minutes' THEN RETURN public.mail_r2_error('expired'); END IF;
+  IF u.lease_until > clock_timestamp()
+    OR (SELECT count(*) FROM public.mail_r2_uploads WHERE user_id = p_owner AND lease_until > clock_timestamp()) >= 1
+    OR (SELECT count(*) FROM public.mail_r2_uploads WHERE bucket_epoch = u.bucket_epoch AND lease_until > clock_timestamp()) >= 4 THEN RETURN public.mail_r2_error('busy'); END IF;
+  -- 60-second read deadline plus 30-second crash/scheduling safety allowance.
+  UPDATE public.mail_r2_uploads SET lease_id = p_lease,lease_until = clock_timestamp() + interval '90 seconds' WHERE id = p_id;
+  RETURN public.mail_r2_metadata(p_id);
+END $$;
+CREATE OR REPLACE FUNCTION public.mail_r2_finish_verification(p_owner uuid,p_id uuid,p_lease uuid) RETURNS jsonb
+LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
+DECLARE u public.mail_r2_uploads%ROWTYPE;
+BEGIN
+  IF p_owner IS NULL OR p_id IS NULL OR p_lease IS NULL THEN RETURN public.mail_r2_error('invalid_metadata'); END IF;
+  PERFORM public.mail_r2_lock(p_owner);
+  SELECT * INTO u FROM public.mail_r2_uploads WHERE id = p_id AND user_id = p_owner FOR UPDATE;
+  IF NOT FOUND OR u.state NOT IN ('admitted','verified') OR NOT public.mail_r2_eligible(p_owner,p_id)
+    OR u.lease_id IS DISTINCT FROM p_lease OR u.lease_until IS NULL OR u.lease_until <= clock_timestamp()
+    OR (u.state = 'admitted' AND u.admitted_at <= clock_timestamp() - interval '10 minutes') THEN RETURN public.mail_r2_error('unavailable'); END IF;
+  UPDATE public.mail_attachments SET state = 'ready',created_at = clock_timestamp() WHERE id = p_id AND user_id = p_owner;
+  UPDATE public.mail_r2_uploads SET state = 'verified',lease_id = NULL,lease_until = NULL WHERE id = p_id;
+  RETURN public.mail_r2_metadata(p_id);
+END $$;
+CREATE OR REPLACE FUNCTION public.mail_r2_release_verification(p_owner uuid,p_id uuid,p_lease uuid) RETURNS jsonb
+LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
+BEGIN
+  IF p_owner IS NULL OR p_id IS NULL OR p_lease IS NULL THEN RETURN public.mail_r2_error('invalid_metadata'); END IF;
+  PERFORM public.mail_r2_lock(p_owner);
+  UPDATE public.mail_r2_uploads SET lease_id = NULL,lease_until = NULL
+    WHERE id = p_id AND user_id = p_owner AND lease_id = p_lease;
+  RETURN jsonb_build_object('ok',true);
+END $$;
+CREATE OR REPLACE FUNCTION public.mail_r2_cancel(p_owner uuid,p_id uuid) RETURNS jsonb
+LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
+DECLARE u public.mail_r2_uploads%ROWTYPE;
+BEGIN
+  IF p_owner IS NULL OR p_id IS NULL THEN RETURN public.mail_r2_error('invalid_metadata'); END IF;
+  PERFORM public.mail_r2_lock(p_owner);
+  SELECT * INTO u FROM public.mail_r2_uploads WHERE id = p_id AND user_id = p_owner FOR UPDATE;
+  IF NOT FOUND THEN RETURN public.mail_r2_error('unavailable'); END IF;
+  IF NOT public.mail_r2_unreferenced(p_id) THEN RETURN public.mail_r2_error('unavailable'); END IF;
+  DELETE FROM public.mail_attachments WHERE id = p_id AND user_id = p_owner AND state IN ('staged','ready');
+  IF u.state <> 'retired' THEN
+    INSERT INTO public.mail_cleanup(path,storage_method,storage_protocol,bucket_epoch)
+      VALUES(u.path,u.storage_method,u.storage_protocol,u.bucket_epoch) ON CONFLICT (path) DO NOTHING;
+  END IF;
+  RETURN jsonb_build_object('ok',true);
+END $$;
+CREATE OR REPLACE FUNCTION public.mail_r2_recover() RETURNS jsonb
+LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
+DECLARE v_ids uuid[]; v_owner uuid; u public.mail_r2_uploads%ROWTYPE;
+BEGIN
+  SELECT array_agg(id) INTO v_ids FROM (SELECT id FROM public.mail_r2_uploads
+    WHERE state IN ('reserved','issued','admitted','verified') AND public.mail_r2_unreferenced(id) AND
+      ((state IN ('reserved','issued') AND expires_at <= clock_timestamp())
+       OR (state = 'admitted' AND admitted_at <= clock_timestamp() - interval '10 minutes')
+       OR (state = 'verified' AND EXISTS (SELECT 1 FROM public.mail_attachments a WHERE a.id = mail_r2_uploads.id AND a.created_at <= clock_timestamp() - interval '24 hours'))
+       OR NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = user_id))
+    ORDER BY id LIMIT 100) candidates;
+  -- Prelock ALL owners in deterministic order before taking the shared lock.
+  -- Acquiring another owner while holding global would invert lock ordering.
+  FOR v_owner IN SELECT DISTINCT user_id FROM public.mail_r2_uploads WHERE id = ANY(v_ids) AND user_id IS NOT NULL ORDER BY user_id LOOP
+    PERFORM pg_advisory_xact_lock(hashtextextended(v_owner::text,731947));
+  END LOOP;
+  PERFORM public.mail_r2_lock(NULL);
+  FOR u IN SELECT * FROM public.mail_r2_uploads WHERE id = ANY(v_ids) FOR UPDATE LOOP
+    IF u.state IN ('reserved','issued','admitted','verified') AND public.mail_r2_unreferenced(u.id) AND
+      ((u.state IN ('reserved','issued') AND u.expires_at <= clock_timestamp())
+       OR (u.state = 'admitted' AND u.admitted_at <= clock_timestamp() - interval '10 minutes')
+       OR (u.state = 'verified' AND EXISTS (SELECT 1 FROM public.mail_attachments a WHERE a.id = u.id AND a.created_at <= clock_timestamp() - interval '24 hours'))
+       OR NOT EXISTS (SELECT 1 FROM public.profiles WHERE id = u.user_id)) THEN
+      DELETE FROM public.mail_attachments WHERE id = u.id;
+      INSERT INTO public.mail_cleanup(path,storage_method,storage_protocol,bucket_epoch)
+        VALUES(u.path,u.storage_method,u.storage_protocol,u.bucket_epoch) ON CONFLICT (path) DO NOTHING;
+    END IF;
+  END LOOP;
+  DELETE FROM public.mail_r2_issue_rates WHERE window_start <= clock_timestamp() - interval '2 minutes';
+  RETURN jsonb_build_object('ok',true);
+END $$;
+CREATE OR REPLACE FUNCTION public.mail_r2_confirm_retired(p_path text,p_epoch text) RETURNS jsonb
+LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
+DECLARE u public.mail_r2_uploads%ROWTYPE; v_owner uuid;
+BEGIN
+  SELECT user_id INTO v_owner FROM public.mail_r2_uploads WHERE path = p_path AND bucket_epoch = p_epoch;
+  PERFORM public.mail_r2_lock(v_owner);
+  SELECT * INTO u FROM public.mail_r2_uploads WHERE path = p_path AND bucket_epoch = p_epoch FOR UPDATE;
+  IF NOT FOUND THEN RETURN public.mail_r2_error('unavailable'); END IF;
+  IF u.state = 'retired' THEN RETURN jsonb_build_object('ok',true); END IF;
+  IF u.state <> 'retiring' OR EXISTS (SELECT 1 FROM public.mail_attachments WHERE path = p_path)
+    OR NOT EXISTS (SELECT 1 FROM public.mail_cleanup WHERE path = p_path AND storage_protocol = 'r2-fenced-v1' AND bucket_epoch = p_epoch) THEN RETURN public.mail_r2_error('unavailable'); END IF;
+  -- Only definitive marker PUT success may call this. State transition releases
+  -- dynamic accounting exactly once; the row remains a lifetime marker slot.
+  UPDATE public.mail_r2_uploads SET state = 'retired',user_id = NULL,audience = NULL,size = NULL,
+    filename = NULL,content_type = NULL,checksum = NULL,token_hash = NULL,created_at = NULL,
+    expires_at = NULL,issued_at = NULL,admitted_at = NULL,admission_id = NULL,lease_id = NULL,lease_until = NULL WHERE id = u.id;
+  DELETE FROM public.mail_cleanup WHERE path = p_path AND bucket_epoch = p_epoch;
+
+  RETURN jsonb_build_object('ok',true);
+END $$;
+CREATE OR REPLACE FUNCTION public.mail_r2_fail_retirement(p_path text,p_epoch text) RETURNS jsonb
+LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
+DECLARE v_owner uuid;
+BEGIN
+  SELECT user_id INTO v_owner FROM public.mail_r2_uploads WHERE path = p_path AND bucket_epoch = p_epoch;
+  PERFORM public.mail_r2_lock(v_owner);
+  UPDATE public.mail_cleanup q SET attempts = least(attempts + 1,1000000),last_error = 'retirement_failed',
+    next_attempt_at = clock_timestamp() + make_interval(secs => least(3600.0,60.0 * power(2.0,least(attempts,6)) * (1.0 + random() * 0.2)))
+    WHERE q.path = p_path AND q.bucket_epoch = p_epoch AND q.storage_protocol = 'r2-fenced-v1'
+      AND EXISTS (SELECT 1 FROM public.mail_r2_uploads u WHERE u.path = q.path AND u.bucket_epoch = p_epoch AND u.state = 'retiring');
+  RETURN jsonb_build_object('ok',true);
+END $$;
+
+CREATE OR REPLACE FUNCTION public.mail_r2_claim_audit(p_epoch text,p_lease uuid) RETURNS jsonb
+LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
+DECLARE a public.mail_r2_audits%ROWTYPE; v_paths text[];
+BEGIN
+  IF p_epoch IS NULL OR p_epoch !~ '^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$' THEN RETURN public.mail_r2_error('invalid_context'); END IF;
+  IF p_lease IS NULL THEN RETURN public.mail_r2_error('invalid_metadata'); END IF;
+  PERFORM public.mail_r2_lock(NULL);
+  IF EXISTS (SELECT 1 FROM public.mail_r2_uploads WHERE bucket_epoch <> p_epoch)
+    OR EXISTS (SELECT 1 FROM public.mail_r2_audits WHERE bucket_epoch <> p_epoch) THEN RETURN public.mail_r2_error('invalid_context'); END IF;
+  INSERT INTO public.mail_r2_audits(bucket_epoch) VALUES(p_epoch) ON CONFLICT (bucket_epoch) DO NOTHING;
+  SELECT * INTO a FROM public.mail_r2_audits WHERE bucket_epoch = p_epoch FOR UPDATE;
+  IF a.next_run_at > clock_timestamp() OR a.lease_until > clock_timestamp() THEN RETURN jsonb_build_object('busy',true); END IF;
+  SELECT coalesce(array_agg(page.path ORDER BY page.path),'{}'::text[]) INTO v_paths FROM (
+    SELECT u.path FROM public.mail_r2_uploads u
+    WHERE u.bucket_epoch = p_epoch AND u.storage_protocol = 'r2-fenced-v1' AND u.state = 'retired'
+      AND u.path > coalesce(a.cursor,'')
+      AND NOT EXISTS (SELECT 1 FROM public.mail_attachments live WHERE live.path = u.path)
+    ORDER BY u.path LIMIT 100
+  ) page;
+  UPDATE public.mail_r2_audits SET lease_id = p_lease,lease_until = clock_timestamp() + interval '60 seconds'
+    WHERE bucket_epoch = p_epoch;
+  -- Empty is a granted page, not busy: the caller must finish it as complete.
+  -- Claim never advances the cursor, including after a previous lease expires.
+  RETURN jsonb_build_object('paths',to_jsonb(v_paths));
+END $$;
+CREATE OR REPLACE FUNCTION public.mail_r2_finish_audit(p_epoch text,p_lease uuid,p_last_path text,p_scanned integer,p_missing integer,p_unexpected integer,p_complete boolean) RETURNS jsonb
+LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
+DECLARE a public.mail_r2_audits%ROWTYPE; v_paths text[];
+BEGIN
+  IF p_epoch IS NULL OR p_epoch !~ '^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$' THEN RETURN public.mail_r2_error('invalid_context'); END IF;
+  IF p_lease IS NULL OR p_scanned IS NULL OR p_scanned NOT BETWEEN 0 AND 100
+    OR p_missing IS NULL OR p_missing NOT BETWEEN 0 AND p_scanned
+    OR p_unexpected IS NULL OR p_unexpected NOT BETWEEN 0 AND p_scanned
+    OR p_missing + p_unexpected > p_scanned OR p_complete IS NULL
+    OR (p_scanned = 0 AND p_last_path IS NOT NULL) OR (p_scanned > 0 AND p_last_path IS NULL)
+    OR (p_last_path IS NOT NULL AND (length(p_last_path) <> 55 OR p_last_path !~ '^outgoing-fenced/v1/[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$'))
+    OR (p_complete AND p_scanned <> 0) THEN RETURN public.mail_r2_error('invalid_metadata'); END IF;
+  PERFORM public.mail_r2_lock(NULL);
+  SELECT * INTO a FROM public.mail_r2_audits WHERE bucket_epoch = p_epoch FOR UPDATE;
+  IF NOT FOUND OR a.lease_id IS DISTINCT FROM p_lease OR a.lease_until IS NULL OR a.lease_until <= clock_timestamp() THEN RETURN public.mail_r2_error('unavailable'); END IF;
+  SELECT coalesce(array_agg(page.path ORDER BY page.path),'{}'::text[]) INTO v_paths FROM (
+    SELECT u.path FROM public.mail_r2_uploads u
+    WHERE u.bucket_epoch = p_epoch AND u.storage_protocol = 'r2-fenced-v1' AND u.state = 'retired'
+      AND u.path > coalesce(a.cursor,'')
+      AND NOT EXISTS (SELECT 1 FROM public.mail_attachments live WHERE live.path = u.path)
+    ORDER BY u.path LIMIT 100
+  ) page;
+  -- Only a processed prefix of the bounded page may advance the cursor. A newly
+  -- retired key inserted into that prefix causes a safe retry, never a skipped key.
+  IF p_scanned > 0 AND v_paths[p_scanned] IS DISTINCT FROM p_last_path THEN RETURN public.mail_r2_error('unavailable'); END IF;
+  -- Even a full 100-key page cannot prove end-of-cycle. Require a subsequent
+  -- empty page; a concurrent new retirement also prevents premature completion.
+  IF p_complete AND cardinality(v_paths) <> 0 THEN RETURN public.mail_r2_error('unavailable'); END IF;
+  UPDATE public.mail_r2_audits SET
+    cursor = CASE WHEN p_complete THEN '' ELSE coalesce(p_last_path,a.cursor,'') END,
+    next_run_at = CASE WHEN p_complete THEN clock_timestamp() + interval '24 hours' ELSE clock_timestamp() END,
+    last_completed_at = CASE WHEN p_complete THEN clock_timestamp() ELSE last_completed_at END,
+    missing_count = missing_count + p_missing,unexpected_count = unexpected_count + p_unexpected,
+    scanned_count = scanned_count + p_scanned,lease_id = NULL,lease_until = NULL
+    WHERE bucket_epoch = p_epoch AND lease_id = p_lease AND lease_until > clock_timestamp();
+  IF NOT FOUND THEN RETURN public.mail_r2_error('unavailable'); END IF;
+  RETURN jsonb_build_object('ok',true);
+END $$;
+CREATE OR REPLACE FUNCTION public.mail_r2_health(p_epoch text) RETURNS jsonb
+LANGUAGE plpgsql SET search_path = pg_catalog, public AS $$
+DECLARE v_result jsonb;
+BEGIN
+  IF p_epoch IS NULL OR p_epoch !~ '^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$' THEN RETURN public.mail_r2_error('invalid_context'); END IF;
+  IF EXISTS (SELECT 1 FROM public.mail_r2_uploads WHERE bucket_epoch <> p_epoch)
+    OR EXISTS (SELECT 1 FROM public.mail_r2_audits WHERE bucket_epoch <> p_epoch) THEN RETURN public.mail_r2_error('invalid_context'); END IF;
+  -- One statement snapshot. No key, owner, filename, checksum, lease or token is
+  -- returned; pending age includes delayed retries, not only currently due work.
+  SELECT jsonb_build_object(
+    'activeObjects',(SELECT count(*) FROM public.mail_r2_uploads WHERE bucket_epoch = p_epoch AND state <> 'retired'),
+    'unreferencedBytes',(SELECT coalesce(sum(size),0) FROM public.mail_r2_charges WHERE bucket_epoch = p_epoch),
+    'pendingRetirements',(SELECT count(*) FROM public.mail_cleanup WHERE bucket_epoch = p_epoch AND storage_protocol = 'r2-fenced-v1'),
+    'oldestPendingSeconds',(SELECT coalesce(greatest(0,floor(extract(epoch FROM clock_timestamp() - min(created_at)))),0)::bigint
+      FROM public.mail_cleanup WHERE bucket_epoch = p_epoch AND storage_protocol = 'r2-fenced-v1'),
+    'markerSlots',(SELECT count(*) FROM public.mail_r2_uploads WHERE bucket_epoch = p_epoch),
+    'confirmedMarkers',(SELECT count(*) FROM public.mail_r2_uploads WHERE bucket_epoch = p_epoch AND state = 'retired'),
+    'missingMarkers',coalesce((SELECT missing_count FROM public.mail_r2_audits WHERE bucket_epoch = p_epoch),0),
+    'unexpectedMarkers',coalesce((SELECT unexpected_count FROM public.mail_r2_audits WHERE bucket_epoch = p_epoch),0),
+    'lastAuditCompletedAt',(SELECT last_completed_at FROM public.mail_r2_audits WHERE bucket_epoch = p_epoch)
+  ) INTO v_result;
+  RETURN v_result;
+END $$;
 
 -- Explicitly scoped grants, never ALTER DEFAULT PRIVILEGES for unrelated
 -- functions. The creating DB owner retains its normal implicit privileges.

@@ -19,7 +19,10 @@ export interface AttachmentMetadata {
   content_id: string | null;
   disposition: string | null;
 }
-interface StoredAttachment extends AttachmentMetadata { path: string; storage_method: AttachmentStorageMethod; state: 'staged' | 'ready' }
+interface StoredAttachment extends AttachmentMetadata {
+  path: string; storage_method: AttachmentStorageMethod; state: 'staged' | 'ready';
+  storage_protocol?: 'legacy-v1' | 'r2-fenced-v1'; bucket_epoch?: string | null;
+}
 export class AttachmentError extends Error {
   constructor(message: string, public status = 400) { super(message); }
 }
@@ -28,7 +31,7 @@ export function assertAttachmentId(id: string) {
     throw new AttachmentError('Invalid attachment ID');
   }
 }
-function metadata(row: StoredAttachment): AttachmentMetadata {
+function metadata(row: AttachmentMetadata): AttachmentMetadata {
   return { id: row.id, filename: row.filename, content_type: row.content_type,
     size: Number(row.size), checksum: row.checksum, content_id: row.content_id, disposition: row.disposition };
 }
@@ -96,7 +99,8 @@ async function reserveAttachmentRecord(owner: string, input: AttachmentReservati
       WHERE a.id = (
         SELECT candidate.id FROM public.mail_attachments candidate
         WHERE ${reuse} AND candidate.user_id = ${owner}::uuid
-                  AND candidate.storage_method = ${policy.storageMethod}
+          AND candidate.storage_method = ${policy.storageMethod}
+          AND candidate.storage_protocol = 'legacy-v1'
           AND NOT (candidate.id = ANY(${excludedIds}::uuid[]))
           AND candidate.checksum = ${input.checksum.toLowerCase()} AND candidate.size = ${input.size}
           AND candidate.filename = ${cleanFilename(input.filename)}
@@ -115,12 +119,8 @@ async function reserveAttachmentRecord(owner: string, input: AttachmentReservati
         ${cleanContentType(input.contentType)},${input.checksum.toLowerCase()},${input.contentId ?? null},${input.disposition ?? 'attachment'},'staged'
       WHERE NOT EXISTS (SELECT 1 FROM reused)
       AND NOT EXISTS (SELECT 1 FROM public.mail_cleanup q WHERE q.path = ${path})
-      AND (SELECT count(*) FROM public.mail_attachments a WHERE a.user_id = ${owner}::uuid
-        AND NOT EXISTS (SELECT 1 FROM public.email_attachments e WHERE e.attachment_id = a.id AND e.user_id = a.user_id)
-        AND NOT EXISTS (SELECT 1 FROM public.mail_send_attachments s WHERE s.attachment_id = a.id AND s.user_id = a.user_id)) < ${MAX_STAGED_ATTACHMENT_COUNT}
-      AND (SELECT coalesce(sum(size),0) FROM public.mail_attachments a WHERE a.user_id = ${owner}::uuid
-        AND NOT EXISTS (SELECT 1 FROM public.email_attachments e WHERE e.attachment_id = a.id AND e.user_id = a.user_id)
-        AND NOT EXISTS (SELECT 1 FROM public.mail_send_attachments s WHERE s.attachment_id = a.id AND s.user_id = a.user_id)) + ${input.size} <= ${MAX_STAGED_ATTACHMENT_BYTES}
+      AND (SELECT count(*) FROM public.mail_r2_charges WHERE user_id = ${owner}::uuid) < ${MAX_STAGED_ATTACHMENT_COUNT}
+      AND (SELECT coalesce(sum(size),0) FROM public.mail_r2_charges WHERE user_id = ${owner}::uuid) + ${input.size} <= ${MAX_STAGED_ATTACHMENT_BYTES}
       RETURNING *
     ) SELECT * FROM reused UNION ALL SELECT * FROM inserted`,
   ]);
@@ -149,40 +149,113 @@ async function claim(owner: string, ids: string[], ready: boolean, enforceCurren
   ]);
   const rows = results[1] as StoredAttachment[];
   if (rows.length !== ids.length) throw new AttachmentError('Attachment unavailable', 404);
+  for (const row of rows) await validateStorageContract(row);
   if (ready && enforceCurrentLimit &&
       rows.reduce((sum, row) => sum + Number(row.size), 0) > getEmailAttachmentPolicy().maxOutgoingBytes) {
     throw new AttachmentError('Attachment byte budget exceeded', 413);
   }
   return ids.map(id => rows.find(row => row.id === id)!);
 }
-async function privateBytes(row: StoredAttachment) {
-  const blob = await (await attachmentStorage(row.storage_method)).read(row.path);
-  if (!blob) throw new AttachmentError('Attachment bytes unavailable', 409);
-  if (blob.size !== Number(row.size) || blob.contentType?.split(';', 1)[0].toLowerCase() !== row.content_type) {
-    await blob.stream.cancel();
-    throw new AttachmentError('Attachment size mismatch', 409);
+async function validateStorageContract(row: Pick<StoredAttachment, 'path' | 'storage_method' | 'storage_protocol' | 'bucket_epoch'>) {
+  if (row.storage_protocol === 'r2-fenced-v1') {
+    if (row.storage_method !== 'cloudflare') throw new AttachmentError('Attachment storage unavailable', 409);
+    const { assertR2UploadLocation } = await import('./storage-cloudflare-r2');
+    try { assertR2UploadLocation(row.path, row.bucket_epoch ?? undefined); }
+    catch { throw new AttachmentError('Attachment storage unavailable', 409); }
+  } else if ((row.storage_protocol !== undefined && row.storage_protocol !== 'legacy-v1') ||
+      row.path.startsWith('outgoing-fenced/') || row.bucket_epoch != null) {
+    // Undefined is only for old in-memory fixtures; database protocols are NOT NULL.
+    throw new AttachmentError('Attachment storage unavailable', 409);
   }
-  const reader = blob.stream.getReader();
-  const chunks: Buffer[] = [];
-  let size = 0;
+}
+
+// Cancellation must never wait for an uncooperative provider/underlying source.
+function cancelRead(cancel: () => Promise<unknown>) {
+  try { void cancel().catch(() => {}); } catch { /* Best effort after a failed read. */ }
+}
+
+async function privateBytes(row: StoredAttachment, collect: true): Promise<Buffer>;
+async function privateBytes(row: StoredAttachment, collect: false): Promise<void>;
+async function privateBytes(row: StoredAttachment, collect: boolean): Promise<Buffer | void> {
+  await validateStorageContract(row);
+  const deadline = Date.now() + 60_000;
+  const controller = new AbortController();
+  const wait = async <T>(operation: Promise<T>, idle = 60_000): Promise<T> => {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) {
+      void operation.catch(() => {});
+      controller.abort();
+      throw new AttachmentError('Attachment verification timed out', 504);
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([operation, new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          reject(new AttachmentError('Attachment verification timed out', 504));
+          controller.abort();
+        }, Math.min(idle, remaining));
+      })]);
+    } finally { clearTimeout(timer); }
+  };
+  let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+  let blob: import('./attachment-storage').PrivateObject | null = null;
   try {
+    const reading = (async () => (await attachmentStorage(row.storage_method)).read(row.path,
+      { signal: controller.signal, bucketEpoch: row.bucket_epoch ?? undefined }))();
+    // A provider may ignore abort and deliver a stream after the local deadline.
+    void reading.then(object => {
+      if (controller.signal.aborted && object) cancelRead(() => object.stream.cancel());
+    }, () => {});
+    blob = await wait(reading);
+    if (!blob || blob.retired) throw new AttachmentError('Attachment bytes unavailable', 409);
+    if (blob.size !== Number(row.size) || blob.contentType?.split(';', 1)[0].trim().toLowerCase() !== row.content_type) {
+      throw new AttachmentError('Attachment size mismatch', 409);
+    }
+    reader = blob.stream.getReader();
+    const chunks: Buffer[] | undefined = collect ? [] : undefined;
+    const hash = createHash('sha256');
+    let size = 0;
     while (true) {
-      const next = await reader.read();
+      const next = await wait(reader.read(), 10_000);
+      if (Date.now() >= deadline) throw new AttachmentError('Attachment verification timed out', 504);
       if (next.done) break;
       size += next.value.byteLength;
       if (size > Number(row.size)) throw new AttachmentError('Attachment size mismatch', 409);
-      chunks.push(Buffer.from(next.value));
+      hash.update(next.value);
+      if (chunks) chunks.push(Buffer.from(next.value));
     }
-  } finally { await reader.cancel().catch(() => {}); reader.releaseLock(); }
-  const bytes = Buffer.concat(chunks);
-  if (size !== Number(row.size) || createHash('sha256').update(bytes).digest('hex') !== row.checksum) {
-    throw new AttachmentError('Attachment checksum or size mismatch', 409);
+    if (size !== Number(row.size) || hash.digest('hex') !== row.checksum) {
+      throw new AttachmentError('Attachment checksum or size mismatch', 409);
+    }
+    if (chunks) return Buffer.concat(chunks, size);
+  } finally {
+    controller.abort();
+    if (reader) {
+      const activeReader = reader;
+      cancelRead(() => activeReader.cancel());
+      try { activeReader.releaseLock(); } catch { /* A faulty source may still have a pending read. */ }
+    } else if (blob) {
+      const stream = blob.stream;
+      cancelRead(() => stream.cancel());
+    }
   }
-  return bytes;
 }
 export async function completeAttachment(owner: string, id: string) {
   const [row] = await claim(owner, [id], false);
-  await privateBytes(row);
+  if (row.storage_protocol === 'r2-fenced-v1') {
+    const store = await import('./r2-upload-store');
+    const leaseId = randomUUID();
+    try {
+      const contract = await store.claimR2Verification(owner, id, leaseId);
+      await privateBytes({ ...row, ...contract }, false);
+      const finished = await store.finishR2Verification(owner, id, leaseId);
+      return metadata({ ...row, ...finished });
+    } finally {
+      // Failed release remains bounded by the durable lease expiry; never mask the result.
+      await store.releaseR2Verification(owner, id, leaseId).catch(() => {});
+    }
+  }
+  await privateBytes(row, false);
   const results = await sql.transaction([
     sql`SELECT public.mail_lock(${owner}::uuid)`,
     sql`UPDATE public.mail_attachments a SET state = 'ready', created_at = now()
@@ -221,13 +294,15 @@ export async function loadAttachments(owner: string, ids: string[], frozenAttemp
   if (frozenAttempt && ids.length) getEmailAttachmentPolicy(); // Fail closed for pending sends with attachments.
   const rows = await claim(owner, ids, true, !frozenAttempt);
   const loaded = [];
-  for (const row of rows) loaded.push({ ...metadata(row), bytes: await privateBytes(row) });
+  for (const row of rows) loaded.push({ ...metadata(row), bytes: await privateBytes(row, true) });
   return loaded;
 }
 export async function authorizeClientUpload(owner: string, id: string, pathname: string) {
   getEmailAttachmentPolicy();
   const [row] = await claim(owner, [id], false);
-  if (row.state !== 'staged' || row.path !== pathname) throw new AttachmentError('Upload not authorized', 403);
+  if (row.storage_protocol === 'r2-fenced-v1' || row.state !== 'staged' || row.path !== pathname) {
+    throw new AttachmentError('Upload not authorized', 403);
+  }
   return row;
 }
 
@@ -242,8 +317,15 @@ export async function downloadEmailAttachment(owner: string, emailId: string, se
     ORDER BY a.id`;
   const row = ('id' in selector ? rows.find(row => row.id === selector.id.toLowerCase()) : rows[selector.index]) as StoredAttachment | undefined;
   if (!row) throw new AttachmentError('Attachment not found', 404);
-  const blob = await (await attachmentStorage(row.storage_method)).read(row.path);
+  await validateStorageContract(row);
+  const blob = await (await attachmentStorage(row.storage_method)).read(row.path,
+    { bucketEpoch: row.bucket_epoch ?? undefined });
   if (!blob) throw new AttachmentError('Attachment not found', 404);
+  if (blob.retired || (row.storage_protocol === 'r2-fenced-v1' &&
+      (blob.size !== Number(row.size) || blob.contentType?.split(';', 1)[0].trim().toLowerCase() !== row.content_type))) {
+    cancelRead(() => blob.stream.cancel());
+    throw new AttachmentError('Attachment bytes unavailable', 409);
+  }
   const filename = cleanFilename(row.filename);
   const encoded = encodeURIComponent(filename).replace(/[!'()*]/g, char => `%${char.charCodeAt(0).toString(16).toUpperCase()}`);
   const type = cleanContentType(row.content_type);
@@ -278,8 +360,9 @@ export async function cleanupAttachments() {
   }
   // A deletion grace period also covers in-flight puts/client tokens when an
   // account is removed during upload. Token lifetime is five minutes, IO one minute.
-  const queue = await sql`SELECT q.path,q.storage_method FROM public.mail_cleanup q
-    WHERE q.created_at < now() - interval '15 minutes'
+  const queue = await sql`SELECT q.path,q.storage_method,q.storage_protocol FROM public.mail_cleanup q
+    WHERE q.storage_protocol = 'legacy-v1'
+    AND q.created_at < now() - interval '15 minutes'
     AND NOT EXISTS (SELECT 1 FROM public.mail_attachments a WHERE a.path = q.path)
     ORDER BY q.attempts, q.created_at LIMIT 100`;
   let deleted = 0;
@@ -287,9 +370,12 @@ export async function cleanupAttachments() {
   if (!queue.length) return { deleted, failed };
   // Queue entries are terminal: no attachment metadata and no path reuse. Parallel
   // cron workers may delete twice; deleting a missing object is successful.
-  for (const { path, storage_method } of queue) {
+  for (const { path, storage_method, storage_protocol } of queue) {
     if (Date.now() >= deadline) break;
     try {
+      if ((storage_protocol !== undefined && storage_protocol !== 'legacy-v1') || path.startsWith('outgoing-fenced/')) {
+        throw new AttachmentError('Attachment requires protocol-specific cleanup', 409);
+      }
       await (await attachmentStorage(storage_method as AttachmentStorageMethod)).delete(path);
       await sql`DELETE FROM public.mail_cleanup WHERE path = ${path}`;
       deleted++;
@@ -300,4 +386,29 @@ export async function cleanupAttachments() {
     }
   }
   return { deleted, failed };
+}
+
+// Dedicated service harness: ordinary cleanup stays compatible with legacy dispatch.
+export async function cleanupR2Uploads() {
+  const deadline = Date.now() + 45_000;
+  const store = await import('./r2-upload-store');
+  const { retireR2Upload } = await import('./storage-cloudflare-r2');
+  await store.recoverR2Uploads();
+  const queue = await store.listR2Retirements(100);
+  let retired = 0;
+  let failed = 0;
+  for (const { path, bucket_epoch: epoch } of queue) {
+    // Leave enough time for the full 15-second marker deadline within this run.
+    if (Date.now() + 15_000 > deadline) break;
+    try {
+      await retireR2Upload(path, epoch);
+      await store.confirmR2Retired(path, epoch);
+      retired++;
+    } catch {
+      failed++;
+      // DB outages must not erase durable work or release its accounting charge.
+      await store.failR2Retirement(path, epoch).catch(() => {});
+    }
+  }
+  return { retired, failed };
 }

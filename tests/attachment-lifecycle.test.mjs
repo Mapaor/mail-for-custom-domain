@@ -16,10 +16,17 @@ const attachment = '44444444-4444-4444-8444-444444444444';
 const bytes = Buffer.from('fixture bytes');
 const checksum = crypto.createHash('sha256').update(bytes).digest('hex');
 
-function load({ sql, blob = {}, r2 = {}, limit = 20 * 1024 * 1024 }) {
+function load({ sql, blob = {}, r2 = {}, limit = 20 * 1024 * 1024, store = {}, retirement = {}, globals = {} }) {
   const exports = {};
   const mocks = {
     'server-only': {}, 'node:crypto': crypto, '@/lib/neon/server': { sql },
+    './r2-upload-store': store,
+    './storage-cloudflare-r2': {
+      assertR2UploadLocation(path, epoch) {
+        assert.equal(epoch, 'epoch-1');
+        assert.match(path, /^outgoing-fenced\/v1\/[\da-f-]{36}$/);
+      }, ...retirement,
+    },
     '@/lib/email-attachments': { MAX_EMAIL_ATTACHMENT_COUNT: 10 },
     '@/lib/mail/attachment-policy': { getEmailAttachmentPolicy: () => ({ maxOutgoingBytes: limit, storageMethod: 'vercel-blob' }) },
     '@/lib/mail/attachment-storage': { attachmentStorage: async method => {
@@ -29,17 +36,20 @@ function load({ sql, blob = {}, r2 = {}, limit = 20 * 1024 * 1024 }) {
     } },
   };
   vm.runInNewContext(outputText, {
-    exports, Buffer, Response, AbortSignal, ReadableStream,
+    exports, Buffer, Response, AbortSignal, AbortController, ReadableStream, setTimeout, clearTimeout, ...globals,
     require(name) { if (!(name in mocks)) throw new Error(`Unexpected import: ${name}`); return mocks[name]; },
   });
   return exports;
 }
 
 function attachmentHarness({ blobBytes = bytes, allowOwner = true, provider = 'vercel-blob', contentType = 'text/plain', limit,
-  reportedSize = blobBytes.length, state = 'staged', beforeReady, readError } = {}) {
+  reportedSize = blobBytes.length, state = 'staged', beforeReady, readError, protocol, epoch,
+  retired = false, streamFactory, readFactory, store, globals } = {}) {
   const calls = { transactions: [], blobGet: [], blobPut: [], blobDelete: [] };
   const row = { id: attachment, user_id: owner, filename: 'fixture.txt', content_type: 'text/plain', size: bytes.length, checksum,
-    content_id: null, disposition: 'attachment', path: `mail/${owner}/${attachment}`, storage_method: provider, state };
+    content_id: null, disposition: 'attachment',
+    path: protocol === 'r2-fenced-v1' ? `outgoing-fenced/v1/${attachment}` : `mail/${owner}/${attachment}`,
+    storage_method: provider, state, storage_protocol: protocol, bucket_epoch: epoch };
   // Match SQL fragments only to drive this fake DB; these strings are not a product contract.
   // Update the mock freely when the implementation changes, keeping the lifecycle assertions below.
   const tag = (strings, ...values) => {
@@ -50,6 +60,7 @@ function attachmentHarness({ blobBytes = bytes, allowOwner = true, provider = 'v
       let rows = [];
       if (query.includes('SELECT DISTINCT a.user_id')) rows = [];
       else if (query.includes('SELECT q.path')) rows = [];
+      else if (query.includes('SELECT a.*')) rows = allowOwner ? [row] : [];
       else throw new Error(`Unexpected SQL: ${query}`);
       return Promise.resolve(rows).then(resolve, reject);
     } };
@@ -74,14 +85,16 @@ function attachmentHarness({ blobBytes = bytes, allowOwner = true, provider = 'v
     write: async (...args) => { calls.blobPut.push(args); },
     read: async (...args) => {
       calls.blobGet.push(args);
+      if (readFactory) return readFactory(...args);
       if (readError?.()) throw new Error('Storage unavailable');
       const streamBytes = blobBytes;
-      return contentType === null ? null : { size: reportedSize, contentType, stream: new ReadableStream({ start(controller) { controller.enqueue(streamBytes); controller.close(); } }) };
+      return contentType === null ? null : { size: reportedSize, contentType, retired,
+        stream: streamFactory ? streamFactory() : new ReadableStream({ start(controller) { controller.enqueue(streamBytes); controller.close(); } }) };
     },
     delete: async path => { calls.blobDelete.push(path); },
   };
   return { api: load({ sql: tag, blob: provider === 'vercel-blob' ? storage : {},
-    r2: provider === 'cloudflare' ? storage : {}, limit }), calls, row };
+    r2: provider === 'cloudflare' ? storage : {}, limit, store, globals }), calls, row };
 }
 
 test('attachment reservation validates bounded metadata before issuing database writes', async () => {
@@ -295,6 +308,9 @@ test('reservation preserves owner lock, provider, terminal cleanup exclusion and
   assert.match(mutation.query, /NOT EXISTS .*public\.mail_cleanup/);
   assert.match(mutation.query, /NOT EXISTS .*public\.email_attachments/);
   assert.match(mutation.query, /NOT EXISTS .*public\.mail_send_attachments/);
+  assert.match(mutation.query, /count\(\*\) FROM public\.mail_r2_charges WHERE user_id = \?::uuid/);
+  assert.match(mutation.query, /sum\(size\),0\) FROM public\.mail_r2_charges WHERE user_id = \?::uuid/);
+  assert.match(mutation.query, /candidate\.storage_protocol = 'legacy-v1'/);
   assert.equal(h.calls.blobPut.length, 0);
   assert.equal(h.calls.blobGet.length, 0);
 });
@@ -333,4 +349,218 @@ test('cleanup records a failed private Blob deletion for retry', async () => {
   const api = load({ sql, blob: { delete: async () => { throw new Error('mock blob outage'); } } });
   assert.deepEqual(JSON.parse(JSON.stringify(await api.cleanupAttachments())), { deleted: 0, failed: 1 });
   assert.equal(calls.failureRecorded, true);
+});
+
+function fencedHarness(options = {}) {
+  const events = [];
+  let terminal = false;
+  let activeLease;
+  let h;
+  const store = {
+    async claimR2Verification(user, id, lease) {
+      assert.equal(user, owner); assert.equal(id, attachment);
+      assert.match(lease, /^[\da-f-]{36}$/);
+      activeLease = lease;
+      events.push(['claim', lease]);
+      if (options.claimError) throw new Error(options.claimError);
+      return { ...h.row, ...options.contract };
+    },
+    async finishR2Verification(user, id, lease) {
+      assert.equal(user, owner); assert.equal(id, attachment);
+      assert.equal(lease, activeLease);
+      events.push(['finish', lease]);
+      if (terminal) throw new Error('unavailable');
+      h.row.state = 'ready';
+      return { ...h.row, filename: 'committed.txt' };
+    },
+    async releaseR2Verification(user, id, lease) {
+      assert.equal(user, owner); assert.equal(id, attachment);
+      assert.equal(lease, activeLease);
+      events.push(['release', lease]);
+    },
+  };
+  h = attachmentHarness({ provider: 'cloudflare', protocol: 'r2-fenced-v1', epoch: 'epoch-1', ...options, store });
+  return { ...h, events, terminate: () => { terminal = true; } };
+}
+
+test('fenced completion leases verification and streams chunks without Buffer.from/concat', async () => {
+  const h = fencedHarness({ globals: { Buffer: {
+    from() { assert.fail('Verification must not copy/collect chunks'); },
+    concat() { assert.fail('Verification must not concatenate bytes'); },
+  } }, streamFactory: () => new ReadableStream({ start(c) {
+    c.enqueue(bytes.subarray(0, 4)); c.enqueue(bytes.subarray(4)); c.close();
+  } }) });
+  const result = await h.api.completeAttachment(owner, attachment);
+  assert.equal(result.filename, 'committed.txt', 'Return final committed metadata');
+  assert.deepEqual(h.events.map(event => event[0]), ['claim', 'finish', 'release']);
+  assert.equal(h.calls.transactions.length, 1, 'Only owner lookup uses the generic transaction');
+  assert.equal(h.calls.blobGet[0][1].bucketEpoch, 'epoch-1');
+  assert.ok(h.calls.blobGet[0][1].signal instanceof AbortSignal);
+  assert.equal(h.calls.blobPut.length, 0);
+});
+
+test('fenced completion rejects marker, epoch mismatch and corrupt streams, releasing its lease', async () => {
+  const corrupt = Buffer.from(bytes); corrupt[0] ^= 1;
+  for (const options of [{ retired: true }, { blobBytes: corrupt },
+    { blobBytes: bytes.subarray(1), reportedSize: bytes.length },
+    { blobBytes: Buffer.concat([bytes, Buffer.from('!')]), reportedSize: bytes.length },
+    { contentType: 'image/png' }, { contract: { bucket_epoch: 'old-epoch' } }]) {
+    const h = fencedHarness(options);
+    await assert.rejects(h.api.completeAttachment(owner, attachment), error => error.status === 409);
+    assert.equal(h.row.state, 'staged');
+    assert.deepEqual(h.events.map(event => event[0]), ['claim', 'release']);
+  }
+  const wrongEpoch = fencedHarness({ epoch: 'old-epoch' });
+  await assert.rejects(wrongEpoch.api.completeAttachment(owner, attachment), error => error.status === 409);
+  assert.equal(wrongEpoch.calls.blobGet.length, 0);
+  assert.equal(wrongEpoch.events.length, 0);
+});
+
+test('only store-admitted/verified uploads can complete and retirement wins the final race', async () => {
+  for (const state of ['reserved', 'issued', 'retiring', 'retired']) {
+    const h = fencedHarness({ claimError: `unavailable:${state}` });
+    await assert.rejects(h.api.completeAttachment(owner, attachment), /unavailable/);
+    assert.equal(h.calls.blobGet.length, 0);
+    assert.deepEqual(h.events.map(event => event[0]), ['claim', 'release']);
+  }
+  let h;
+  h = fencedHarness({ streamFactory: () => new ReadableStream({ start(c) {
+    h.terminate(); c.enqueue(bytes); c.close();
+  } }) });
+  await assert.rejects(h.api.completeAttachment(owner, attachment), /unavailable/);
+  assert.equal(h.row.state, 'staged');
+  assert.deepEqual(h.events.map(event => event[0]), ['claim', 'finish', 'release']);
+});
+
+test('fenced duplicate completion stays immutable and loading still returns Buffer bytes', async () => {
+  const h = fencedHarness();
+  await h.api.completeAttachment(owner, attachment);
+  await h.api.completeAttachment(owner, attachment);
+  assert.equal(h.calls.blobPut.length, 0);
+  const [loaded] = await h.api.loadAttachments(owner, [attachment]);
+  assert.ok(Buffer.isBuffer(loaded.bytes));
+  assert.deepEqual(loaded.bytes, bytes);
+  assert.equal(h.events.filter(event => event[0] === 'release').length, 2);
+});
+
+test('fenced/unknown contracts never receive Blob upload authorization or generic completion', async () => {
+  for (const options of [{ provider: 'cloudflare', protocol: 'r2-fenced-v1', epoch: 'epoch-1' },
+    { protocol: 'future-v2' }, { protocol: null }]) {
+    const h = attachmentHarness(options);
+    await assert.rejects(h.api.authorizeClientUpload(owner, attachment, h.row.path));
+    if (options.protocol !== 'r2-fenced-v1') {
+      await assert.rejects(h.api.completeAttachment(owner, attachment), error => error.status === 409);
+      await assert.rejects(h.api.resolveAttachmentMetadata(owner, [attachment]), error => error.status === 409);
+    }
+    assert.equal(h.calls.blobGet.length, 0);
+    assert.equal(h.calls.blobPut.length, 0);
+  }
+});
+
+test('fenced loading and downloads reject markers, unknown protocols and wrong epochs', async () => {
+  for (const options of [{ retired: true }, { epoch: 'old-epoch' }, { protocol: 'future-v2' },
+    { contentType: 'image/png' }, { reportedSize: 0 }]) {
+    const h = fencedHarness(options);
+    await assert.rejects(h.api.loadAttachments(owner, [attachment]), error => error.status === 409);
+    await assert.rejects(h.api.downloadEmailAttachment(owner, attachment, { id: attachment }), error => error.status === 409);
+    if (options.epoch || options.protocol) assert.equal(h.calls.blobGet.length, 0);
+  }
+  const h = fencedHarness();
+  const response = await h.api.downloadEmailAttachment(owner, attachment, { id: attachment });
+  assert.equal(response.headers.get('content-length'), String(bytes.length));
+  assert.deepEqual(Buffer.from(await response.arrayBuffer()), bytes);
+  assert.equal(h.events.length, 0, 'Immutable downloads do not reverify/lease the full body');
+});
+
+test('generic cleanup excludes fenced work in SQL and refuses misdispatched fenced or unknown rows', async () => {
+  const updates = [];
+  const sql = async (strings, ...values) => {
+    const query = strings.join('?');
+    if (query.includes('SELECT DISTINCT')) return [];
+    if (query.includes('SELECT q.path')) {
+      assert.match(query, /q\.storage_protocol = 'legacy-v1'/);
+      return [
+        { path: `outgoing-fenced/v1/${attachment}`, storage_method: 'cloudflare', storage_protocol: 'r2-fenced-v1' },
+        { path: `outgoing-fenced/v1/${owner}`, storage_method: 'cloudflare', storage_protocol: 'legacy-v1' },
+        { path: 'mail/unknown', storage_method: 'vercel-blob', storage_protocol: 'future-v2' },
+      ];
+    }
+    if (query.includes('UPDATE public.mail_cleanup')) { updates.push(values); return []; }
+    assert.fail(`Unexpected SQL: ${query}`);
+  };
+  const forbidden = { delete: async () => assert.fail('Must not delete fenced/unknown work') };
+  const api = load({ sql, r2: forbidden, blob: forbidden });
+  assert.deepEqual(JSON.parse(JSON.stringify(await api.cleanupAttachments())), { deleted: 0, failed: 3 });
+  assert.equal(updates.length, 3);
+});
+
+test('bounded verifier cancels an idle read without waiting for faulty reader.cancel', async () => {
+  const delays = [];
+  let cancelled = 0;
+  const h = fencedHarness({ globals: {
+    setTimeout(fn, ms) { delays.push(ms); return setTimeout(fn, ms === 10_000 ? 1 : ms); }, clearTimeout,
+  }, streamFactory: () => new ReadableStream({
+    pull() { return new Promise(() => {}); },
+    cancel() { cancelled++; return new Promise(() => {}); },
+  }) });
+  await assert.rejects(h.api.completeAttachment(owner, attachment), error => error.status === 504);
+  assert.ok(delays.includes(10_000));
+  assert.equal(cancelled, 1);
+  assert.deepEqual(h.events.map(event => event[0]), ['claim', 'release']);
+});
+
+test('verification enforces the total deadline even if chunks resolve without yielding to timers', async () => {
+  let now = 0;
+  const h = fencedHarness({ globals: { Date: { now: () => now } },
+    streamFactory: () => new ReadableStream({ start(c) {
+      now = 60_001;
+      c.enqueue(bytes); c.close();
+    } }) });
+  await assert.rejects(h.api.completeAttachment(owner, attachment), error => error.status === 504);
+  assert.deepEqual(h.events.map(event => event[0]), ['claim', 'release']);
+});
+
+test('GET timeout aborts the request and cancels a late stream without awaiting faulty cancellation', async () => {
+  let signal;
+  let cancelled = 0;
+  const h = fencedHarness({ globals: {
+    setTimeout(fn, ms) { assert.ok(ms > 59_000 && ms <= 60_000); return setTimeout(fn, 1); }, clearTimeout,
+  }, readFactory: async (_path, options) => {
+    signal = options.signal;
+    await new Promise(resolve => setTimeout(resolve, 20));
+    return { size: bytes.length, contentType: 'text/plain', stream: new ReadableStream({
+      cancel() { cancelled++; return new Promise(() => {}); },
+    }) };
+  } });
+  await assert.rejects(h.api.completeAttachment(owner, attachment), error => error.status === 504);
+  assert.equal(signal.aborted, true);
+  await new Promise(resolve => setTimeout(resolve, 40));
+  assert.equal(cancelled, 1);
+  assert.equal(h.row.state, 'staged');
+});
+
+test('empty fenced attachments verify, but identical zero-byte retirement markers never do', async () => {
+  for (const retired of [false, true]) {
+    const h = fencedHarness({ blobBytes: Buffer.alloc(0), contentType: 'application/octet-stream', retired });
+    h.row.size = 0;
+    h.row.checksum = crypto.createHash('sha256').update(Buffer.alloc(0)).digest('hex');
+    h.row.content_type = 'application/octet-stream';
+    if (retired) {
+      await assert.rejects(h.api.completeAttachment(owner, attachment), error => error.status === 409);
+      assert.equal(h.row.state, 'staged');
+    } else {
+      const result = await h.api.completeAttachment(owner, attachment);
+      assert.equal(result.size, 0);
+      assert.equal(h.row.state, 'ready');
+    }
+  }
+});
+
+test('legacy completion also discards chunks rather than buffering and retains its two transactions', async () => {
+  const h = attachmentHarness({ globals: { Buffer: {
+    from() { assert.fail('Legacy verification must not collect chunks'); },
+    concat() { assert.fail('Legacy verification must not concatenate bytes'); },
+  } } });
+  assert.equal((await h.api.completeAttachment(owner, attachment)).checksum, checksum);
+  assert.equal(h.calls.transactions.length, 2);
 });

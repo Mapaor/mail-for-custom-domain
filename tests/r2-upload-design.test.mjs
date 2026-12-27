@@ -8,6 +8,7 @@ function storeModel() {
   return {
     read: key => objects.get(key),
     delete: key => objects.delete(key),
+    retire: key => objects.set(key, { protocol: 'r2-fenced-v1', state: 'retired', bytes: '' }),
     admit({ key, bytes, expiresAt, now, createOnly = false }) {
       if (now >= expiresAt) throw new Error('Expired admission');
       return {
@@ -84,4 +85,31 @@ test('design counterexample: a negative read cannot establish that an ambiguous 
   assert.equal(store.read(capability.key), undefined);
   assert.equal(unresolved.commit(), 200);
   assert.equal(store.read(capability.key), 'uploaded');
+});
+
+for (const markerFirst of [true, false]) {
+  test(`design model: permanent marker fences an admitted create-only write (${markerFirst ? 'marker first' : 'write first'})`, () => {
+    const store = storeModel();
+    const delayed = store.admit({ ...capability, now: 299, bytes: 'late bytes', createOnly: true });
+    if (markerFirst) {
+      store.retire(capability.key);
+      assert.equal(delayed.commit(), 412);
+    } else {
+      assert.equal(delayed.commit(), 200);
+      store.retire(capability.key);
+    }
+    const marker = store.read(capability.key);
+    assert.deepEqual(marker, { protocol: 'r2-fenced-v1', state: 'retired', bytes: '' });
+    store.retire(capability.key); // Retry after an ambiguous response/DB confirmation failure.
+    assert.deepEqual(store.read(capability.key), marker);
+    assert.equal(store.admit({ ...capability, now: 299, bytes: 'replay', createOnly: true }).commit(), 412);
+  });
+}
+
+test('design model: a Worker paused before PUT cannot reopen a retired key', () => {
+  const store = storeModel();
+  store.retire(capability.key);
+  // Model the writer starting only after retirement (not just delaying its commit).
+  assert.equal(store.admit({ ...capability, now: 1, bytes: 'paused writer', createOnly: true }).commit(), 412);
+  assert.equal(store.read(capability.key).state, 'retired');
 });

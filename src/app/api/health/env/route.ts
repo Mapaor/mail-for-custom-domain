@@ -751,6 +751,9 @@ async function verifyNeonDatabase(): Promise<Record<string, EnvCheck>> {
     'public.mail_cleanup',
     'public.mail_send_attempts',
     'public.mail_send_attachments',
+    'public.mail_r2_uploads',
+    'public.mail_r2_audits',
+    'public.mail_r2_charges',
   ] as const;
   const emptyChecks = Object.fromEntries(tableNames.map((name) => [name, { status: 'not_applicable' as const }])) as Record<string, EnvCheck>;
   const dmarcReportsUserNotApplicable = { 'dmarc-reports user': { status: 'not_applicable' as const } };
@@ -780,7 +783,13 @@ async function verifyNeonDatabase(): Promise<Record<string, EnvCheck>> {
       to_regclass('public.email_attachments') IS NOT NULL AS email_attachments_exists,
       to_regclass('public.mail_cleanup') IS NOT NULL AS mail_cleanup_exists,
       to_regclass('public.mail_send_attempts') IS NOT NULL AS mail_send_attempts_exists,
-      to_regclass('public.mail_send_attachments') IS NOT NULL AS mail_send_attachments_exists`;
+      to_regclass('public.mail_send_attachments') IS NOT NULL AS mail_send_attachments_exists,
+      to_regclass('public.mail_r2_uploads') IS NOT NULL AS mail_r2_uploads_exists,
+      to_regclass('public.mail_r2_audits') IS NOT NULL AS mail_r2_audits_exists,
+      to_regclass('public.mail_r2_charges') IS NOT NULL AS mail_r2_charges_exists,
+      (SELECT count(*) = 4 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name IN ('mail_attachments','mail_cleanup')
+          AND column_name IN ('storage_method','storage_protocol') AND is_nullable = 'NO') AS attachment_protocol_columns_exists`;
     const tables = tableRows[0] as Record<string, boolean> | undefined;
     const tableChecks: Record<string, EnvCheck> = Object.fromEntries(
       tableNames.map((name) => {
@@ -815,6 +824,9 @@ async function verifyNeonDatabase(): Promise<Record<string, EnvCheck>> {
       ...tableChecks,
       'dmarc-reports user': dmarcReportsUser,
       attachmentProviderSchema: providerSchema,
+      attachmentProtocolSchema: tables?.attachment_protocol_columns_exists
+        ? { status: 'valid' }
+        : { status: 'missing', message: 'Apply database-setup.sql for versioned attachment cleanup' },
     };
   } catch {
     const unavailable = { status: 'unverified' as const, message: 'Neon database verification request failed' };
@@ -864,6 +876,11 @@ export async function GET(request: NextRequest) {
     BLOB_WEBHOOK_PUBLIC_KEY: configuredEnv('BLOB_WEBHOOK_PUBLIC_KEY', undefined, true),
     BLOB_STORE_ID: configuredEnv('BLOB_STORE_ID', undefined, true),
     ...verifyR2Configuration(),
+    R2_UPLOAD_CONFORMANCE_ENABLED: process.env.R2_UPLOAD_CONFORMANCE_ENABLED === undefined
+      ? { status: 'not_applicable' }
+      : { status: process.env.VERCEL === '1' && process.env.VERCEL_ENV === 'preview' &&
+          process.env.R2_UPLOAD_CONFORMANCE_ENABLED === 'true' ? 'unverified' : 'invalid',
+        message: 'Isolated Preview conformance only; not production R2 readiness' },
     SMTP2GO_API_KEY: smtp2go,
     RESEND_API_KEY: resendApiKey,
     CLOUDFLARE_API_KEY: cloudflare.token,
@@ -905,6 +922,10 @@ export async function GET(request: NextRequest) {
     emailAttachmentsTable: neonDatabaseChecks['public.email_attachments'],
     mailCleanupTable: neonDatabaseChecks['public.mail_cleanup'],
     attachmentProviderSchema: neonDatabaseChecks.attachmentProviderSchema ?? { status: 'not_applicable' },
+    attachmentProtocolSchema: neonDatabaseChecks.attachmentProtocolSchema ?? { status: 'not_applicable' },
+    mailR2UploadsTable: neonDatabaseChecks['public.mail_r2_uploads'],
+    mailR2AuditsTable: neonDatabaseChecks['public.mail_r2_audits'],
+    mailR2ChargesView: neonDatabaseChecks['public.mail_r2_charges'],
     mailSendAttemptsTable: neonDatabaseChecks['public.mail_send_attempts'],
     mailSendAttachmentsTable: neonDatabaseChecks['public.mail_send_attachments'],
   };

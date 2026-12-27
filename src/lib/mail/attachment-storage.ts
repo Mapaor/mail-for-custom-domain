@@ -6,11 +6,17 @@ export interface PrivateObject {
   stream: ReadableStream<Uint8Array>;
   size: number;
   contentType: string | undefined;
+  retired?: boolean;
+}
+
+export interface AttachmentReadOptions {
+  signal?: AbortSignal;
+  bucketEpoch?: string;
 }
 
 export interface AttachmentStorage {
-  read(path: string): Promise<PrivateObject | null>;
-  write(path: string, bytes: Buffer, contentType: string): Promise<void>;
+  read(path: string, options?: AttachmentReadOptions): Promise<PrivateObject | null>;
+  write(path: string, bytes: Buffer, contentType: string, bucketEpoch?: string): Promise<void>;
   delete(path: string): Promise<void>;
 }
 

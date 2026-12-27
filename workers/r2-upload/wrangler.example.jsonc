@@ -1,0 +1,22 @@
+{
+  // INACTIVE EXAMPLE ONLY. Do not deploy this change; see README.md rollout gates.
+  // No secrets here. Every REPLACE placeholder requires explicit operator review.
+  "name": "replace-with-isolated-preview-upload-worker",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  // EXAMPLE ONLY: one-minute recovery trigger, not an active schedule.
+  "triggers": { "crons": ["* * * * *"] },
+  "r2_buckets": [
+    { "binding": "UPLOAD_BUCKET", "bucket_name": "REPLACE_WITH_ISOLATED_PREVIEW_BUCKET" }
+  ],
+  "vars": {
+    "ENVIRONMENT": "preview",
+    "UPLOAD_APP_ORIGIN": "https://replace-with-reviewed-preview-origin.invalid",
+    "UPLOAD_AUDIENCE": "https://replace-with-reviewed-preview-origin.invalid",
+    "CLOUDFLARE_UPLOAD_ALLOWED_ORIGINS": "https://replace-with-reviewed-preview-origin.invalid",
+    "CLOUDFLARE_UPLOAD_BUCKET_EPOCH": "REPLACE_WITH_IMMUTABLE_PREVIEW_EPOCH"
+  }
+}

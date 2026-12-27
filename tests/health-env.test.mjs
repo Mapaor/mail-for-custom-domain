@@ -52,7 +52,7 @@ const dnsRecords = [
   { type: 'CNAME', name: 'rsend.rs.example.test', content: 'rsend-test.forge.rmta.net' },
 ];
 
-function healthHarness(overrides = {}) {
+function healthHarness(overrides = {}, { missingRelations = [] } = {}) {
   const env = { ...healthyEnv, ...overrides };
   const calls = { fetch: [], sql: [], webhook: 0, unexpected: [] };
   function unexpected(message) {
@@ -71,7 +71,7 @@ function healthHarness(overrides = {}) {
         const query = strings.join('?');
         calls.sql.push(query);
         if (query.includes('to_regclass')) {
-          return [Object.fromEntries([...query.matchAll(/AS (\w+_exists)/g)].map(([, name]) => [name, true]))];
+          return [Object.fromEntries([...query.matchAll(/AS (\w+_exists)/g)].map(([, name]) => [name, !missingRelations.includes(name)]))];
         }
         if (query.includes('information_schema.columns')) return [{ table_name: 'mail_attachments' }, { table_name: 'mail_cleanup' }];
         if (query.includes('mailbox_exists')) return [{ mailbox_exists: true }];
@@ -171,6 +171,20 @@ for (const method of [undefined, 'vercel-blob']) {
     }
   });
 }
+
+test('health diagnoses missing versioned-cleanup migration without exposing configuration values', async () => {
+  const missing = healthHarness({}, { missingRelations: ['mail_r2_charges_exists'] });
+  const { body } = await missing.get();
+  assert.equal(body.status, 'degraded');
+  assert.equal(body.otherChecks.mailR2ChargesView.status, 'missing');
+  assertNoSecrets(body);
+  const flag = healthHarness({ VERCEL_ENV: 'production', R2_UPLOAD_CONFORMANCE_ENABLED: 'false' });
+  const invalid = (await flag.get()).body;
+  assert.equal(invalid.status, 'degraded');
+  assert.equal(invalid.checks.R2_UPLOAD_CONFORMANCE_ENABLED.status, 'invalid');
+  assert.equal(invalid.checks.STORAGE_METHOD.status, 'invalid');
+  assertNoSecrets(invalid);
+});
 
 test('health env reports R2 credential presence independently without validating or probing R2', async () => {
   for (const presentName of r2Names) {

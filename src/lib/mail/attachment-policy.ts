@@ -9,6 +9,11 @@ const CLOUDFLARE_REQUIRED = [
 ] as const;
 
 export function storageConfiguration() {
+  if (process.env.R2_UPLOAD_CONFORMANCE_ENABLED !== undefined &&
+      (process.env.VERCEL_ENV === 'production' ||
+       (process.env.NODE_ENV === 'production' && process.env.VERCEL_ENV !== 'preview'))) {
+    return { storageMethod: null, error: 'R2 upload conformance configuration is forbidden in Production' };
+  }
   const selected = process.env.STORAGE_METHOD;
   if (selected === undefined || selected === 'vercel-blob') {
     return { storageMethod: 'vercel-blob' as const, error: null };
