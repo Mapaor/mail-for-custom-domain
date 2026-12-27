@@ -46,6 +46,19 @@ function configuredEnv(name: string, validator?: () => boolean, atMaxLevel = fal
     : { status: 'invalid', message: 'Invalid format' };
 }
 
+function verifyR2Configuration(): Record<string, EnvCheck> {
+  const names = [
+    'CLOUDFLARE_R2_ACCOUNT_ID', 'CLOUDFLARE_R2_BUCKET',
+    'CLOUDFLARE_R2_ACCESS_KEY_ID', 'CLOUDFLARE_R2_SECRET_ACCESS_KEY',
+  ] as const;
+  return Object.fromEntries(names.map((name) => [
+    name,
+    hasValue(name) || process.env.STORAGE_METHOD === 'cloudflare'
+      ? configuredEnv(name)
+      : { status: 'not_applicable' as const },
+  ]));
+}
+
 function isAuthorized(request: NextRequest, expectedPassword: string): boolean {
   const authorization = request.headers.get('authorization');
   if (!authorization?.startsWith('Bearer ')) return false;
@@ -850,6 +863,7 @@ export async function GET(request: NextRequest) {
     BLOB_READ_WRITE_TOKEN: configuredEnv('BLOB_READ_WRITE_TOKEN', undefined, true),
     BLOB_WEBHOOK_PUBLIC_KEY: configuredEnv('BLOB_WEBHOOK_PUBLIC_KEY', undefined, true),
     BLOB_STORE_ID: configuredEnv('BLOB_STORE_ID', undefined, true),
+    ...verifyR2Configuration(),
     SMTP2GO_API_KEY: smtp2go,
     RESEND_API_KEY: resendApiKey,
     CLOUDFLARE_API_KEY: cloudflare.token,

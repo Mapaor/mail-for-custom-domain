@@ -35,10 +35,11 @@ function load({ sql, blob = {}, r2 = {}, limit = 20 * 1024 * 1024 }) {
   return exports;
 }
 
-function attachmentHarness({ blobBytes = bytes, allowOwner = true, provider = 'vercel-blob', contentType = 'text/plain', limit } = {}) {
+function attachmentHarness({ blobBytes = bytes, allowOwner = true, provider = 'vercel-blob', contentType = 'text/plain', limit,
+  reportedSize = blobBytes.length, state = 'staged', beforeReady, readError } = {}) {
   const calls = { transactions: [], blobGet: [], blobPut: [], blobDelete: [] };
   const row = { id: attachment, user_id: owner, filename: 'fixture.txt', content_type: 'text/plain', size: bytes.length, checksum,
-    content_id: null, disposition: 'attachment', path: `mail/${owner}/${attachment}`, storage_method: provider, state: 'staged' };
+    content_id: null, disposition: 'attachment', path: `mail/${owner}/${attachment}`, storage_method: provider, state };
   // Match SQL fragments only to drive this fake DB; these strings are not a product contract.
   // Update the mock freely when the implementation changes, keeping the lifecycle assertions below.
   const tag = (strings, ...values) => {
@@ -57,7 +58,11 @@ function attachmentHarness({ blobBytes = bytes, allowOwner = true, provider = 'v
     const query = queries[1].query;
     calls.transactions.push(queries);
     if (query.includes('WITH reused AS')) return [[], [row]];
-    if (query.includes("SET state = 'ready'")) return [[], [{ ...row, state: 'ready' }]];
+    if (query.includes("SET state = 'ready'")) {
+      if (beforeReady && !beforeReady()) return [[], []];
+      row.state = 'ready';
+      return [[], [{ ...row }]];
+    }
     if (query.includes('UPDATE public.mail_attachments a SET created_at')) {
       const allowed = allowOwner && queries[1].values.includes(owner);
       return [[], allowed ? [row] : []];
@@ -69,8 +74,9 @@ function attachmentHarness({ blobBytes = bytes, allowOwner = true, provider = 'v
     write: async (...args) => { calls.blobPut.push(args); },
     read: async (...args) => {
       calls.blobGet.push(args);
+      if (readError?.()) throw new Error('Storage unavailable');
       const streamBytes = blobBytes;
-      return contentType === null ? null : { size: streamBytes.length, contentType, stream: new ReadableStream({ start(controller) { controller.enqueue(streamBytes); controller.close(); } }) };
+      return contentType === null ? null : { size: reportedSize, contentType, stream: new ReadableStream({ start(controller) { controller.enqueue(streamBytes); controller.close(); } }) };
     },
     delete: async path => { calls.blobDelete.push(path); },
   };
@@ -90,7 +96,7 @@ test('attachment reservation validates bounded metadata before issuing database 
   assert.match(h.calls.transactions[0][1].query, /public\.mail_attachments/);
 });
 
-test('reservation accepts 20 MiB, rejects overflow, and budgets 40 MiB staged', async () => {
+test('reservation honors a supplied future 20 MiB ceiling and budgets 40 MiB staged', async () => {
   const h = attachmentHarness();
   const max = 20 * 1024 * 1024;
   await assert.rejects(h.api.reserveAttachment(owner, { filename: 'large', contentType: 'application/octet-stream', size: max + 1, checksum }), /Invalid attachment metadata/);
@@ -228,6 +234,90 @@ test('schema backfills provider metadata and every cleanup producer carries it',
   assert.match(schema, /UPDATE public\.mail_cleanup SET storage_method = 'vercel-blob' WHERE storage_method IS NULL/);
   assert.equal((schema.match(/INSERT INTO public\.mail_cleanup\(path,storage_method\)/g) ?? []).length, 3);
   assert.match(schema, /SELECT path,storage_method FROM public\.mail_attachments WHERE user_id = OLD\.id/);
+});
+
+for (const provider of ['vercel-blob', 'cloudflare']) {
+  test(`${provider} completion rejects same-length corruption and short/overlong streams`, async () => {
+    const corrupt = Buffer.from(bytes);
+    corrupt[0] ^= 1;
+    for (const blobBytes of [corrupt, bytes.subarray(1), Buffer.concat([bytes, Buffer.from('!')])]) {
+      const h = attachmentHarness({ provider, blobBytes, reportedSize: bytes.length });
+      await assert.rejects(h.api.completeAttachment(owner, attachment), error => error.status === 409);
+      assert.equal(h.row.state, 'staged');
+      assert.equal(h.calls.transactions.some(tx => tx[1].query.includes("SET state = 'ready'")), false);
+    }
+  });
+
+  test(`${provider} completion is retryable after outage and duplicate/concurrent calls are idempotent`, async () => {
+    let unavailable = true;
+    const h = attachmentHarness({ provider, readError: () => unavailable });
+    await assert.rejects(h.api.completeAttachment(owner, attachment), /Storage unavailable/);
+    assert.equal(h.row.state, 'staged');
+    unavailable = false;
+    const results = await Promise.all([
+      h.api.completeAttachment(owner, attachment), h.api.completeAttachment(owner, attachment),
+    ]);
+    assert.ok(results.every(result => result.id === attachment));
+    assert.equal(h.row.state, 'ready');
+    assert.equal((await h.api.completeAttachment(owner, attachment)).checksum, checksum);
+    await assert.rejects(h.api.authorizeClientUpload(owner, attachment, h.row.path), error => error.status === 403);
+    assert.equal(h.calls.blobPut.length, 0, 'completion never repairs/replaces immutable bytes');
+  });
+
+  test(`${provider} completion cannot resurrect metadata removed by cleanup/account deletion during verification`, async () => {
+    const h = attachmentHarness({ provider, beforeReady: () => false });
+    await assert.rejects(h.api.completeAttachment(owner, attachment), error => error.status === 409);
+    assert.equal(h.row.state, 'staged');
+    assert.equal(h.calls.blobGet.length, 1);
+    for (const tx of h.calls.transactions) assert.match(tx[0].query, /public\.mail_lock/);
+    assert.match(h.calls.transactions.at(-1)[1].query, /NOT EXISTS .*public\.mail_cleanup/);
+    assert.equal(h.calls.blobPut.length, 0);
+  });
+
+  test(`${provider} missing objects and wrong content types remain staged`, async () => {
+    for (const contentType of [null, 'image/png', '']) {
+      const h = attachmentHarness({ provider, contentType });
+      await assert.rejects(h.api.completeAttachment(owner, attachment), error => error.status === 409);
+      assert.equal(h.row.state, 'staged');
+    }
+  });
+}
+
+test('reservation preserves owner lock, provider, terminal cleanup exclusion and both unreferenced quotas', async () => {
+  const h = attachmentHarness();
+  await h.api.reserveAttachment(owner, { filename: 'fixture.txt', contentType: 'text/plain', size: bytes.length, checksum });
+  const [lock, mutation] = h.calls.transactions[0];
+  assert.match(lock.query, /public\.mail_lock/);
+  assert.deepEqual(lock.values, [owner]);
+  assert.ok(mutation.values.includes('vercel-blob'));
+  assert.ok(mutation.values.includes(40));
+  assert.ok(mutation.values.includes(40 * 1024 * 1024));
+  assert.match(mutation.query, /NOT EXISTS .*public\.mail_cleanup/);
+  assert.match(mutation.query, /NOT EXISTS .*public\.email_attachments/);
+  assert.match(mutation.query, /NOT EXISTS .*public\.mail_send_attachments/);
+  assert.equal(h.calls.blobPut.length, 0);
+  assert.equal(h.calls.blobGet.length, 0);
+});
+
+test('R2 cleanup failure keeps durable work and never falls back to Blob', async () => {
+  let failures = 0;
+  let attempts = 0;
+  let removed = false;
+  const sql = async (strings, ...values) => {
+    const query = strings.join('?').replace(/\s+/g, ' ');
+    if (query.includes('SELECT DISTINCT a.user_id')) return [];
+    if (query.includes('SELECT q.path')) return removed ? [] : [{ path: 'mail/opaque', storage_method: 'cloudflare' }];
+    if (query.includes('UPDATE public.mail_cleanup')) { failures++; return []; }
+    if (query.includes('DELETE FROM public.mail_cleanup')) { assert.equal(values[0], 'mail/opaque'); removed = true; return []; }
+    throw new Error(`Unexpected SQL: ${query}`);
+  };
+  const api = load({ sql, blob: { delete: async () => assert.fail('Must not route by path or current Blob policy') },
+    r2: { delete: async () => { if (++attempts === 1) throw new Error('R2 unavailable'); } } });
+  assert.deepEqual(JSON.parse(JSON.stringify(await api.cleanupAttachments())), { deleted: 0, failed: 1 });
+  assert.equal(failures, 1);
+  assert.equal(removed, false);
+  assert.deepEqual(JSON.parse(JSON.stringify(await api.cleanupAttachments())), { deleted: 1, failed: 0 });
+  assert.equal(removed, true);
 });
 
 test('cleanup records a failed private Blob deletion for retry', async () => {
