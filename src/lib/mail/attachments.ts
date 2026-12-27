@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { sql } from '@/lib/neon/server';
 import { MAX_EMAIL_ATTACHMENT_COUNT } from '@/lib/email-attachments';
 import { getEmailAttachmentPolicy } from '@/lib/mail/attachment-policy';
+import { attachmentStorage, type AttachmentStorageMethod } from '@/lib/mail/attachment-storage';
 
 // Shared owner buffer for abandoned compose uploads and incoming retries;
 // per-message limits remain independent and are enforced by consumers/claim.
@@ -18,7 +19,7 @@ export interface AttachmentMetadata {
   content_id: string | null;
   disposition: string | null;
 }
-interface StoredAttachment extends AttachmentMetadata { path: string; state: 'staged' | 'ready' }
+interface StoredAttachment extends AttachmentMetadata { path: string; storage_method: AttachmentStorageMethod; state: 'staged' | 'ready' }
 export class AttachmentError extends Error {
   constructor(message: string, public status = 400) { super(message); }
 }
@@ -78,8 +79,9 @@ async function reserveAttachmentRecord(owner: string, input: AttachmentReservati
   assertAttachmentId(owner);
   if (!Array.isArray(excludedIds)) throw new AttachmentError('Invalid excluded attachment IDs');
   excludedIds.forEach(assertAttachmentId);
+  const policy = getEmailAttachmentPolicy();
   if (typeof input.filename !== 'string' || typeof input.contentType !== 'string' ||
-      !Number.isSafeInteger(input.size) || input.size < 0 || input.size > getEmailAttachmentPolicy().maxOutgoingBytes ||
+      !Number.isSafeInteger(input.size) || input.size < 0 || input.size > policy.maxOutgoingBytes ||
       typeof input.checksum !== 'string' || !/^[a-f\d]{64}$/i.test(input.checksum) ||
       (input.contentId !== undefined && (typeof input.contentId !== 'string' || input.contentId.length > 998 || /[\r\n\u0000]/.test(input.contentId))) ||
       (input.disposition !== undefined && !['inline', 'attachment'].includes(input.disposition))) {
@@ -94,6 +96,7 @@ async function reserveAttachmentRecord(owner: string, input: AttachmentReservati
       WHERE a.id = (
         SELECT candidate.id FROM public.mail_attachments candidate
         WHERE ${reuse} AND candidate.user_id = ${owner}::uuid
+                  AND candidate.storage_method = ${policy.storageMethod}
           AND NOT (candidate.id = ANY(${excludedIds}::uuid[]))
           AND candidate.checksum = ${input.checksum.toLowerCase()} AND candidate.size = ${input.size}
           AND candidate.filename = ${cleanFilename(input.filename)}
@@ -107,10 +110,11 @@ async function reserveAttachmentRecord(owner: string, input: AttachmentReservati
       ) RETURNING a.*
     ), inserted AS (
       INSERT INTO public.mail_attachments
-      (id,user_id,path,size,filename,content_type,checksum,content_id,disposition,state)
-      SELECT ${id}::uuid,${owner}::uuid,${path},${input.size},${cleanFilename(input.filename)},
+      (id,user_id,path,storage_method,size,filename,content_type,checksum,content_id,disposition,state)
+      SELECT ${id}::uuid,${owner}::uuid,${path},${policy.storageMethod},${input.size},${cleanFilename(input.filename)},
         ${cleanContentType(input.contentType)},${input.checksum.toLowerCase()},${input.contentId ?? null},${input.disposition ?? 'attachment'},'staged'
       WHERE NOT EXISTS (SELECT 1 FROM reused)
+      AND NOT EXISTS (SELECT 1 FROM public.mail_cleanup q WHERE q.path = ${path})
       AND (SELECT count(*) FROM public.mail_attachments a WHERE a.user_id = ${owner}::uuid
         AND NOT EXISTS (SELECT 1 FROM public.email_attachments e WHERE e.attachment_id = a.id AND e.user_id = a.user_id)
         AND NOT EXISTS (SELECT 1 FROM public.mail_send_attachments s WHERE s.attachment_id = a.id AND s.user_id = a.user_id)) < ${MAX_STAGED_ATTACHMENT_COUNT}
@@ -125,7 +129,7 @@ async function reserveAttachmentRecord(owner: string, input: AttachmentReservati
   return row;
 }
 
-async function claim(owner: string, ids: string[], ready: boolean): Promise<StoredAttachment[]> {
+async function claim(owner: string, ids: string[], ready: boolean, enforceCurrentLimit = true): Promise<StoredAttachment[]> {
   assertAttachmentId(owner);
   if (!Array.isArray(ids) || ids.length > MAX_EMAIL_ATTACHMENT_COUNT) {
     throw new AttachmentError('Invalid attachment IDs');
@@ -145,16 +149,16 @@ async function claim(owner: string, ids: string[], ready: boolean): Promise<Stor
   ]);
   const rows = results[1] as StoredAttachment[];
   if (rows.length !== ids.length) throw new AttachmentError('Attachment unavailable', 404);
-  if (rows.reduce((sum, row) => sum + Number(row.size), 0) > getEmailAttachmentPolicy().maxOutgoingBytes) {
+  if (ready && enforceCurrentLimit &&
+      rows.reduce((sum, row) => sum + Number(row.size), 0) > getEmailAttachmentPolicy().maxOutgoingBytes) {
     throw new AttachmentError('Attachment byte budget exceeded', 413);
   }
   return ids.map(id => rows.find(row => row.id === id)!);
 }
 async function privateBytes(row: StoredAttachment) {
-  const { get } = await import('@vercel/blob');
-  const blob = await get(row.path, { access: 'private', useCache: false, abortSignal: AbortSignal.timeout(60_000) });
-  if (blob?.statusCode !== 200 || !blob.stream) throw new AttachmentError('Attachment bytes unavailable', 409);
-  if (blob.blob.size !== Number(row.size)) {
+  const blob = await (await attachmentStorage(row.storage_method)).read(row.path);
+  if (!blob) throw new AttachmentError('Attachment bytes unavailable', 409);
+  if (blob.size !== Number(row.size) || blob.contentType?.split(';', 1)[0].toLowerCase() !== row.content_type) {
     await blob.stream.cancel();
     throw new AttachmentError('Attachment size mismatch', 409);
   }
@@ -166,7 +170,7 @@ async function privateBytes(row: StoredAttachment) {
       const next = await reader.read();
       if (next.done) break;
       size += next.value.byteLength;
-      if (size > Number(row.size) || size > getEmailAttachmentPolicy().maxOutgoingBytes) throw new AttachmentError('Attachment size mismatch', 409);
+      if (size > Number(row.size)) throw new AttachmentError('Attachment size mismatch', 409);
       chunks.push(Buffer.from(next.value));
     }
   } finally { await reader.cancel().catch(() => {}); reader.releaseLock(); }
@@ -198,10 +202,8 @@ export async function stageAttachment(owner: string, input: {
   const reserved = await reserveAttachmentRecord(owner, { ...input, size: input.bytes.length,
     checksum: createHash('sha256').update(input.bytes).digest('hex') }, true, excludedIds);
   if (reserved.state === 'ready') return metadata(reserved);
-  const { put } = await import('@vercel/blob');
   try {
-    await put(reserved.path, input.bytes, { access: 'private', addRandomSuffix: false,
-      allowOverwrite: false, contentType: reserved.content_type, abortSignal: AbortSignal.timeout(60_000) });
+    await (await attachmentStorage(reserved.storage_method)).write(reserved.path, input.bytes, reserved.content_type);
   } catch {
     // Another staging caller (or a previous ambiguous put) may already have
     // written this immutable path. Only a verified private read can accept it.
@@ -215,13 +217,15 @@ export async function resolveAttachmentMetadata(owner: string, ids: string[]) {
 }
 // Sending callers must acquire mail_send_attachments holds BEFORE loading bytes.
 // Lease renewal protects unreferenced stages against expiry, not explicit message deletion.
-export async function loadAttachments(owner: string, ids: string[]) {
-  const rows = await claim(owner, ids, true);
+export async function loadAttachments(owner: string, ids: string[], frozenAttempt = false) {
+  if (frozenAttempt && ids.length) getEmailAttachmentPolicy(); // Fail closed for pending sends with attachments.
+  const rows = await claim(owner, ids, true, !frozenAttempt);
   const loaded = [];
   for (const row of rows) loaded.push({ ...metadata(row), bytes: await privateBytes(row) });
   return loaded;
 }
 export async function authorizeClientUpload(owner: string, id: string, pathname: string) {
+  getEmailAttachmentPolicy();
   const [row] = await claim(owner, [id], false);
   if (row.state !== 'staged' || row.path !== pathname) throw new AttachmentError('Upload not authorized', 403);
   return row;
@@ -238,9 +242,8 @@ export async function downloadEmailAttachment(owner: string, emailId: string, se
     ORDER BY a.id`;
   const row = ('id' in selector ? rows.find(row => row.id === selector.id.toLowerCase()) : rows[selector.index]) as StoredAttachment | undefined;
   if (!row) throw new AttachmentError('Attachment not found', 404);
-  const { get } = await import('@vercel/blob');
-  const blob = await get(row.path, { access: 'private', useCache: false, abortSignal: AbortSignal.timeout(60_000) });
-  if (blob?.statusCode !== 200 || !blob.stream) throw new AttachmentError('Attachment not found', 404);
+  const blob = await (await attachmentStorage(row.storage_method)).read(row.path);
+  if (!blob) throw new AttachmentError('Attachment not found', 404);
   const filename = cleanFilename(row.filename);
   const encoded = encodeURIComponent(filename).replace(/[!'()*]/g, char => `%${char.charCodeAt(0).toString(16).toUpperCase()}`);
   const type = cleanContentType(row.content_type);
@@ -269,31 +272,30 @@ export async function cleanupAttachments() {
         AND a.created_at < now() - interval '24 hours'
         AND NOT EXISTS (SELECT 1 FROM public.email_attachments r WHERE r.user_id = a.user_id AND r.attachment_id = a.id)
         AND NOT EXISTS (SELECT 1 FROM public.mail_send_attachments s WHERE s.user_id = a.user_id AND s.attachment_id = a.id)
-        RETURNING path
-      ) INSERT INTO public.mail_cleanup(path) SELECT path FROM expired ON CONFLICT (path) DO NOTHING`,
+        RETURNING path,storage_method
+      ) INSERT INTO public.mail_cleanup(path,storage_method) SELECT path,storage_method FROM expired ON CONFLICT (path) DO NOTHING`,
     ]);
   }
   // A deletion grace period also covers in-flight puts/client tokens when an
   // account is removed during upload. Token lifetime is five minutes, IO one minute.
-  const queue = await sql`SELECT q.path FROM public.mail_cleanup q
+  const queue = await sql`SELECT q.path,q.storage_method FROM public.mail_cleanup q
     WHERE q.created_at < now() - interval '15 minutes'
     AND NOT EXISTS (SELECT 1 FROM public.mail_attachments a WHERE a.path = q.path)
     ORDER BY q.attempts, q.created_at LIMIT 100`;
   let deleted = 0;
   let failed = 0;
   if (!queue.length) return { deleted, failed };
-  const { del } = await import('@vercel/blob');
   // Queue entries are terminal: no attachment metadata and no path reuse. Parallel
-  // cron workers may delete twice; Blob deletion of a missing object is successful.
-  for (const { path } of queue) {
+  // cron workers may delete twice; deleting a missing object is successful.
+  for (const { path, storage_method } of queue) {
     if (Date.now() >= deadline) break;
     try {
-      await del(path, { abortSignal: AbortSignal.timeout(5_000) });
+      await (await attachmentStorage(storage_method as AttachmentStorageMethod)).delete(path);
       await sql`DELETE FROM public.mail_cleanup WHERE path = ${path}`;
       deleted++;
     } catch {
       await sql`UPDATE public.mail_cleanup SET attempts = attempts + 1,
-        last_error = 'Private Blob deletion failed; check credentials and provider availability' WHERE path = ${path}`;
+        last_error = 'Private attachment deletion failed; check provider credentials and availability' WHERE path = ${path}`;
       failed++;
     }
   }

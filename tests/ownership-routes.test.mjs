@@ -91,7 +91,7 @@ test('unauthenticated conversation access returns 401 without queries', async ()
 
 test('attachment authorization scopes lookup to the requesting owner and never fetches another owner blob', async () => {
   const calls = { queries: [], blob: 0 };
-  const row = { id: attachmentId, filename: 'fixture.png', content_type: 'image/png', size: 3, checksum: 'abc', content_id: null, disposition: null, path: 'private/path', state: 'ready' };
+  const row = { id: attachmentId, filename: 'fixture.png', content_type: 'image/png', size: 3, checksum: 'abc', content_id: null, disposition: null, path: 'private/path', storage_method: 'vercel-blob', state: 'ready' };
   const sql = async (strings, ...values) => {
     const query = strings.join('?').replace(/\s+/g, ' ');
     calls.queries.push({ query, values });
@@ -104,7 +104,10 @@ test('attachment authorization scopes lookup to the requesting owner and never f
     '@/lib/neon/server': { sql },
     '@/lib/email-attachments': { MAX_EMAIL_ATTACHMENT_COUNT: 10 },
     '@/lib/mail/attachment-policy': { getEmailAttachmentPolicy: () => ({ maxOutgoingBytes: 10 }) },
-    '@vercel/blob': { get: async () => { calls.blob++; return { statusCode: 200, stream: new ReadableStream({ start(controller) { controller.enqueue(new Uint8Array([1, 2, 3])); controller.close(); } }) }; } },
+    '@/lib/mail/attachment-storage': { attachmentStorage: async method => {
+      assert.equal(method, 'vercel-blob');
+      return { read: async () => { calls.blob++; return { size: 3, contentType: 'image/png', stream: new ReadableStream({ start(controller) { controller.enqueue(new Uint8Array([1, 2, 3])); controller.close(); } }) }; } };
+    } },
   };
   const api = load('../src/lib/mail/attachments.ts', mocks, { ReadableStream });
   let denied;

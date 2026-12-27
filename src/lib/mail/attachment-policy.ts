@@ -1,31 +1,32 @@
 import 'server-only';
 
-import {
-  CLOUDFLARE_EMAIL_ATTACHMENT_BYTES,
-  DEFAULT_EMAIL_ATTACHMENT_BYTES,
-} from '@/lib/email-attachments';
+import { DEFAULT_EMAIL_ATTACHMENT_BYTES } from '@/lib/email-attachments';
 
-const CLOUDFLARE_ATTACHMENT_ENV_VARS = [
-  'CLOUDFLARE_R2_ACCOUNT_ID',
-  'CLOUDFLARE_R2_BUCKET',
-  'CLOUDFLARE_R2_ACCESS_KEY_ID',
-  'CLOUDFLARE_R2_SECRET_ACCESS_KEY',
-  'CLOUDFLARE_INGRESS_URL',
-  'CLOUDFLARE_INGRESS_SHARED_SECRET',
+const CLOUDFLARE_REQUIRED = [
+  'CLOUDFLARE_R2_ACCOUNT_ID', 'CLOUDFLARE_R2_BUCKET',
+  'CLOUDFLARE_R2_ACCESS_KEY_ID', 'CLOUDFLARE_R2_SECRET_ACCESS_KEY',
+  'CLOUDFLARE_INGRESS_URL', 'CLOUDFLARE_INGRESS_SHARED_SECRET',
 ] as const;
 
-function hasCloudflareAttachmentConfig() {
-  return CLOUDFLARE_ATTACHMENT_ENV_VARS.every(name => Boolean(process.env[name]?.trim()));
+export function storageConfiguration() {
+  const selected = process.env.STORAGE_METHOD;
+  if (selected === undefined || selected === 'vercel-blob') {
+    return { storageMethod: 'vercel-blob' as const, error: null };
+  }
+  if (selected === 'cloudflare') {
+    const missing = CLOUDFLARE_REQUIRED.filter(name => !process.env[name]?.trim());
+    return { storageMethod: 'cloudflare' as const,
+      error: `Cloudflare attachment ingress and direct uploads are not implemented${missing.length ? `; missing: ${missing.join(', ')}` : ''}` };
+  }
+  return { storageMethod: null, error: 'Invalid STORAGE_METHOD' };
 }
 
 export function getEmailAttachmentPolicy() {
-  const cloudflareEnabled = process.env.STORAGE_METHOD?.trim().toLowerCase() === 'cloudflare' &&
-    hasCloudflareAttachmentConfig();
-  const maxBytes = cloudflareEnabled ? CLOUDFLARE_EMAIL_ATTACHMENT_BYTES : DEFAULT_EMAIL_ATTACHMENT_BYTES;
-
+  const config = storageConfiguration();
+  if (config.error) throw new Error(config.error);
   return {
-    storageMethod: cloudflareEnabled ? 'cloudflare' as const : 'vercel-blob' as const,
-    maxIncomingBytes: maxBytes,
-    maxOutgoingBytes: maxBytes,
+    storageMethod: 'vercel-blob' as const,
+    maxIncomingBytes: DEFAULT_EMAIL_ATTACHMENT_BYTES,
+    maxOutgoingBytes: DEFAULT_EMAIL_ATTACHMENT_BYTES,
   };
 }

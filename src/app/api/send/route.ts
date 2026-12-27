@@ -100,7 +100,7 @@ async function submitPrepared(owner: string, attempt: Attempt): Promise<Response
   const addresses = payload.recipients as { from: MailAddress[]; to: MailAddress[]; cc: MailAddress[]; bcc: MailAddress[] };
   const ids = (payload.attachments as { id: string }[]).map(a => a.id);
   let files;
-  try { files = await loadAttachments(owner, ids); }
+  try { files = await loadAttachments(owner, ids, true); }
   catch {
     const failure = { status: 'rejected', accepted: 0, failed: 0, failures: [], reason: 'attachment-load-failed' };
     const rows = await retryTransaction(() => sql`SELECT public.mail_finish_send(${owner}::uuid,${attempt.id}::uuid,'rejected',${JSON.stringify(failure)}::jsonb) AS attempt`);

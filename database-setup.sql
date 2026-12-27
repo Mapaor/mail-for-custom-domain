@@ -203,6 +203,7 @@ CREATE TABLE IF NOT EXISTS public.mail_attachments (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
   path text NOT NULL UNIQUE,
+  storage_method text NOT NULL DEFAULT 'vercel-blob' CHECK (storage_method IN ('vercel-blob','cloudflare')),
   size bigint NOT NULL CHECK (size >= 0),
   filename text NOT NULL,
   content_type text NOT NULL,
@@ -226,10 +227,33 @@ CREATE INDEX IF NOT EXISTS email_attachments_blob ON public.email_attachments(us
 -- Queue deliberately has no owner FK: work must survive account removal.
 CREATE TABLE IF NOT EXISTS public.mail_cleanup (
   path text PRIMARY KEY,
+  storage_method text NOT NULL DEFAULT 'vercel-blob' CHECK (storage_method IN ('vercel-blob','cloudflare')),
   attempts integer NOT NULL DEFAULT 0 CHECK (attempts >= 0),
   last_error text,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+-- Existing installations predate provider metadata. Add and backfill before
+-- replacing functions/triggers that enqueue cleanup; safe to rerun.
+ALTER TABLE public.mail_attachments ADD COLUMN IF NOT EXISTS storage_method text;
+ALTER TABLE public.mail_cleanup ADD COLUMN IF NOT EXISTS storage_method text;
+UPDATE public.mail_attachments SET storage_method = 'vercel-blob' WHERE storage_method IS NULL;
+UPDATE public.mail_cleanup SET storage_method = 'vercel-blob' WHERE storage_method IS NULL;
+ALTER TABLE public.mail_attachments ALTER COLUMN storage_method SET DEFAULT 'vercel-blob',
+  ALTER COLUMN storage_method SET NOT NULL;
+ALTER TABLE public.mail_cleanup ALTER COLUMN storage_method SET DEFAULT 'vercel-blob',
+  ALTER COLUMN storage_method SET NOT NULL;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'public.mail_attachments'::regclass
+    AND conname = 'mail_attachments_storage_method_check') THEN
+    ALTER TABLE public.mail_attachments ADD CONSTRAINT mail_attachments_storage_method_check
+      CHECK (storage_method IN ('vercel-blob','cloudflare'));
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'public.mail_cleanup'::regclass
+    AND conname = 'mail_cleanup_storage_method_check') THEN
+    ALTER TABLE public.mail_cleanup ADD CONSTRAINT mail_cleanup_storage_method_check
+      CHECK (storage_method IN ('vercel-blob','cloudflare'));
+  END IF;
+END $$;
 CREATE TABLE IF NOT EXISTS public.mail_send_attempts (
   user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
   id uuid NOT NULL,
@@ -404,7 +428,7 @@ BEGIN
   IF EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(p_message->'attachments','[]')) x
     WHERE x->>'id' IS NULL) THEN RAISE EXCEPTION 'Attachment id required' USING ERRCODE = '22023'; END IF;
   SELECT count(*),coalesce(jsonb_agg(jsonb_build_object(
-    'id',a.id,'path',a.path,'filename',a.filename,'size',a.size,'content_type',a.content_type,
+    'id',a.id,'path',a.path,'storage_method',a.storage_method,'filename',a.filename,'size',a.size,'content_type',a.content_type,
     'checksum',a.checksum,'content_id',a.content_id,'disposition',a.disposition) ORDER BY a.id),'[]')
     INTO v_count,v_attachments FROM public.mail_attachments a
     WHERE a.user_id = p_owner AND a.id = ANY(v_ids) AND a.state = 'ready'
@@ -696,8 +720,8 @@ BEGIN
         AND a.id IN (SELECT (x->>'id')::uuid FROM jsonb_array_elements(v_attempt.payload->'attachments') x)
         AND NOT EXISTS (SELECT 1 FROM public.email_attachments e WHERE e.user_id = p_owner AND e.attachment_id = a.id)
         AND NOT EXISTS (SELECT 1 FROM public.mail_send_attachments s WHERE s.user_id = p_owner AND s.attachment_id = a.id)
-      RETURNING path
-    ) INSERT INTO public.mail_cleanup(path) SELECT path FROM unused ON CONFLICT (path) DO NOTHING;
+      RETURNING path,storage_method
+    ) INSERT INTO public.mail_cleanup(path,storage_method) SELECT path,storage_method FROM unused ON CONFLICT (path) DO NOTHING;
   END IF;
   RETURN to_jsonb(v_attempt);
 END $$;
@@ -721,8 +745,8 @@ BEGIN
     DELETE FROM public.mail_attachments a WHERE a.user_id = p_owner AND a.id = ANY(v_ids)
       AND NOT EXISTS (SELECT 1 FROM public.email_attachments e WHERE e.user_id = p_owner AND e.attachment_id = a.id)
       AND NOT EXISTS (SELECT 1 FROM public.mail_send_attachments s WHERE s.user_id = p_owner AND s.attachment_id = a.id)
-    RETURNING path
-  ) INSERT INTO public.mail_cleanup(path) SELECT path FROM unused ON CONFLICT (path) DO NOTHING;
+    RETURNING path,storage_method
+  ) INSERT INTO public.mail_cleanup(path,storage_method) SELECT path,storage_method FROM unused ON CONFLICT (path) DO NOTHING;
   DELETE FROM public.conversations c WHERE c.user_id = p_owner AND c.id = v_email.conversation_id
     AND NOT EXISTS (SELECT 1 FROM public.emails e WHERE e.user_id = p_owner AND e.conversation_id = c.id);
   RETURN jsonb_build_object('deleted',true,'email_id',p_id,'conversation_id',v_email.conversation_id);
@@ -746,7 +770,7 @@ BEGIN
     RAISE EXCEPTION 'Mail submission in progress; retry account deletion later'
       USING ERRCODE = '55006';
   END IF;
-  INSERT INTO public.mail_cleanup(path) SELECT path FROM public.mail_attachments WHERE user_id = OLD.id
+  INSERT INTO public.mail_cleanup(path,storage_method) SELECT path,storage_method FROM public.mail_attachments WHERE user_id = OLD.id
     ON CONFLICT (path) DO NOTHING;
   -- Explicit order avoids NO ACTION composite-FK checks during account cascade.
   DELETE FROM public.mail_send_attachments WHERE user_id = OLD.id;

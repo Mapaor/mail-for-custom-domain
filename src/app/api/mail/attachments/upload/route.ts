@@ -1,6 +1,7 @@
 import { auth } from '@/lib/auth/server';
 import { AttachmentError, attachmentErrorResponse, authorizeClientUpload, completeAttachment, readAttachmentRequest } from '@/lib/mail/attachments';
 import type { HandleUploadBody } from '@vercel/blob/client';
+import { getEmailAttachmentPolicy } from '@/lib/mail/attachment-policy';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -15,6 +16,7 @@ export async function POST(request: Request) {
     const result = await handleUpload({
       request, body: body as unknown as HandleUploadBody,
       onBeforeGenerateToken: async (pathname, clientPayload) => {
+        getEmailAttachmentPolicy(); // No new client tokens while the selected pipeline is incomplete.
         const { data: session, error } = await auth.getSession();
         if (error || !session?.user) throw new AttachmentError('Unauthorized', 401);
 
@@ -22,6 +24,7 @@ export async function POST(request: Request) {
         try { id = JSON.parse(clientPayload || '{}').id; }
         catch { throw new AttachmentError('Invalid upload payload'); }
         const row = await authorizeClientUpload(session.user.id, id, pathname);
+        if (row.storage_method !== 'vercel-blob') throw new AttachmentError('Unsupported upload provider', 409);
         return {
           addRandomSuffix: false, allowOverwrite: false,
           allowedContentTypes: [row.content_type], maximumSizeInBytes: Number(row.size),

@@ -3,6 +3,7 @@ import { neon } from '@neondatabase/serverless';
 import { NextRequest, NextResponse } from 'next/server';
 import { isPushConfigured } from '@/lib/push';
 import { findAliasWebhookUrl } from '@/lib/mail/webhook-endpoints';
+import { storageConfiguration } from '@/lib/mail/attachment-policy';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -784,6 +785,12 @@ async function verifyNeonDatabase(): Promise<Record<string, EnvCheck>> {
       };
     }
 
+    const providerColumns = await sql`SELECT table_name FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name IN ('mail_attachments','mail_cleanup')
+      AND column_name = 'storage_method' AND is_nullable = 'NO'`;
+    const providerSchema: EnvCheck = providerColumns.length === 2
+      ? { status: 'valid' }
+      : { status: 'missing', message: 'Apply database-setup.sql for attachment provider columns' };
     const mailboxRows = await sql`SELECT EXISTS (
       SELECT 1 FROM public.profiles WHERE lower(alias) = 'dmarc-reports'
     ) AS mailbox_exists`;
@@ -794,6 +801,7 @@ async function verifyNeonDatabase(): Promise<Record<string, EnvCheck>> {
       NEON_DATABASE_URL: { status: 'valid', message: 'Database connection and required tables verified' },
       ...tableChecks,
       'dmarc-reports user': dmarcReportsUser,
+      attachmentProviderSchema: providerSchema,
     };
   } catch {
     const unavailable = { status: 'unverified' as const, message: 'Neon database verification request failed' };
@@ -830,7 +838,11 @@ export async function GET(request: NextRequest) {
     verifyNeonDatabase(),
     verifySiteUrl(),
   ]);
+  const storage = storageConfiguration();
   const checks: Record<string, EnvCheck> = {
+    STORAGE_METHOD: storage.error
+      ? { status: 'invalid', message: storage.error }
+      : { status: 'valid', message: `Effective attachment storage: ${storage.storageMethod}` },
     NEXT_PUBLIC_APEX_DOMAIN: configuredEnv('NEXT_PUBLIC_APEX_DOMAIN', () => isValidDomain('NEXT_PUBLIC_APEX_DOMAIN')),
     NEXT_PUBLIC_SITE_URL: siteUrl,
     CRON_SECRET: configuredEnv('CRON_SECRET', undefined, process.env.CRON_SECRET?.trim().length === 64),
@@ -877,6 +889,7 @@ export async function GET(request: NextRequest) {
     mailAttachmentsTable: neonDatabaseChecks['public.mail_attachments'],
     emailAttachmentsTable: neonDatabaseChecks['public.email_attachments'],
     mailCleanupTable: neonDatabaseChecks['public.mail_cleanup'],
+    attachmentProviderSchema: neonDatabaseChecks.attachmentProviderSchema ?? { status: 'not_applicable' },
     mailSendAttemptsTable: neonDatabaseChecks['public.mail_send_attempts'],
     mailSendAttachmentsTable: neonDatabaseChecks['public.mail_send_attachments'],
   };
