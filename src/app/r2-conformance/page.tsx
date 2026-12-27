@@ -40,8 +40,18 @@ export default async function R2ConformancePage() {
 
   const { data: session, error } = await auth.getSession();
   const owner = session?.user?.id;
-  if (error || !owner || !/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{4}-[a-f\d]{12}$/i.test(owner) ||
-      !context.owners.includes(owner)) notFound();
+  if (error || !owner || !/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{4}-[a-f\d]{12}$/i.test(owner)) {
+    return <main className="mx-auto max-w-2xl p-6" role="alert">
+      <h1 className="text-xl font-semibold">Sign in with a synthetic Preview admin account</h1>
+      <p className="mt-3">The current session is missing or invalid. No account details are shown.</p>
+    </main>;
+  }
+  if (!context.owners.includes(owner)) {
+    return <main className="mx-auto max-w-2xl p-6" role="alert">
+      <h1 className="text-xl font-semibold">This account is not enabled for R2 conformance</h1>
+      <p className="mt-3">Add the account’s canonical UUID to the Preview-only R2_UPLOAD_CONFORMANCE_TEST_OWNERS setting, then redeploy. This account ID is not displayed.</p>
+    </main>;
+  }
 
   return <UploadHarness />;
 }
