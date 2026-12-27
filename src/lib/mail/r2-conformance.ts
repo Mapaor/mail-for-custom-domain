@@ -17,43 +17,91 @@ export interface R2ConformanceContext {
 class ConformanceError extends Error {
   constructor(readonly status: number, message: string) { super(message); }
 }
-function unavailable(): never { throw new ConformanceError(404, 'unavailable'); }
+export type R2ConformanceConfigIssue =
+  | 'not_preview_deployment'
+  | 'conformance_flag_not_enabled'
+  | 'invalid_storage_method'
+  | 'missing_deployment_identity'
+  | 'invalid_deployment_url'
+  | 'missing_or_invalid_upload_url'
+  | 'upload_url_must_differ_from_app_origin'
+  | 'upload_allowed_origins_must_match_preview_origin'
+  | 'missing_or_invalid_bucket_epoch'
+  | 'missing_or_invalid_service_secret'
+  | 'missing_or_invalid_test_owner_ids'
+  | 'missing_or_mismatched_preview_database_host'
+  | 'missing_or_mismatched_preview_bucket'
+  | 'missing_r2_credentials';
+
+export class R2ConformanceConfigError extends Error {
+  constructor(readonly issue: R2ConformanceConfigIssue) {
+    super(issue);
+    this.name = 'R2ConformanceConfigError';
+  }
+}
+
+function configError(issue: R2ConformanceConfigIssue): never {
+  throw new R2ConformanceConfigError(issue);
+}
 function exactOrigin(value: string | undefined): string {
-  if (!value || value.length > 200) return unavailable();
+  if (!value || value.length > 200) configError('missing_or_invalid_upload_url');
   try {
     const url = new URL(value);
-    if (url.protocol !== 'https:' || url.origin !== value) return unavailable();
+    if (url.protocol !== 'https:' || url.origin !== value) configError('missing_or_invalid_upload_url');
     return value;
-  } catch { return unavailable(); }
+  } catch (error) {
+    if (error instanceof R2ConformanceConfigError) throw error;
+    return configError('missing_or_invalid_upload_url');
+  }
 }
 
 /** Platform system settings are trusted configuration, never request headers. */
 export function r2ConformanceContext(): R2ConformanceContext {
   const env = process.env;
-  if (env.VERCEL !== '1' || env.VERCEL_ENV !== 'preview' || env.R2_UPLOAD_CONFORMANCE_ENABLED !== 'true' ||
-      !env.VERCEL_DEPLOYMENT_ID?.startsWith('dpl_') || !env.VERCEL_URL ||
-      !/^[a-z\d][a-z\d.-]*\.vercel\.app$/.test(env.VERCEL_URL) ||
-      (env.STORAGE_METHOD !== undefined && env.STORAGE_METHOD !== 'vercel-blob')) return unavailable();
+  if (env.VERCEL !== '1' || env.VERCEL_ENV !== 'preview') configError('not_preview_deployment');
+  if (env.R2_UPLOAD_CONFORMANCE_ENABLED !== 'true') configError('conformance_flag_not_enabled');
+  if (env.STORAGE_METHOD !== undefined && env.STORAGE_METHOD !== 'vercel-blob') configError('invalid_storage_method');
+  if (!env.VERCEL_DEPLOYMENT_ID?.startsWith('dpl_')) configError('missing_deployment_identity');
+  if (!env.VERCEL_URL) configError('missing_deployment_identity');
+  if (!/^[a-z\d][a-z\d.-]*\.vercel\.app$/.test(env.VERCEL_URL)) configError('invalid_deployment_url');
   const appOrigin = PREVIEW_APP_ORIGIN;
   const uploadOrigin = exactOrigin(env.CLOUDFLARE_UPLOAD_URL);
-  if (uploadOrigin === appOrigin) return unavailable();
-  const origins = env.CLOUDFLARE_UPLOAD_ALLOWED_ORIGINS?.split(',').map(value => exactOrigin(value.trim()));
-  if (!origins?.length || origins.length !== 1 || origins[0] !== appOrigin) return unavailable();
+  if (uploadOrigin === appOrigin) configError('upload_url_must_differ_from_app_origin');
+  const rawOrigins = env.CLOUDFLARE_UPLOAD_ALLOWED_ORIGINS;
+  const origins = rawOrigins?.split(',').map(value => value.trim());
+  if (!origins?.length || origins.length !== 1 || origins[0] !== appOrigin) {
+    configError('upload_allowed_origins_must_match_preview_origin');
+  }
   const epoch = env.CLOUDFLARE_UPLOAD_BUCKET_EPOCH;
   const secret = env.CLOUDFLARE_UPLOAD_SERVICE_SECRET;
   const owners = env.R2_UPLOAD_CONFORMANCE_TEST_OWNERS?.split(',').map(value => value.trim());
-  if (!epoch || !/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$/.test(epoch) || /\s/.test(epoch) ||
-      !secret || Buffer.byteLength(secret) < 32 || Buffer.byteLength(secret) > 1024 ||
-      !owners?.length || owners.length > 20 || !owners.every(owner => UUID.test(owner)) || new Set(owners).size !== owners.length) return unavailable();
+  if (!epoch || !/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$/.test(epoch) || /\s/.test(epoch)) {
+    configError('missing_or_invalid_bucket_epoch');
+  }
+  if (!secret || Buffer.byteLength(secret) < 32 || Buffer.byteLength(secret) > 1024) {
+    configError('missing_or_invalid_service_secret');
+  }
+  if (!owners?.length || owners.length > 20 || !owners.every(owner => UUID.test(owner)) || new Set(owners).size !== owners.length) {
+    configError('missing_or_invalid_test_owner_ids');
+  }
   // Pin the reviewed test resources separately from the adapter settings. This is
   // a deployment check, not automatic proof that an operator chose a safe branch.
   try {
     const database = new URL(env.NEON_DATABASE_URL || env.DATABASE_URL || '');
     if (!['postgres:', 'postgresql:'].includes(database.protocol) || !database.hostname.endsWith('.neon.tech') ||
-        database.hostname !== env.R2_UPLOAD_CONFORMANCE_DATABASE_HOST) return unavailable();
-  } catch { return unavailable(); }
-  if (!env.CLOUDFLARE_R2_BUCKET || env.CLOUDFLARE_R2_BUCKET !== env.R2_UPLOAD_CONFORMANCE_BUCKET ||
-      !env.CLOUDFLARE_R2_ACCOUNT_ID || !env.CLOUDFLARE_R2_ACCESS_KEY_ID || !env.CLOUDFLARE_R2_SECRET_ACCESS_KEY) return unavailable();
+        database.hostname !== env.R2_UPLOAD_CONFORMANCE_DATABASE_HOST) {
+      configError('missing_or_mismatched_preview_database_host');
+    }
+  } catch (error) {
+    if (error instanceof R2ConformanceConfigError) throw error;
+    configError('missing_or_mismatched_preview_database_host');
+  }
+  if (!env.CLOUDFLARE_R2_BUCKET || env.CLOUDFLARE_R2_BUCKET !== env.R2_UPLOAD_CONFORMANCE_BUCKET) {
+    configError('missing_or_mismatched_preview_bucket');
+  }
+  if (!env.CLOUDFLARE_R2_ACCOUNT_ID || !env.CLOUDFLARE_R2_ACCESS_KEY_ID || !env.CLOUDFLARE_R2_SECRET_ACCESS_KEY) {
+    configError('missing_r2_credentials');
+  }
   return { epoch, audience: appOrigin, appOrigin, uploadOrigin, secret, owners };
 }
 export async function requireR2ConformanceActor(request?: Request) {

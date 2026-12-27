@@ -1,16 +1,47 @@
 import { notFound } from 'next/navigation';
-import { requireR2ConformanceActor } from '@/lib/mail/r2-conformance';
+import { auth } from '@/lib/auth/server';
+import { R2ConformanceConfigError, r2ConformanceContext } from '@/lib/mail/r2-conformance';
 import UploadHarness from './UploadHarness';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
+const issueMessages = {
+  not_preview_deployment: 'This page is available only on a Vercel Preview deployment.',
+  conformance_flag_not_enabled: 'R2_UPLOAD_CONFORMANCE_ENABLED must be exactly true.',
+  invalid_storage_method: 'STORAGE_METHOD must be unset or vercel-blob.',
+  missing_deployment_identity: 'Vercel deployment identity is missing.',
+  invalid_deployment_url: 'Vercel deployment URL is invalid.',
+  missing_or_invalid_upload_url: 'CLOUDFLARE_UPLOAD_URL is missing or must be an HTTPS origin without a path or trailing slash.',
+  upload_url_must_differ_from_app_origin: 'CLOUDFLARE_UPLOAD_URL must be the separate upload Worker origin, not the app origin.',
+  upload_allowed_origins_must_match_preview_origin: 'CLOUDFLARE_UPLOAD_ALLOWED_ORIGINS must contain only https://preview.fisica.cat.',
+  missing_or_invalid_bucket_epoch: 'CLOUDFLARE_UPLOAD_BUCKET_EPOCH is missing or invalid.',
+  missing_or_invalid_service_secret: 'CLOUDFLARE_UPLOAD_SERVICE_SECRET is missing or must be 32–1024 UTF-8 bytes.',
+  missing_or_invalid_test_owner_ids: 'R2_UPLOAD_CONFORMANCE_TEST_OWNERS must contain unique canonical UUIDs (maximum 20).',
+  missing_or_mismatched_preview_database_host: 'R2_UPLOAD_CONFORMANCE_DATABASE_HOST is missing or does not match the Neon Preview database URL hostname.',
+  missing_or_mismatched_preview_bucket: 'R2_UPLOAD_CONFORMANCE_BUCKET must match CLOUDFLARE_R2_BUCKET.',
+  missing_r2_credentials: 'One or more required CLOUDFLARE_R2_* credentials are missing.',
+} as const;
+
 export default async function R2ConformancePage() {
+  let context;
   try {
-    await requireR2ConformanceActor();
-  } catch {
+    context = r2ConformanceContext();
+  } catch (error) {
+    if (error instanceof R2ConformanceConfigError && process.env.VERCEL === '1' && process.env.VERCEL_ENV === 'preview') {
+      return <main className="mx-auto max-w-2xl p-6" role="alert">
+        <h1 className="text-xl font-semibold">R2 conformance is not configured</h1>
+        <p className="mt-3">{issueMessages[error.issue]}</p>
+        <p className="mt-3 text-sm">No secret values are shown. Correct the Preview environment settings and redeploy.</p>
+      </main>;
+    }
     notFound();
   }
+
+  const { data: session, error } = await auth.getSession();
+  const owner = session?.user?.id;
+  if (error || !owner || !/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{4}-[a-f\d]{12}$/i.test(owner) ||
+      !context.owners.includes(owner)) notFound();
 
   return <UploadHarness />;
 }
