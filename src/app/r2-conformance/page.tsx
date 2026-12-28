@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
-import { auth } from '@/lib/auth/server';
+import { auth, getAuthToken } from '@/lib/auth/server';
+import { createAuthedClient } from '@/lib/neon/client';
 import { R2ConformanceConfigError, r2ConformanceContext } from '@/lib/mail/r2-conformance';
 import UploadHarness from './UploadHarness';
 
@@ -42,14 +43,31 @@ export default async function R2ConformancePage() {
   const owner = session?.user?.id;
   if (error || !owner || !/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{4}-[a-f\d]{12}$/i.test(owner)) {
     return <main className="mx-auto max-w-2xl p-6" role="alert">
-      <h1 className="text-xl font-semibold">Sign in with a synthetic Preview admin account</h1>
-      <p className="mt-3">The current session is missing or invalid. No account details are shown.</p>
+      <h1 className="text-xl font-semibold">Server session not detected</h1>
+      <p className="mt-3">The page could not read your Better Auth session from this request. Sign out and back in at the Preview alias; if this persists, verify Neon Auth cookie settings and domain configuration. No session or account values are shown.</p>
+    </main>;
+  }
+
+  const { data: tokenData, error: tokenError } = await getAuthToken();
+  if (tokenError || typeof tokenData?.token !== 'string') {
+    return <main className="mx-auto max-w-2xl p-6" role="alert">
+      <h1 className="text-xl font-semibold">Could not verify the server session</h1>
+      <p className="mt-3">Better Auth did not provide a usable server token for this request. No token values are shown.</p>
+    </main>;
+  }
+
+  const { data: profile, error: profileError } = await createAuthedClient(tokenData.token)
+    .from('profiles').select('role').eq('id', owner).single();
+  if (profileError || !profile || profile.role !== 'admin') {
+    return <main className="mx-auto max-w-2xl p-6" role="alert">
+      <h1 className="text-xl font-semibold">Admin role not verified</h1>
+      <p className="mt-3">The signed-in account does not have a verified admin profile in the Preview database. Confirm you are using the disposable Preview branch and that its profile role is admin.</p>
     </main>;
   }
   if (!context.owners.includes(owner)) {
     return <main className="mx-auto max-w-2xl p-6" role="alert">
-      <h1 className="text-xl font-semibold">This account is not enabled for R2 conformance</h1>
-      <p className="mt-3">Add the account’s canonical UUID to the Preview-only R2_UPLOAD_CONFORMANCE_TEST_OWNERS setting, then redeploy. This account ID is not displayed.</p>
+      <h1 className="text-xl font-semibold">This admin is not enabled for R2 conformance</h1>
+      <p className="mt-3">Add this synthetic account’s canonical UUID to the Preview-only R2_UPLOAD_CONFORMANCE_TEST_OWNERS setting, then redeploy. The UUID is not displayed.</p>
     </main>;
   }
 
