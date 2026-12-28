@@ -39,12 +39,12 @@ export default async function R2ConformancePage() {
     notFound();
   }
 
-  const { data: session, error } = await auth.getSession();
+  const { data: session, error } = await auth.getSession({ query: { disableCookieCache: 'true' } });
   const owner = session?.user?.id;
   if (error || !owner || !/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{4}-[a-f\d]{12}$/i.test(owner)) {
     return <main className="mx-auto max-w-2xl p-6" role="alert">
       <h1 className="text-xl font-semibold">Server session not detected</h1>
-      <p className="mt-3">The page could not read your Better Auth session from this request. Sign out and back in at the Preview alias; if this persists, verify Neon Auth cookie settings and domain configuration. No session or account values are shown.</p>
+      <p className="mt-3">The page did not receive a valid Neon Auth session from this request. Check that the browser sends the Neon Auth session cookie to this Preview hostname, and that the session is valid for this Neon Auth project. No cookie or account values are shown.</p>
     </main>;
   }
 
