@@ -39,7 +39,7 @@ export default async function R2ConformancePage() {
     notFound();
   }
 
-  const { data: session, error } = await auth.getSession({ query: { disableCookieCache: 'true' } });
+  const { data: session, error } = await auth.getSession();
   const owner = session?.user?.id;
   if (error || !owner || !/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{4}-[a-f\d]{12}$/i.test(owner)) {
     return <main className="mx-auto max-w-2xl p-6" role="alert">
